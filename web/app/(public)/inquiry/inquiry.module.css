@@ -1,0 +1,9 @@
+.grid { display: grid; gap: var(--ve-space-6); }
+.intro { display: grid; gap: var(--ve-space-5); align-content: start; min-width: 0; }
+.intro > header { margin-bottom: 0; }
+.art { display: none; width: 100%; max-width: 30rem; height: auto; }
+.formCard { padding: clamp(1.25rem, 1rem + 2vw, 2.25rem); min-width: 0; }
+@media (min-width: 60rem) {
+  .grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: var(--ve-space-8); align-items: start; }
+  .art { display: block; }
+}

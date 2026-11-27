@@ -1,0 +1,73 @@
+/*
+  Village Explorers design tokens: Curious Woodland.
+  Shared by the public site and, later, the family and admin portals.
+
+  Core palette is locked (brand doc). Inks and tints are the text-safe
+  companions from the homepage design system: sage, honey and clay fail
+  WCAG as text on parchment, so text uses the ink shades.
+*/
+:root {
+  /* Core palette (locked) */
+  --ve-forest: #304d3b;
+  --ve-sage: #91ad80;
+  --ve-honey: #eac66b;
+  --ve-clay: #d58b70;
+  --ve-parchment: #f7f3e8;
+
+  /* Text-safe inks (homepage system) */
+  --ve-forest-deep: #24392c;
+  --ve-sage-ink: #4f6b42; /* 5.6:1 on parchment */
+  --ve-honey-ink: #7a5a12; /* 5.9:1 on parchment */
+  --ve-clay-ink: #9a4e35; /* 5.4:1 on parchment */
+
+  /* Tints for grounds and badges */
+  --ve-sage-tint: #e6eddf;
+  --ve-honey-tint: #f6e6bc;
+  --ve-clay-tint: #f3ddd3;
+  --ve-card: #fffdf8;
+
+  /* Roles */
+  --ve-text: var(--ve-forest);
+  --ve-text-muted: #4e6355; /* 6.3:1 on parchment */
+  --ve-line: rgb(48 77 59 / 0.14);
+  --ve-line-strong: rgb(48 77 59 / 0.32);
+  --ve-focus: var(--ve-honey);
+  --ve-on-dark: var(--ve-parchment);
+  --ve-on-dark-muted: #cfdbc8;
+
+  /* Type */
+  --ve-font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --ve-font-body: var(--font-nunito), "Segoe UI", system-ui, sans-serif;
+  --ve-step--1: 0.8125rem; /* labels 13 */
+  --ve-step-0: 1rem; /* body 16 */
+  --ve-step-1: 1.125rem; /* body L 18 */
+  --ve-step-2: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem); /* H3 24 */
+  --ve-step-3: clamp(1.75rem, 1.35rem + 1.6vw, 2.25rem); /* H2 36 */
+  --ve-step-4: clamp(2.375rem, 1.6rem + 3.4vw, 3.5rem); /* display 56 */
+
+  /* Space (4px base) */
+  --ve-space-1: 0.25rem;
+  --ve-space-2: 0.5rem;
+  --ve-space-3: 0.75rem;
+  --ve-space-4: 1rem;
+  --ve-space-5: 1.5rem;
+  --ve-space-6: 2rem;
+  --ve-space-7: 3rem;
+  --ve-space-8: 4.5rem;
+  --ve-section-y: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
+
+  /* Shape (homepage system: cards 20, panels 14, notes 10, buttons 14) */
+  --ve-radius-card: 20px;
+  --ve-radius-panel: 14px;
+  --ve-radius-note: 10px;
+  --ve-radius-button: 14px;
+  --ve-shadow-card: 0 1px 0 rgb(48 77 59 / 0.06), 0 14px 30px -18px rgb(36 57 44 / 0.45);
+  --ve-shadow-step: 0 3px 0 var(--ve-forest-deep);
+
+  --ve-content: 72rem;
+  --ve-prose: 40rem;
+  --ve-header-h: 4.5rem;
+
+  --ve-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
