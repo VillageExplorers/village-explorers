@@ -75,9 +75,47 @@ village-explorers/          git repo (own history, separate from astroe-group)
 | Sign In | Entry page only. No username or password fields, so nobody is invited to type real credentials. | An authentication provider, sessions, account recovery and role assignment. |
 | Family portal, admin portal | Route placeholders that render no data and list the planned sections. Marked noindex. | Authentication, role-based access checks in middleware and in each layout, a database, and the privacy and consent work below. |
 | Memberships | What every membership includes. No plan names, prices or checkout. | Bianca and Alex to confirm plans and prices; a payment provider in test mode first. |
-| Founders story and photo | Draft copy, clearly labelled on the page. | Bianca and Alex's own words and photos. |
+| Founder photos | Bios are Bianca's and Alex's own words from the original mockup. Photos are labelled placeholders. | Authentic photographs. |
 | Further sample activities | One activity with three age versions. | Activities written and approved for the learning library. |
 | Search indexing | The whole site is `noindex` while in development. | Remove the robots setting in `app/layout.tsx` at launch. |
+
+## Phase 2: platform data layer (local, not provisioned)
+
+Everything below runs locally on fictional records. No hosted service has been created.
+
+### D8. Postgres with row-level security is the authorization boundary
+
+All family, child and admin data lives in Postgres. Every table has row-level security forced on. The app never queries family data as the database owner: `lib/db/withUser.ts` opens a transaction as the low-privilege `authenticated` role with the verified user id set, so the database decides which rows exist. `requireChildPermission()` gives server code an early, readable refusal using the same `child_perm()` function the policies use, so the two layers cannot drift. Hiding a button is never the control.
+
+### D9. Access is per child, through two doors
+
+- `family_members`: account holder and co-guardians. Guardians see every child in their family. Only the account holder manages caregivers and billing.
+- `child_caregivers`: one row per adult per child with its own flags (view plan, log observations, view or upload photos, view support needs, view documents, message the team). Revoking flips the row and access ends on the next query.
+- `households` let guardians and caregivers live in separate homes without changing what they can see.
+- Support needs sit in their own table with a stricter policy. Caregivers without that permission get only the short `caregiver_guidance` text.
+- Photos need the permission, current photo-storage consent, consent to share with caregivers (for non-guardians), and the uploader's choice of "Bianca only" or "Bianca and approved caregivers" from the mockup.
+
+### D10. Invitations, consent and audit
+
+- Invitations store only a SHA-256 hash of the emailed token, expire, work once, and only for the invited email address.
+- Consent records and the audit log are append-only. A trigger blocks edits even by the database owner. Withdrawing consent inserts a new row.
+- Triggers write an audit row for every change to guardians, children, caregiver links, support needs, invitations, documents, consent, memberships, plans and staff.
+
+### D11. Library built for reuse
+
+`master_resources` → `resource_adaptations` (age band or participation style) → `plan_items` in a child's `weekly_plan`, with an optional child-specific note. `duplicate_master()` copies a master and its adaptations as drafts for personalising. Families see only published content and published plans.
+
+### D12. Proposed hosting (needs approval before anything is created)
+
+| Need | Proposal | Why |
+|---|---|---|
+| Database, auth, file storage | Supabase (managed Postgres + Auth + Storage) | The migrations here already target its `auth.uid()` and `authenticated` role, so the RLS policies move over unchanged. One service covers sign-in, private storage with signed URLs and backups. |
+| Sign-in | Email one-time link or code for families and caregivers; required authenticator-app MFA for staff | No passwords for families to forget; stronger protection for accounts that see every family. |
+| App hosting | Vercel | Native host for Next.js. The Hobby plan is for non-commercial use, so a paying business needs Pro. |
+| Email | Resend | Invitations and notices; generous free tier. |
+| Payments | Stripe, test mode first | Card data never touches our database; a webhook updates `family_memberships`. |
+
+Local development needs none of these: `lib/db/local.ts` runs real Postgres in-process (PGlite) with a local-only auth shim in `db/local/`, which must never be applied to a hosted database.
 
 ## Children's data
 

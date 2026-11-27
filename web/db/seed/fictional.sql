@@ -1,0 +1,115 @@
+-- FICTIONAL TEST DATA ONLY. Every person and child here is invented.
+-- Run as the database owner (bypasses RLS), the way a migration or the
+-- payment webhook would. Fixed ids keep tests readable.
+
+-- People --------------------------------------------------------------
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin@test.villageexplorers.invalid'),
+  ('00000000-0000-4000-8000-0000000000a2', 'educator@test.villageexplorers.invalid'),
+  ('00000000-0000-4000-8000-0000000000b1', 'morgan.fernhollow@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000b2', 'riley.fernhollow@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000b3', 'sam.nanny@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000b4', 'ada.grandparent@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000b5', 'pat.sitter@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000b6', 'casey.newcaregiver@test.invalid'),
+  ('00000000-0000-4000-8000-0000000000d1', 'dana.brookside@test.invalid');
+
+insert into profiles (id, display_name) values
+  ('00000000-0000-4000-8000-0000000000a1', 'Test Admin'),
+  ('00000000-0000-4000-8000-0000000000a2', 'Test Educator'),
+  ('00000000-0000-4000-8000-0000000000b1', 'Morgan Fernhollow'),
+  ('00000000-0000-4000-8000-0000000000b2', 'Riley Fernhollow'),
+  ('00000000-0000-4000-8000-0000000000b3', 'Sam (nanny)'),
+  ('00000000-0000-4000-8000-0000000000b4', 'Grandma Ada'),
+  ('00000000-0000-4000-8000-0000000000b5', 'Pat (former sitter)'),
+  ('00000000-0000-4000-8000-0000000000b6', 'Casey (new caregiver)'),
+  ('00000000-0000-4000-8000-0000000000d1', 'Dana Brookside');
+
+insert into staff_members (user_id, role) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin'),
+  ('00000000-0000-4000-8000-0000000000a2', 'educator');
+
+-- Membership catalogue: the proposed $9 / $29 / $99 tiers. NOT confirmed.
+-- Names and entitlement numbers are test placeholders until Bianca and Alex decide.
+insert into membership_plans (code, name, price_cents, confirmed, entitlements) values
+  ('tier_9',  'Proposed tier ($9)',  900,  false, '{"max_children": 1, "max_caregivers": 2, "weekly_plans": true, "printables": false, "personal_adaptations": false}'),
+  ('tier_29', 'Proposed tier ($29)', 2900, false, '{"max_children": 3, "max_caregivers": 5, "weekly_plans": true, "printables": true, "personal_adaptations": false}'),
+  ('tier_99', 'Proposed tier ($99)', 9900, false, '{"max_children": 6, "max_caregivers": 12, "weekly_plans": true, "printables": true, "personal_adaptations": true}');
+
+-- Fernhollow: two guardians in separate households, two children ----------
+insert into families (id, name) values ('00000000-0000-4000-8000-0000000000f1', 'Fernhollow family');
+insert into households (id, family_id, name) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000f1', 'Maple Lane'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000f1', 'Riverside flat');
+insert into family_members (family_id, user_id, role, household_id) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b1', 'account_holder', '00000000-0000-4000-8000-0000000000e1'),
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b2', 'co_guardian', '00000000-0000-4000-8000-0000000000e2');
+insert into family_memberships (family_id, plan_code, status, current_period_end) values
+  ('00000000-0000-4000-8000-0000000000f1', 'tier_29', 'active', now() + interval '20 days');
+
+insert into children (id, family_id, first_name, birth_month) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000f1', 'Juniper', '2022-03-01'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000f1', 'Wren', '2024-01-01');
+
+-- Sam: nanny at Maple Lane, Juniper only, no support-needs detail.
+insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_log_observations, can_view_photos, can_upload_photos) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b3', 'nanny', '00000000-0000-4000-8000-0000000000e1', true, true, true, true);
+-- Ada: grandparent at the Riverside flat, both children, photos only.
+insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_view_photos) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b4', 'grandparent', '00000000-0000-4000-8000-0000000000e2', false, true),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b4', 'grandparent', '00000000-0000-4000-8000-0000000000e2', false, true);
+-- Pat: former sitter, access revoked.
+insert into child_caregivers (child_id, user_id, relationship, status, revoked_at, can_view_plan, can_log_observations) values
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b5', 'sitter', 'revoked', now() - interval '3 days', true, true);
+
+insert into consent_records (family_id, child_id, type, granted, policy_version, recorded_by) values
+  ('00000000-0000-4000-8000-0000000000f1', null, 'data_processing', true, 'draft-0.1', '00000000-0000-4000-8000-0000000000b1'),
+  ('00000000-0000-4000-8000-0000000000f1', null, 'photo_storage', true, 'draft-0.1', '00000000-0000-4000-8000-0000000000b1'),
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1', 'photo_sharing_with_caregivers', true, 'draft-0.1', '00000000-0000-4000-8000-0000000000b1');
+
+insert into learning_profiles (child_id, interests, goals, preferences) values
+  ('00000000-0000-4000-8000-0000000000c1', '{tide pools,diggers,drawing maps}', '{retell a short story in order}', '{learns while moving,picture cues}'),
+  ('00000000-0000-4000-8000-0000000000c2', '{water play,stacking}', '{}', '{}');
+insert into child_support_needs (child_id, needs, communication, caregiver_guidance) values
+  ('00000000-0000-4000-8000-0000000000c1', '{needs a quiet start,choice of two}', 'picture cards', 'Start with five quiet minutes and offer a choice of two.');
+
+-- Brookside: a separate family that must never see Fernhollow ---------------
+insert into families (id, name) values ('00000000-0000-4000-8000-0000000000f2', 'Brookside family');
+insert into family_members (family_id, user_id, role) values
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000d1', 'account_holder');
+insert into family_memberships (family_id, plan_code, status) values ('00000000-0000-4000-8000-0000000000f2', 'tier_9', 'trialing');
+insert into children (id, family_id, first_name, birth_month) values
+  ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000f2', 'Otis', '2021-09-01');
+
+-- Library ------------------------------------------------------------------
+insert into master_resources (id, kind, title, theme, age_min, age_max, minutes, status, body) values
+  ('00000000-0000-4000-8000-000000000101', 'activity', 'Leaf Rubbing Treasure Map', 'Outdoor', 2, 6, 15, 'published',
+   '{"goal": "Notice patterns in leaves", "materials": ["leaves", "crayons", "paper"], "ask": "Which leaf has the most lines?"}'),
+  ('00000000-0000-4000-8000-000000000102', 'lesson', 'Ocean Week', 'Ocean', 2, 6, 20, 'draft',
+   '{"goal": "Notice how ocean creatures move and where they live"}');
+insert into resource_adaptations (id, master_id, label, status, changes) values
+  ('00000000-0000-4000-8000-000000000201', '00000000-0000-4000-8000-000000000101', 'Ages 4-5', 'published', '{"steps": ["Find five leaves", "Draw a path", "Rub each stop", "Count the lines"]}'),
+  ('00000000-0000-4000-8000-000000000202', '00000000-0000-4000-8000-000000000101', 'Ages 2-3', 'published', '{"steps": ["Collect three leaves", "Tape them down", "Rub", "Name the shapes"]}');
+
+-- Weekly plans: Juniper's is published, Wren's is still a draft -------------
+insert into weekly_plans (id, child_id, week_start, status, published_at) values
+  ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-0000000000c1', '2026-11-30', 'published', now()),
+  ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-0000000000c2', '2026-11-30', 'draft', null);
+insert into plan_items (id, plan_id, master_id, adaptation_id, position, personal_note) values
+  ('00000000-0000-4000-8000-000000000401', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201', 1, 'Swap the printable for a floor map.'),
+  ('00000000-0000-4000-8000-000000000402', '00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000202', 1, null);
+
+insert into observations (child_id, author_id, plan_item_id, body) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-000000000401',
+   'Sorted the leaves by size before we started. Lost interest in the printable after two minutes.');
+
+insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers) values
+  ('00000000-0000-4000-8000-000000000501', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1', 'photo', 'f1/c1/leaf-map.jpg', 'leaf-map.jpg', 'image/jpeg', '00000000-0000-4000-8000-0000000000b3', true),
+  ('00000000-0000-4000-8000-000000000502', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c2', 'photo', 'f1/c2/water-tray.jpg', 'water-tray.jpg', 'image/jpeg', '00000000-0000-4000-8000-0000000000b1', true),
+  ('00000000-0000-4000-8000-000000000503', '00000000-0000-4000-8000-0000000000f1', null, 'consent_form', 'f1/consent-draft-0.1.pdf', 'consent.pdf', 'application/pdf', '00000000-0000-4000-8000-0000000000b1', false),
+  ('00000000-0000-4000-8000-000000000504', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1', 'photo', 'f1/c1/bath-time.jpg', 'bath-time.jpg', 'image/jpeg', '00000000-0000-4000-8000-0000000000b1', false);
+
+insert into message_threads (id, family_id, child_id, subject, created_by) values
+  ('00000000-0000-4000-8000-000000000601', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1', 'Juniper and the floor map', '00000000-0000-4000-8000-0000000000b1');
+insert into messages (thread_id, author_id, body) values
+  ('00000000-0000-4000-8000-000000000601', '00000000-0000-4000-8000-0000000000b1', 'Could next week use something she can walk on?');

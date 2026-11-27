@@ -9,3 +9,9 @@ npm run build
 ```
 
 Logo files in `public/brand` and `app/` are copied from `../logo` by `npm run brand:sync`. Don't edit them here.
+
+Database authorization tests (fictional data, in-process Postgres, no services needed):
+
+```
+npm run test:db
+```
