@@ -20,5 +20,5 @@ export async function sendEmail(q: Queryable, msg: Email): Promise<void> {
     if (!res.ok) throw new Error(`Email provider refused the message (${res.status}).`);
     return;
   }
-  await q.query("insert into auth.email_outbox (to_email, subject, body) values ($1, $2, $3)", [msg.to, msg.subject, msg.body]);
+  await q.query("insert into ve_auth.email_outbox (to_email, subject, body) values ($1, $2, $3)", [msg.to, msg.subject, msg.body]);
 }

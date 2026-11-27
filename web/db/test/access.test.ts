@@ -2,10 +2,9 @@
   Authorization tests against the real schema and RLS policies, using only
   fictional records. Run: npm run test:db
 */
-import { test, before } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import type { PGlite } from "@electric-sql/pglite";
-import { createLocalDb } from "../../lib/db/local.ts";
+import { openTestDb, type TestDb } from "./harness.ts";
 import { withUser, requireChildPermission, ForbiddenError, type Queryable } from "../../lib/db/withUser.ts";
 
 const U = {
@@ -26,10 +25,11 @@ const C = {
 };
 const FERN = "00000000-0000-4000-8000-0000000000f1";
 
-let db: PGlite;
+let db: TestDb;
 before(async () => {
-  db = await createLocalDb({ seed: true });
+  db = await openTestDb();
 });
+after(() => db.close());
 
 // Staff sessions in these tests have passed MFA (aal2); see platform.test.ts for aal1.
 const STAFF = new Set([U.admin, U.educator]);

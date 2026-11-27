@@ -4,10 +4,9 @@
   access, export and deletion, and the learning cycle. Fictional data only.
   Run: npm run test:db
 */
-import { test, before } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import type { PGlite } from "@electric-sql/pglite";
-import { createLocalDb } from "../../lib/db/local.ts";
+import { openTestDb, type TestDb } from "./harness.ts";
 import { withUser, type Queryable, type Assurance } from "../../lib/db/withUser.ts";
 
 const id = (n: string) => `00000000-0000-4000-8000-${n.padStart(12, "0")}`;
@@ -29,10 +28,11 @@ const LEAF = id("101");
 const LEAF_45 = id("201");
 const JUNIPER_ITEM = id("401");
 
-let db: PGlite;
+let db: TestDb;
 before(async () => {
-  db = await createLocalDb({ seed: true });
+  db = await openTestDb();
 });
+after(() => db.close());
 
 type Tx = Queryable & { rollback(): Promise<void> };
 const STAFF = new Set([U.admin, U.educator]);

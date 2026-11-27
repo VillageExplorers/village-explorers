@@ -1,25 +1,34 @@
 /*
   The app's database handle.
 
-  Locally this is PGlite (real Postgres in-process) with the fictional seed,
-  persisted under .data/. A hosted Supabase database plugs in here; until a
-  hosted test project is approved and created, DATABASE_URL must stay unset.
+  Locally (no DATABASE_URL) this is PGlite, real Postgres in-process, with
+  the fictional seed, persisted under .data/. With DATABASE_URL set it is the
+  hosted Supabase Postgres (lib/db/hosted.ts). Both go through the same
+  withUser() gate, so row-level security behaves identically.
+
+  The hosted adapter only runs when VE_ENVIRONMENT names the environment
+  (development, staging or production), so a stray DATABASE_URL can't point a
+  developer's machine at the wrong project by accident.
 */
-import type { PGlite } from "@electric-sql/pglite";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { writeSeedFiles } from "./seedFiles";
 import { createLocalDb } from "./local";
-import { withUser, type Assurance, type Queryable } from "./withUser";
-import { DATA_DIR } from "@/lib/server/env";
+import { createHostedDb } from "./hosted";
+import { withUser, type Assurance, type Queryable, type TransactionalDb } from "./withUser";
+import { DATA_DIR, environment } from "@/lib/server/env";
 
-const g = globalThis as unknown as { __veDb?: Promise<PGlite> };
+type AppDb = Queryable & TransactionalDb;
+const g = globalThis as unknown as { __veDb?: Promise<AppDb> };
 
-export function database(): Promise<PGlite> {
-  if (process.env.DATABASE_URL) {
-    throw new Error("Hosted database adapter is not enabled in this build (see docs/ARCHITECTURE.md, D13).");
-  }
-  g.__veDb ??= (async () => {
+export const isHosted = () => Boolean(process.env.DATABASE_URL);
+
+export function database(): Promise<AppDb> {
+  g.__veDb ??= (async (): Promise<AppDb> => {
+    if (isHosted()) {
+      environment(); // throws unless VE_ENVIRONMENT is set to a known value
+      return createHostedDb(process.env.DATABASE_URL!);
+    }
     mkdirSync(DATA_DIR, { recursive: true });
     const dir = join(DATA_DIR, "pglite");
     const fresh = !existsSync(dir);
@@ -41,8 +50,10 @@ export async function asUser<R>(user: SessionUser, fn: (q: Queryable) => Promise
 }
 
 /**
- * Owner connection for the sign-in service and file storage bookkeeping only.
- * Never use it to read or write family records on behalf of a request.
+ * Owner connection for the sign-in service, file bookkeeping, inquiries and
+ * notifications only. Never use it to read or write family records on behalf
+ * of a request, and never call it inside an asUser() callback (run it after
+ * the transaction commits instead).
  */
 export async function serviceDb(): Promise<Queryable> {
   return database();

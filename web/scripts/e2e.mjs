@@ -444,11 +444,27 @@ try {
   // A manual redirect hides the Location header from scripts; fetch it through redirect "follow" instead.
   const signedUrl = typeof signed === "string" ? signed : await nia.eval(`fetch("/api/files/${photoId}").then(r => r.url)`);
   const u = new URL(signedUrl, BASE);
-  const tampered = `${u.pathname}?exp=${u.searchParams.get("exp")}&sig=${"0".repeat(64)}`;
-  check("Signed file links: a tampered signature is refused (403)", (await dana.status(tampered)) === 403);
-  const expired = `${u.pathname}?exp=${Math.floor(Date.now() / 1000) - 5}&sig=${u.searchParams.get("sig")}`;
-  check("Signed file links: an altered expiry is refused (403)", (await dana.status(expired)) === 403);
-  check("Signed file links expire after 60 seconds", Number(u.searchParams.get("exp")) - Date.now() / 1000 <= 61);
+  if (u.origin === new URL(BASE).origin) {
+    // Local storage: the app signs links itself.
+    const tampered = `${u.pathname}?exp=${u.searchParams.get("exp")}&sig=${"0".repeat(64)}`;
+    check("Signed file links: a tampered signature is refused (403)", (await dana.status(tampered)) === 403);
+    const expired = `${u.pathname}?exp=${Math.floor(Date.now() / 1000) - 5}&sig=${u.searchParams.get("sig")}`;
+    check("Signed file links: an altered expiry is refused (403)", (await dana.status(expired)) === 403);
+    check("Signed file links expire after 60 seconds", Number(u.searchParams.get("exp")) - Date.now() / 1000 <= 61);
+  } else {
+    // Hosted: Supabase Storage signs the link; its token carries the expiry.
+    const token = u.searchParams.get("token") ?? "";
+    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString() || "{}");
+    const status = async (href) => (await fetch(href, { redirect: "manual" })).status;
+    check("Signed file links: the real link works", (await status(u.href)) === 200);
+    const bad = new URL(u.href);
+    bad.searchParams.set("token", token.slice(0, -4) + "AAAA");
+    check("Signed file links: a tampered signature is refused", [400, 401, 403].includes(await status(bad.href)));
+    const bare = new URL(u.href.replace("/object/sign/", "/object/public/"));
+    bare.search = "";
+    check("Signed file links: the bucket can't be read without a signature", [400, 401, 403, 404].includes(await status(bare.href)));
+    check("Signed file links expire after 60 seconds", Number(claims.exp) - Number(claims.iat) <= 60);
+  }
   check("Theo (no photo permission) cannot fetch the photo", (await theo.status(`/api/files/${photoId}`)) === 404);
 
   // Sign-out ends the session on the server too.

@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CONTENT_TYPES, readStoredFile, verifySignedUrl } from "@/lib/storage";
+import { isHosted } from "@/lib/db/server";
 
 /** Serves a stored file only for a valid, unexpired signature. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  if (isHosted()) return NextResponse.json({ error: "not found" }, { status: 404 });
   const path = (await params).path.join("/");
   const check = verifySignedUrl(path, req.nextUrl.searchParams.get("exp"), req.nextUrl.searchParams.get("sig"));
   if (check !== "ok") {

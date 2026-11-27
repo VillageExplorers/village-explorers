@@ -21,7 +21,7 @@ export function authSecret(): Buffer {
     secret = Buffer.from(fromEnv);
     return secret;
   }
-  if (isProduction) throw new Error("VE_AUTH_SECRET is required outside local development.");
+  if (isProduction || process.env.DATABASE_URL) throw new Error("VE_AUTH_SECRET is required outside local development.");
   mkdirSync(DATA_DIR, { recursive: true });
   const file = join(DATA_DIR, "dev-auth-secret");
   if (!existsSync(file)) writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600 });
@@ -37,4 +37,43 @@ export function assertStripeTestMode(): void {
 
 export function appOrigin(): string {
   return process.env.VE_APP_ORIGIN ?? "http://localhost:4500";
+}
+
+export type Environment = "local" | "development" | "staging" | "production";
+
+/**
+ * Which environment this server is. "local" means PGlite on this machine.
+ * Anything hosted must say so explicitly with VE_ENVIRONMENT, and test or
+ * seeding tools refuse to touch "production".
+ */
+export function environment(): Environment {
+  if (!process.env.DATABASE_URL) return "local";
+  const e = process.env.VE_ENVIRONMENT;
+  if (e === "development" || e === "staging" || e === "production") return e;
+  throw new Error("DATABASE_URL is set, so VE_ENVIRONMENT must be development, staging or production.");
+}
+
+/** Supabase project settings. Only the server reads these; nothing is sent to the browser. */
+export function supabaseConfig(): { url: string; serviceRoleKey: string; storageBucket: string } | null {
+  const url = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceRoleKey) return null;
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)) {
+    throw new Error("SUPABASE_URL must look like https://<project-ref>.supabase.co");
+  }
+  return { url, serviceRoleKey, storageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? "family-files" };
+}
+
+/** Hosted environments use Supabase Auth and Storage; the local build uses the in-process stand-ins. */
+export function requireSupabase() {
+  const c = supabaseConfig();
+  if (!c) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required when DATABASE_URL is set.");
+  return c;
+}
+
+/** Development mailbox (/dev/mail) is only for local and development, never staging or production. */
+export function devMailboxEnabled(): boolean {
+  if (process.env.VE_EMAIL_MODE === "resend") return false;
+  const env = process.env.DATABASE_URL ? process.env.VE_ENVIRONMENT : "local";
+  return (env === "local" && !isProduction) || env === "development";
 }

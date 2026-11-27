@@ -69,9 +69,9 @@ insert into child_guardians (child_id, user_id, relationship, can_manage_caregiv
   ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b2', 'parent', false),
   ('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000b7', 'parent', true);
 
--- Sam: nanny at Maple Lane, Juniper only, no support-needs detail.
-insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_log_observations, can_view_photos, can_upload_photos) values
-  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b3', 'nanny', '00000000-0000-4000-8000-0000000000e1', true, true, true, true);
+-- Sam: nanny at Maple Lane, Juniper only, no support-needs detail; may message the team.
+insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_log_observations, can_view_photos, can_upload_photos, can_message_team) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b3', 'nanny', '00000000-0000-4000-8000-0000000000e1', true, true, true, true, true);
 -- Ada: grandparent at the Riverside flat, both children, photos only.
 insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_view_photos) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b4', 'grandparent', '00000000-0000-4000-8000-0000000000e2', false, true),
@@ -133,3 +133,44 @@ insert into message_threads (id, family_id, child_id, subject, created_by) value
   ('00000000-0000-4000-8000-000000000601', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1', 'Juniper and the floor map', '00000000-0000-4000-8000-0000000000b1');
 insert into messages (thread_id, author_id, body) values
   ('00000000-0000-4000-8000-000000000601', '00000000-0000-4000-8000-0000000000b1', 'Could next week use something she can walk on?');
+
+-- Messages -------------------------------------------------------------------
+-- Juniper's circle thread (Morgan, Riley, Sam and the team see it) and a
+-- private one Morgan started (guardians and the team only, not Sam or Ada).
+insert into message_threads (id, family_id, child_id, subject, created_by, audience) values
+  ('00000000-0000-4000-8000-000000000501', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1',
+   'Leaf map week', '00000000-0000-4000-8000-0000000000a1', 'circle'),
+  ('00000000-0000-4000-8000-000000000502', '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1',
+   'Quiet starts at home', '00000000-0000-4000-8000-0000000000b1', 'private');
+insert into messages (thread_id, author_id, body) values
+  ('00000000-0000-4000-8000-000000000501', '00000000-0000-4000-8000-0000000000a1', 'This week is all about leaves. A floor map works as well as the printable.'),
+  ('00000000-0000-4000-8000-000000000501', '00000000-0000-4000-8000-0000000000b3', 'Juniper wants to map the park next. We will try Thursday.'),
+  ('00000000-0000-4000-8000-000000000502', '00000000-0000-4000-8000-0000000000b1', 'Could we talk about how the quiet start is going? Mornings are tricky.');
+
+-- Forms ----------------------------------------------------------------------
+insert into form_templates (id, title, description, scope, fields, requires_signature, status, created_by) values
+  ('00000000-0000-4000-8000-000000000601', 'Emergency contacts and pickup',
+   'Who we can reach if we can''t reach you, and who may collect your children from an outing.', 'family',
+   '[{"key": "contact_name", "label": "Emergency contact name", "type": "text", "required": true},
+     {"key": "contact_phone", "label": "Emergency contact phone", "type": "text", "required": true},
+     {"key": "pickup", "label": "Adults who may collect the children", "type": "long_text", "required": false}]',
+   true, 'published', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-000000000602', 'Allergies and care notes',
+   'Anything the team should know to keep this child safe and comfortable.', 'child',
+   '[{"key": "allergies", "label": "Allergies", "type": "long_text", "required": true},
+     {"key": "medication", "label": "Does this child need medication during activities?", "type": "yes_no", "required": true},
+     {"key": "reviewed_on", "label": "Date a doctor last reviewed this", "type": "date", "required": false}]',
+   true, 'published', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-000000000603', 'Field trip permission (draft)',
+   'Permission for an outdoor outing.', 'child',
+   '[{"key": "ok", "label": "May this child join the outing?", "type": "yes_no", "required": true}]',
+   true, 'draft', '00000000-0000-4000-8000-0000000000a1');
+insert into form_requests (id, template_id, template_version, family_id, child_id, title, description, fields, requires_signature, requested_by, due_on)
+select '00000000-0000-4000-8000-000000000701', t.id, t.version, '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000c1',
+       t.title, t.description, t.fields, t.requires_signature, '00000000-0000-4000-8000-0000000000a1', '2026-12-11'
+from form_templates t where t.id = '00000000-0000-4000-8000-000000000602';
+
+-- Inquiries from the website (fictional) --------------------------------------
+insert into inquiries (parent_name, email, children_summary, interests, message, how_heard, contact_consent) values
+  ('Quinn', 'quinn.meadowbank@test.invalid', 'Ages: 3, 5', 'A few minutes most days', 'Looking for outdoor ideas we can do after nursery.', 'A friend', true),
+  ('Avery', 'avery.stonebridge@test.invalid', 'Ages: 4', 'Mostly weekends', '', '', true);

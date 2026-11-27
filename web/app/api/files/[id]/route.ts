@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     (await q.query<{ storage_path: string }>("select storage_path from documents where id = $1", [id])).rows[0]);
   // Not found and not allowed look the same, so ids can't be probed.
   if (!doc) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const res = NextResponse.redirect(new URL(signedUrl(doc.storage_path), req.url), 302);
+  const res = NextResponse.redirect(new URL(await signedUrl(doc.storage_path), req.url), 302);
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }

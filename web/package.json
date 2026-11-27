@@ -12,16 +12,27 @@
     "prebuild": "node scripts/sync-brand.mjs",
     "test:db": "node --test \"db/test/*.test.ts\"",
     "db:reset": "node -e \"require('fs').rmSync('.data/pglite',{recursive:true,force:true});require('fs').rmSync('.data/storage',{recursive:true,force:true})\"",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "dev:hosted": "node --env-file-if-exists=.env.hosted node_modules/next/dist/bin/next dev -p 4500",
+    "hosted:migrate": "node --env-file-if-exists=.env.hosted scripts/hosted/migrate.mjs",
+    "hosted:seed": "node --env-file-if-exists=.env.hosted scripts/hosted/seed.mjs",
+    "hosted:check": "node --env-file-if-exists=.env.hosted scripts/hosted/check.mjs",
+    "test:db:hosted": "node --env-file-if-exists=.env.hosted scripts/hosted/test-db.mjs",
+    "hosted:rehearse": "node scripts/hosted/rehearse.mjs",
+    "predev:hosted": "node scripts/sync-brand.mjs"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@supabase/supabase-js": "2.119.2",
     "next": "16.4.6",
+    "pg": "8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@electric-sql/pglite": "0.6.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite-socket": "0.3.1",
     "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "typescript": "5.9.3"

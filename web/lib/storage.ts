@@ -4,14 +4,23 @@
   Files are never public. A download goes through /api/files/[id], which
   asks the database (as the signed-in user, under row-level security) whether
   that person may see the document, then redirects to a link that is signed
-  with the server secret and expires after 60 seconds. Locally, files live
-  under .data/storage; hosted, the same pattern maps to a private Supabase
-  Storage bucket and createSignedUrl().
+  with the server secret and expires after 60 seconds.
+
+  Locally, files live under .data/storage and /api/storage serves them.
+  Hosted, they live in a private Supabase Storage bucket (default
+  "family-files", see db/supabase/0001_storage.sql) that has no access
+  policies at all: only the server's service role can reach it, and the
+  redirect goes to a Supabase signed URL that also expires after 60 seconds.
 */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, sep } from "node:path";
 import { authSecret, DATA_DIR } from "@/lib/server/env";
 import { hmac, safeEqual } from "@/lib/auth/crypto";
+import { isHosted } from "@/lib/db/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { requireSupabase } from "@/lib/server/env";
+
+const bucket = () => supabaseAdmin().storage.from(requireSupabase().storageBucket);
 
 const ROOT = join(DATA_DIR, "storage");
 export const SIGNED_URL_SECONDS = 60;
@@ -44,22 +53,43 @@ export function sniff(bytes: Uint8Array): keyof typeof CONTENT_TYPES | null {
 }
 
 export async function putFile(path: string, bytes: Uint8Array) {
+  if (isHosted()) {
+    if (!SAFE_PATH.test(path)) throw new Error("bad storage path");
+    const ext = path.split(".").pop()!;
+    const { error } = await bucket().upload(path, bytes, { contentType: CONTENT_TYPES[ext], upsert: false });
+    if (error) throw new Error(`Storage upload failed: ${error.message}`);
+    return;
+  }
   const full = resolve(path);
   await mkdir(dirname(full), { recursive: true });
   await writeFile(full, bytes);
 }
 
+/** Local only: hosted files are served by Supabase Storage through signed URLs. */
 export async function readStoredFile(path: string) {
+  if (isHosted()) throw new Error("readStoredFile is local only");
   return readFile(resolve(path));
 }
 
 export async function removeFile(path: string) {
+  if (isHosted()) {
+    const { error } = await bucket().remove([path]);
+    if (error) throw new Error(`Storage delete failed: ${error.message}`);
+    return;
+  }
   await rm(resolve(path), { force: true });
 }
 
 const signature = (path: string, exp: number) => hmac(authSecret(), `file:${path}:${exp}`);
 
-export function signedUrl(path: string, seconds = SIGNED_URL_SECONDS): string {
+/** A link that works for 60 seconds. The caller must have checked access under RLS first. */
+export async function signedUrl(path: string, seconds = SIGNED_URL_SECONDS): Promise<string> {
+  if (isHosted()) {
+    if (!SAFE_PATH.test(path)) throw new Error("bad storage path");
+    const { data, error } = await bucket().createSignedUrl(path, seconds, path.endsWith(".pdf") ? { download: true } : undefined);
+    if (error || !data) throw new Error(`Could not sign the file link: ${error?.message ?? "no url"}`);
+    return data.signedUrl;
+  }
   const exp = Math.floor(Date.now() / 1000) + seconds;
   return `/api/storage/${path}?exp=${exp}&sig=${signature(path, exp)}`;
 }

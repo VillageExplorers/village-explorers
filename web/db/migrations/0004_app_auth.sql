@@ -1,12 +1,16 @@
--- LOCAL DEVELOPMENT ONLY. Never apply to a hosted database.
+-- App-owned sign-in state, kept in its own schema ("ve_auth") so it runs the
+-- same on local Postgres and on Supabase. Supabase Auth owns identities
+-- (auth.users) and email verification; the app owns its sessions, so a
+-- revoked session ends on the very next request instead of when a token
+-- expires (docs/ARCHITECTURE.md, D19).
 --
--- Tables for the local email sign-in service (lib/auth/service.ts), which does
--- locally what Supabase Auth does in hosted environments: one-time codes and
--- links, sessions, authenticator-app MFA, recovery codes and rate limits.
--- None of these tables are granted to the "authenticated" role, so no family
--- or staff query can read them.
+-- Nothing in ve_auth is granted to "authenticated" or "anon": no family or
+-- staff query can read it, and the Supabase Data API cannot expose it.
 
-create table auth.otp_requests (
+create schema if not exists ve_auth;
+revoke all on schema ve_auth from public;
+
+create table ve_auth.otp_requests (
   id uuid primary key default gen_random_uuid(),
   email text not null,
   code_hash text not null,          -- HMAC of the 6-digit code; the code itself is never stored
@@ -18,9 +22,9 @@ create table auth.otp_requests (
   used_at timestamptz,
   ip text
 );
-create index on auth.otp_requests (email, created_at desc);
+create index on ve_auth.otp_requests (email, created_at desc);
 
-create table auth.sessions (
+create table ve_auth.sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   token_hash text not null unique,  -- sha256 of the cookie value
@@ -32,9 +36,9 @@ create table auth.sessions (
   user_agent text,
   ip text
 );
-create index on auth.sessions (user_id) where revoked_at is null;
+create index on ve_auth.sessions (user_id) where revoked_at is null;
 
-create table auth.mfa_factors (
+create table ve_auth.mfa_factors (
   user_id uuid primary key references auth.users (id) on delete cascade,
   secret_enc text not null,          -- AES-256-GCM, key from VE_AUTH_SECRET
   verified_at timestamptz,
@@ -43,22 +47,22 @@ create table auth.mfa_factors (
   created_at timestamptz not null default now()
 );
 
-create table auth.recovery_codes (
+create table ve_auth.recovery_codes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   code_hash text not null,
   used_at timestamptz
 );
 
-create table auth.rate_events (
+create table ve_auth.rate_events (
   bucket text not null,
   key text not null,
   at timestamptz not null default now()
 );
-create index on auth.rate_events (bucket, key, at desc);
+create index on ve_auth.rate_events (bucket, key, at desc);
 
 -- Development mailbox: emails land here instead of being sent.
-create table auth.email_outbox (
+create table ve_auth.email_outbox (
   id bigint generated always as identity primary key,
   to_email text not null,
   subject text not null,

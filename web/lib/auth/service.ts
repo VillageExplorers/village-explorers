@@ -1,10 +1,19 @@
 /*
-  Local email sign-in service.
+  Email sign-in service.
 
-  In hosted environments Supabase Auth does this job. Locally this module
-  provides the same behaviour against the auth.* tables in
-  db/local/0001_local_auth_service.sql, so the whole flow can be tested with
-  fictional accounts:
+  The same code runs locally and hosted. What differs is who holds the
+  identities and checks the one-time codes:
+
+  - Locally, auth.users is the stand-in table from db/local/0000 and this
+    module issues and checks codes itself.
+  - Hosted (DATABASE_URL set), Supabase Auth owns auth.users: invited accounts
+    are created through its admin API, codes and links are issued by
+    Supabase (generateLink) and checked by Supabase (verifyOtp), which also
+    marks the email verified. The app still sends the email itself.
+
+  Either way the app owns sessions, MFA, recovery codes and rate limits in
+  the ve_auth schema (db/migrations/0004), so revocation is immediate and
+  staff idle limits are enforced on every request. Behaviour:
 
   - Sign-in is passwordless: a 6-digit code and a one-time link, both valid
     for 10 minutes, both single use. Proving the code verifies the email.
@@ -18,7 +27,9 @@ import type { Queryable } from "@/lib/db/withUser";
 import type { Assurance } from "@/lib/db/withUser";
 import { serviceDb } from "@/lib/db/server";
 import { sendEmail } from "@/lib/email";
-import { appOrigin, authSecret } from "@/lib/server/env";
+import { appOrigin, authSecret, devMailboxEnabled } from "@/lib/server/env";
+import { isHosted } from "@/lib/db/server";
+import { createSupabaseUser, issueSupabaseOtp, verifySupabaseOtp } from "@/lib/supabase/admin";
 import {
   decrypt, encrypt, hmac, newTotpSecret, randomToken, safeEqual, sha256, sixDigitCode, verifyTotp,
 } from "./crypto";
@@ -50,11 +61,11 @@ export function safeNext(next: string | null | undefined): string | null {
 
 async function allow(q: Queryable, bucket: string, key: string, [limit, windowSec]: readonly [number, number]) {
   const { rows } = await q.query<{ n: number }>(
-    "select count(*)::int n from auth.rate_events where bucket = $1 and key = $2 and at > now() - make_interval(secs => $3)",
+    "select count(*)::int n from ve_auth.rate_events where bucket = $1 and key = $2 and at > now() - make_interval(secs => $3)",
     [bucket, key, windowSec],
   );
   if (rows[0].n >= limit) return false;
-  await q.query("insert into auth.rate_events (bucket, key) values ($1, $2)", [bucket, key]);
+  await q.query("insert into ve_auth.rate_events (bucket, key) values ($1, $2)", [bucket, key]);
   return true;
 }
 
@@ -73,11 +84,18 @@ export async function requestSignIn(rawEmail: string, ip: string, next: string |
   const user = (await q.query<{ id: string }>("select id from auth.users where lower(email) = $1", [email])).rows[0];
   if (!user) return { ok: true }; // no account: send nothing, say the same thing
 
-  await q.query("update auth.otp_requests set used_at = now() where email = $1 and used_at is null", [email]);
-  const code = sixDigitCode();
-  const link = randomToken();
+  await q.query("update ve_auth.otp_requests set used_at = now() where email = $1 and used_at is null", [email]);
+  let code = sixDigitCode();
+  let link = randomToken();
+  if (isHosted()) {
+    // Supabase issues the code; the link carries Supabase's hashed token.
+    const issued = await issueSupabaseOtp(email);
+    if (!issued) return { ok: true }; // same answer as "no account"; the failure is in Supabase's logs
+    code = issued.code;
+    link = issued.tokenHash;
+  }
   await q.query(
-    `insert into auth.otp_requests (email, code_hash, link_hash, next_path, expires_at, ip)
+    `insert into ve_auth.otp_requests (email, code_hash, link_hash, next_path, expires_at, ip)
      values ($1, $2, $3, $4, now() + make_interval(mins => $5), $6)`,
     [email, codeHash(email, code), sha256(link), safeNext(next), CODE_TTL_MIN, ip],
   );
@@ -98,8 +116,17 @@ export async function requestSignIn(rawEmail: string, ip: string, next: string |
 
 export type VerifyResult = { ok: true; userId: string; next: string | null } | { ok: false; reason: "invalid" | "rate_limited" };
 
-async function completeOtp(q: Queryable, otpId: string, email: string, next: string | null): Promise<VerifyResult> {
-  await q.query("update auth.otp_requests set used_at = now() where id = $1", [otpId]);
+async function completeOtp(
+  q: Queryable, otpId: string, email: string, next: string | null,
+  proof: { code: string } | { tokenHash: string },
+): Promise<VerifyResult> {
+  await q.query("update ve_auth.otp_requests set used_at = now() where id = $1", [otpId]);
+  if (isHosted()) {
+    // Supabase checks the code too, marks the email verified and uses the code up.
+    const ok = await verifySupabaseOtp("tokenHash" in proof ? proof : { email, code: proof.code });
+    if (!ok) return { ok: false, reason: "invalid" };
+    return { ok: true, userId: ok.userId, next };
+  }
   const { rows } = await q.query<{ id: string }>(
     `update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()), last_sign_in_at = now()
      where lower(email) = $1 returning id`,
@@ -116,21 +143,21 @@ export async function verifyCode(rawEmail: string, code: string, ip: string): Pr
   if (!(await allow(q, "verify_email", email, LIMITS.verifyPerEmail))) return { ok: false, reason: "rate_limited" };
   const otp = (
     await q.query<{ id: string; code_hash: string; attempts: number; next_path: string | null }>(
-      `select id, code_hash, attempts, next_path from auth.otp_requests
+      `select id, code_hash, attempts, next_path from ve_auth.otp_requests
        where email = $1 and used_at is null and expires_at > now() order by created_at desc limit 1`,
       [email],
     )
   ).rows[0];
   if (!otp || !/^\d{6}$/.test(code)) return { ok: false, reason: "invalid" };
   if (otp.attempts >= MAX_CODE_ATTEMPTS) {
-    await q.query("update auth.otp_requests set used_at = now() where id = $1", [otp.id]);
+    await q.query("update ve_auth.otp_requests set used_at = now() where id = $1", [otp.id]);
     return { ok: false, reason: "invalid" };
   }
   if (!safeEqual(codeHash(email, code), otp.code_hash)) {
-    await q.query("update auth.otp_requests set attempts = attempts + 1 where id = $1", [otp.id]);
+    await q.query("update ve_auth.otp_requests set attempts = attempts + 1 where id = $1", [otp.id]);
     return { ok: false, reason: "invalid" };
   }
-  return completeOtp(q, otp.id, email, otp.next_path);
+  return completeOtp(q, otp.id, email, otp.next_path, { code });
 }
 
 export async function verifyLink(linkToken: string, ip: string): Promise<VerifyResult> {
@@ -138,12 +165,12 @@ export async function verifyLink(linkToken: string, ip: string): Promise<VerifyR
   if (!(await allow(q, "verify_ip", ip, LIMITS.verifyPerIp))) return { ok: false, reason: "rate_limited" };
   const otp = (
     await q.query<{ id: string; email: string; next_path: string | null }>(
-      "select id, email, next_path from auth.otp_requests where link_hash = $1 and used_at is null and expires_at > now()",
+      "select id, email, next_path from ve_auth.otp_requests where link_hash = $1 and used_at is null and expires_at > now()",
       [sha256(linkToken)],
     )
   ).rows[0];
   if (!otp) return { ok: false, reason: "invalid" };
-  return completeOtp(q, otp.id, otp.email, otp.next_path);
+  return completeOtp(q, otp.id, otp.email, otp.next_path, { tokenHash: linkToken });
 }
 
 // ---------- Sessions ----------
@@ -166,7 +193,7 @@ export async function createSession(userId: string, aal: Assurance, meta: { ip: 
   const token = randomToken();
   const ttl = staff ? `${STAFF_SESSION_HOURS} hours` : `${FAMILY_SESSION_DAYS} days`;
   await q.query(
-    `insert into auth.sessions (user_id, token_hash, aal, expires_at, ip, user_agent)
+    `insert into ve_auth.sessions (user_id, token_hash, aal, expires_at, ip, user_agent)
      values ($1, $2, $3, now() + $4::interval, $5, $6)`,
     [userId, sha256(token), aal, ttl, meta.ip, meta.userAgent.slice(0, 300)],
   );
@@ -184,7 +211,7 @@ export async function readSession(token: string): Promise<Session | null> {
       `select s.id, s.user_id, u.email, s.aal, p.display_name, sm.role,
               s.last_seen_at > now() - case when sm.role is null then make_interval(days => $2) else make_interval(hours => $3) end as idle_ok,
               s.last_seen_at < now() - interval '5 minutes' as stale
-       from auth.sessions s
+       from ve_auth.sessions s
        join auth.users u on u.id = s.user_id
        left join profiles p on p.id = s.user_id
        left join staff_members sm on sm.user_id = s.user_id and sm.active
@@ -194,36 +221,36 @@ export async function readSession(token: string): Promise<Session | null> {
   ).rows[0];
   if (!row) return null;
   if (!row.idle_ok) {
-    await q.query("update auth.sessions set revoked_at = now() where id = $1", [row.id]);
+    await q.query("update ve_auth.sessions set revoked_at = now() where id = $1", [row.id]);
     return null;
   }
-  if (row.stale) await q.query("update auth.sessions set last_seen_at = now() where id = $1", [row.id]);
+  if (row.stale) await q.query("update ve_auth.sessions set last_seen_at = now() where id = $1", [row.id]);
   return { sessionId: row.id, userId: row.user_id, email: row.email, aal: row.aal, displayName: row.display_name, staffRole: row.role };
 }
 
 export async function revokeSession(token: string) {
   const q = await serviceDb();
-  await q.query("update auth.sessions set revoked_at = now() where token_hash = $1 and revoked_at is null", [sha256(token)]);
+  await q.query("update ve_auth.sessions set revoked_at = now() where token_hash = $1 and revoked_at is null", [sha256(token)]);
 }
 
 export async function revokeAllSessions(userId: string, exceptSessionId?: string) {
   const q = await serviceDb();
   await q.query(
-    "update auth.sessions set revoked_at = now() where user_id = $1 and revoked_at is null and ($2::uuid is null or id <> $2::uuid)",
+    "update ve_auth.sessions set revoked_at = now() where user_id = $1 and revoked_at is null and ($2::uuid is null or id <> $2::uuid)",
     [userId, exceptSessionId ?? null],
   );
 }
 
 /** Replace the current session with a fresh one (new token) at the given assurance level. */
 async function rotate(q: Queryable, session: Session, aal: Assurance, meta: { ip: string; userAgent: string }) {
-  await q.query("update auth.sessions set revoked_at = now() where id = $1", [session.sessionId]);
+  await q.query("update ve_auth.sessions set revoked_at = now() where id = $1", [session.sessionId]);
   return createSession(session.userId, aal, meta);
 }
 
 // ---------- Multi-factor authentication (authenticator app) ----------
 export async function mfaStatus(userId: string): Promise<"none" | "pending" | "verified"> {
   const q = await serviceDb();
-  const f = (await q.query<{ verified_at: string | null }>("select verified_at from auth.mfa_factors where user_id = $1", [userId])).rows[0];
+  const f = (await q.query<{ verified_at: string | null }>("select verified_at from ve_auth.mfa_factors where user_id = $1", [userId])).rows[0];
   return !f ? "none" : f.verified_at ? "verified" : "pending";
 }
 
@@ -236,7 +263,7 @@ export async function beginMfaEnrollment(session: Session): Promise<{ secret: st
   // Reuse a recent unfinished enrolment so a page refresh doesn't change the key.
   const pending = (
     await q.query<{ secret_enc: string }>(
-      "select secret_enc from auth.mfa_factors where user_id = $1 and verified_at is null and created_at > now() - interval '15 minutes'",
+      "select secret_enc from ve_auth.mfa_factors where user_id = $1 and verified_at is null and created_at > now() - interval '15 minutes'",
       [session.userId],
     )
   ).rows[0];
@@ -246,7 +273,7 @@ export async function beginMfaEnrollment(session: Session): Promise<{ secret: st
   }
   const secret = newTotpSecret();
   await q.query(
-    `insert into auth.mfa_factors (user_id, secret_enc) values ($1, $2)
+    `insert into ve_auth.mfa_factors (user_id, secret_enc) values ($1, $2)
      on conflict (user_id) do update set secret_enc = excluded.secret_enc, verified_at = null, last_used_step = null, created_at = now()`,
     [session.userId, encrypt(authSecret(), secret)],
   );
@@ -256,14 +283,14 @@ export async function beginMfaEnrollment(session: Session): Promise<{ secret: st
 async function checkTotp(q: Queryable, userId: string, code: string, requireVerified: boolean) {
   const f = (
     await q.query<{ secret_enc: string; verified_at: string | null; last_used_step: string | null }>(
-      "select secret_enc, verified_at, last_used_step from auth.mfa_factors where user_id = $1 for update",
+      "select secret_enc, verified_at, last_used_step from ve_auth.mfa_factors where user_id = $1 for update",
       [userId],
     )
   ).rows[0];
   if (!f || (requireVerified && !f.verified_at)) return false;
   const step = verifyTotp(decrypt(authSecret(), f.secret_enc), code.replace(/\s/g, ""), f.last_used_step === null ? null : Number(f.last_used_step));
   if (step === null) return false;
-  await q.query("update auth.mfa_factors set last_used_step = $2, verified_at = coalesce(verified_at, now()) where user_id = $1", [userId, step]);
+  await q.query("update ve_auth.mfa_factors set last_used_step = $2, verified_at = coalesce(verified_at, now()) where user_id = $1", [userId, step]);
   return true;
 }
 
@@ -275,15 +302,15 @@ export async function confirmMfaEnrollment(session: Session, code: string, meta:
   const q = await serviceDb();
   if (!(await allow(q, "mfa", session.userId, LIMITS.mfaPerUser))) return { ok: false, reason: "rate_limited" };
   if (!(await checkTotp(q, session.userId, code, false))) return { ok: false, reason: "invalid" };
-  await q.query("delete from auth.recovery_codes where user_id = $1", [session.userId]);
+  await q.query("delete from ve_auth.recovery_codes where user_id = $1", [session.userId]);
   const codes = Array.from({ length: 8 }, () => {
     const raw = randomToken(6).replace(/[^A-Za-z0-9]/g, "x").toLowerCase().slice(0, 8);
     return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
   });
   for (const c of codes) {
-    await q.query("insert into auth.recovery_codes (user_id, code_hash) values ($1, $2)", [session.userId, hmac(authSecret(), `rc:${c}`)]);
+    await q.query("insert into ve_auth.recovery_codes (user_id, code_hash) values ($1, $2)", [session.userId, hmac(authSecret(), `rc:${c}`)]);
   }
-  await q.query("update auth.mfa_factors set enrolled_session = $2 where user_id = $1", [session.userId, session.sessionId]);
+  await q.query("update ve_auth.mfa_factors set enrolled_session = $2 where user_id = $1", [session.userId, session.sessionId]);
   return { ok: true, token: "", maxAgeSeconds: 0, recoveryCodes: codes };
 }
 
@@ -294,7 +321,7 @@ export async function confirmMfaEnrollment(session: Session, code: string, meta:
 export async function finishMfaEnrollment(session: Session, meta: { ip: string; userAgent: string }): Promise<MfaResult> {
   const q = await serviceDb();
   const { rows } = await q.query(
-    `update auth.mfa_factors set enrolled_session = null
+    `update ve_auth.mfa_factors set enrolled_session = null
      where user_id = $1 and enrolled_session = $2 and verified_at > now() - interval '10 minutes' returning user_id`,
     [session.userId, session.sessionId],
   );
@@ -318,13 +345,13 @@ export async function useRecoveryCode(session: Session, code: string, meta: { ip
   if (!(await allow(q, "mfa", session.userId, LIMITS.mfaPerUser))) return { ok: false, reason: "rate_limited" };
   const hash = hmac(authSecret(), `rc:${code.trim().toLowerCase()}`);
   const { rows } = await q.query<{ id: string }>(
-    "update auth.recovery_codes set used_at = now() where user_id = $1 and code_hash = $2 and used_at is null returning id",
+    "update ve_auth.recovery_codes set used_at = now() where user_id = $1 and code_hash = $2 and used_at is null returning id",
     [session.userId, hash],
   );
   if (!rows[0]) return { ok: false, reason: "invalid" };
-  await q.query("delete from auth.mfa_factors where user_id = $1", [session.userId]);
-  await q.query("delete from auth.recovery_codes where user_id = $1", [session.userId]);
-  await q.query("update auth.sessions set revoked_at = now() where user_id = $1 and revoked_at is null and id <> $2", [session.userId, session.sessionId]);
+  await q.query("delete from ve_auth.mfa_factors where user_id = $1", [session.userId]);
+  await q.query("delete from ve_auth.recovery_codes where user_id = $1", [session.userId]);
+  await q.query("update ve_auth.sessions set revoked_at = now() where user_id = $1 and revoked_at is null and id <> $2", [session.userId, session.sessionId]);
   await q.query(
     "insert into audit_log (actor_id, action, entity, entity_id) values ($1, 'recover', 'mfa', $1::text)",
     [session.userId],
@@ -359,7 +386,9 @@ export async function startInvitedSignIn(token: string, ip: string): Promise<Req
   const q = await serviceDb();
   const existing = (await q.query<{ id: string }>("select id from auth.users where lower(email) = $1", [inv.email])).rows[0];
   if (!existing) {
-    const id = (await q.query<{ id: string }>("insert into auth.users (email) values ($1) returning id", [inv.email])).rows[0].id;
+    const id = isHosted()
+      ? await createSupabaseUser(inv.email)
+      : (await q.query<{ id: string }>("insert into auth.users (email) values ($1) returning id", [inv.email])).rows[0].id;
     await q.query("insert into profiles (id, display_name) values ($1, $2)", [id, inv.email.split("@")[0]]);
   }
   const r = await requestSignIn(inv.email, ip, `/invite/${token}`);
@@ -368,11 +397,11 @@ export async function startInvitedSignIn(token: string, ip: string): Promise<Req
 
 /** Development mailbox for fictional accounts. Never available in production. */
 export async function devMailbox(limit = 30) {
-  if (process.env.NODE_ENV === "production") return [];
+  if (!devMailboxEnabled()) return [];
   const q = await serviceDb();
   return (
     await q.query<{ id: number; to_email: string; subject: string; body: string; created_at: string }>(
-      "select id, to_email, subject, body, created_at from auth.email_outbox order by id desc limit $1",
+      "select id, to_email, subject, body, created_at from ve_auth.email_outbox order by id desc limit $1",
       [limit],
     )
   ).rows;

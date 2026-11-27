@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { devMailbox } from "@/lib/auth/service";
+import { devMailboxEnabled } from "@/lib/server/env";
 
 export const metadata: Metadata = { title: "Development mailbox", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /* Local development only: emails to fictional test accounts land here instead
-   of being sent. Returns 404 in any production build. */
+   of being sent. Returns 404 in staging, production and any build sending real email. */
 export default async function DevMail() {
-  if (process.env.NODE_ENV === "production") notFound();
+  if (!devMailboxEnabled()) notFound();
   const mail = await devMailbox(40);
   return (
     <main className="ve-container ve-devmail">
