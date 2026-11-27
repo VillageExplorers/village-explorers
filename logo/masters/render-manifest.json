@@ -1,0 +1,376 @@
+{
+ "png": [
+  {
+   "svg": "production/svg/ve-horizontal-color.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-color"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-reversed.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-reversed"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-sage.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-sage"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-forest.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-forest"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-parchment.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-parchment"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-black.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-black"
+  },
+  {
+   "svg": "production/svg/ve-horizontal-white.svg",
+   "w": 302,
+   "h": 64,
+   "widths": [
+    600,
+    1200,
+    2400
+   ],
+   "out": "production/png/ve-horizontal-white"
+  },
+  {
+   "svg": "production/svg/ve-stacked-color.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-color"
+  },
+  {
+   "svg": "production/svg/ve-stacked-reversed.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-reversed"
+  },
+  {
+   "svg": "production/svg/ve-stacked-sage.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-sage"
+  },
+  {
+   "svg": "production/svg/ve-stacked-forest.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-forest"
+  },
+  {
+   "svg": "production/svg/ve-stacked-parchment.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-parchment"
+  },
+  {
+   "svg": "production/svg/ve-stacked-black.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-black"
+  },
+  {
+   "svg": "production/svg/ve-stacked-white.svg",
+   "w": 170,
+   "h": 160,
+   "widths": [
+    400,
+    800,
+    1600
+   ],
+   "out": "production/png/ve-stacked-white"
+  },
+  {
+   "svg": "production/svg/ve-symbol-color.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-color"
+  },
+  {
+   "svg": "production/svg/ve-symbol-reversed.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-reversed"
+  },
+  {
+   "svg": "production/svg/ve-symbol-sage.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-sage"
+  },
+  {
+   "svg": "production/svg/ve-symbol-forest.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-forest"
+  },
+  {
+   "svg": "production/svg/ve-symbol-parchment.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-parchment"
+  },
+  {
+   "svg": "production/svg/ve-symbol-black.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-black"
+  },
+  {
+   "svg": "production/svg/ve-symbol-white.svg",
+   "w": 60,
+   "h": 63,
+   "widths": [
+    256,
+    512,
+    1024
+   ],
+   "out": "production/png/ve-symbol-white"
+  }
+ ],
+ "pdf": [
+  {
+   "svg": "print/svg/ve-print-horizontal-2color.svg",
+   "w": 302,
+   "h": 64,
+   "mm": 120,
+   "out": "print/pdf/ve-print-horizontal-2color.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-horizontal-forest.svg",
+   "w": 302,
+   "h": 64,
+   "mm": 120,
+   "out": "print/pdf/ve-print-horizontal-forest.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-horizontal-black.svg",
+   "w": 302,
+   "h": 64,
+   "mm": 120,
+   "out": "print/pdf/ve-print-horizontal-black.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-horizontal-white.svg",
+   "w": 302,
+   "h": 64,
+   "mm": 120,
+   "out": "print/pdf/ve-print-horizontal-white.pdf",
+   "dark": true
+  },
+  {
+   "svg": "print/svg/ve-print-stacked-2color.svg",
+   "w": 170,
+   "h": 160,
+   "mm": 70,
+   "out": "print/pdf/ve-print-stacked-2color.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-stacked-forest.svg",
+   "w": 170,
+   "h": 160,
+   "mm": 70,
+   "out": "print/pdf/ve-print-stacked-forest.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-stacked-black.svg",
+   "w": 170,
+   "h": 160,
+   "mm": 70,
+   "out": "print/pdf/ve-print-stacked-black.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-stacked-white.svg",
+   "w": 170,
+   "h": 160,
+   "mm": 70,
+   "out": "print/pdf/ve-print-stacked-white.pdf",
+   "dark": true
+  },
+  {
+   "svg": "print/svg/ve-print-symbol-2color.svg",
+   "w": 60,
+   "h": 63,
+   "mm": 40,
+   "out": "print/pdf/ve-print-symbol-2color.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-symbol-forest.svg",
+   "w": 60,
+   "h": 63,
+   "mm": 40,
+   "out": "print/pdf/ve-print-symbol-forest.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-symbol-black.svg",
+   "w": 60,
+   "h": 63,
+   "mm": 40,
+   "out": "print/pdf/ve-print-symbol-black.pdf",
+   "dark": false
+  },
+  {
+   "svg": "print/svg/ve-print-symbol-white.svg",
+   "w": 60,
+   "h": 63,
+   "mm": 40,
+   "out": "print/pdf/ve-print-symbol-white.pdf",
+   "dark": true
+  }
+ ],
+ "favicon": [
+  {
+   "svg": "favicons/favicon-16.svg",
+   "n": 16,
+   "out": "favicons/favicon-16.png"
+  },
+  {
+   "svg": "favicons/favicon-32.svg",
+   "n": 32,
+   "out": "favicons/favicon-32.png"
+  },
+  {
+   "svg": "favicons/favicon-48.svg",
+   "n": 48,
+   "out": "favicons/favicon-48.png"
+  }
+ ],
+ "verify": [
+  {
+   "live": "masters/live-text/ve-horizontal-color-live.svg",
+   "outlined": "production/svg/ve-horizontal-color.svg",
+   "layout": "horizontal",
+   "scheme": "color"
+  },
+  {
+   "live": "masters/live-text/ve-horizontal-reversed-live.svg",
+   "outlined": "production/svg/ve-horizontal-reversed.svg",
+   "layout": "horizontal",
+   "scheme": "reversed"
+  },
+  {
+   "live": "masters/live-text/ve-stacked-color-live.svg",
+   "outlined": "production/svg/ve-stacked-color.svg",
+   "layout": "stacked",
+   "scheme": "color"
+  },
+  {
+   "live": "masters/live-text/ve-stacked-reversed-live.svg",
+   "outlined": "production/svg/ve-stacked-reversed.svg",
+   "layout": "stacked",
+   "scheme": "reversed"
+  }
+ ]
+}

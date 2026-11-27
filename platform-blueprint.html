@@ -1,0 +1,511 @@
+<meta charset="utf-8">
+<title>Village Explorers Platform Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Nunito+Sans:ital,opsz,wght@0,6..12,400..800;1,6..12,400..600&display=swap">
+<style>
+/* Layout: forest masthead, then parchment chapters; diagrams sit on card-white panels. Single light theme by choice, matching the homepage system. */
+:root{
+  --forest:#304D3B; --forest-deep:#24392C; --sage:#91AD80; --honey:#EAC66B; --clay:#D58B70; --parchment:#F7F3E8;
+  --sage-ink:#4F6B42; --honey-ink:#7A5A12; --clay-ink:#9A4E35;
+  --sage-tint:#E6EDDF; --honey-tint:#F6E6BC; --clay-tint:#F3DDD3; --card:#FFFDF8;
+  --ink:#24392C; --muted:#56685B; --line:#DCD6C4;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--parchment);color:var(--ink);font:16px/1.6 var(--body)}
+h1,h2,h3,h4{font-family:var(--display);font-variation-settings:"SOFT" 50,"WONK" 1;color:var(--forest);text-wrap:balance;margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.4vw,2.3rem);font-weight:600}
+h3{font-size:1.2rem;font-weight:600}
+h4{font-size:1rem;font-weight:600}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:800 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--sage-ink)}
+.lede{max-width:64ch;color:var(--muted);font-size:1.05rem}
+section.chapter{padding-block:clamp(48px,7vw,88px);border-top:1px solid var(--line)}
+.chapter-head{display:grid;gap:12px;margin-bottom:32px;max-width:760px}
+
+/* masthead */
+.mast{background:var(--forest);color:var(--parchment);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:56px}
+.mast-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.mast-top svg{height:44px;width:auto;display:block}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font:700 .78rem/1.2 var(--body)}
+.chip-honey{background:var(--honey);color:var(--forest-deep)}
+.mast h1{color:var(--parchment);font-size:clamp(2.2rem,6vw,4rem);font-weight:560;margin-top:56px;max-width:15ch}
+.mast h1 em{font-style:italic;font-weight:440;color:var(--honey)}
+.mast .lede{color:#D9E2D2;margin-top:18px}
+.thesis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:40px}
+.thesis div{border-top:2px solid var(--sage);padding-top:12px}
+.thesis b{display:block;font:600 1.15rem/1.3 var(--display);color:var(--parchment)}
+.thesis span{font-size:.9rem;color:#C9D6C1}
+.notyet{margin-top:36px;background:var(--forest-deep);border-radius:12px;padding:14px 18px;font-size:.92rem;color:#D9E2D2;max-width:760px}
+.notyet b{color:var(--honey)}
+
+/* system map */
+.map{display:grid;gap:14px}
+.envs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px}
+.env{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}
+.env.portal{border:2px solid var(--forest)}
+.env .tag{font:800 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.env ul{margin:0;padding-left:18px;font-size:.92rem;color:var(--muted)}
+.heart{background:var(--honey-tint);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.heart b{font-family:var(--display);color:var(--forest)}
+.handoffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;font-size:.85rem;color:var(--muted)}
+.handoffs div{display:flex;gap:8px;align-items:flex-start}
+.handoffs i{font-style:normal;font-weight:800;color:var(--clay-ink)}
+.found{border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;align-items:baseline}
+.found h3{font-size:1.05rem}
+.found p{font-size:.9rem;max-width:62ch}
+.found.engine{background:var(--sage-tint)}
+.found.infra{background:#ECE6D6}
+.found .under{font:800 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--sage-ink)}
+
+/* journey */
+.journey{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;counter-reset:step}
+.journey li{counter-increment:step;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start;min-width:0}
+.journey li::before{content:counter(step);font:600 1.4rem/1 var(--display);color:var(--clay-ink)}
+.journey b{font-size:.95rem}
+.journey span{font-size:.82rem;color:var(--muted)}
+.journey .where{font:800 .66rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--sage-ink)}
+.journey li.loop{background:var(--forest);border-color:var(--forest);color:var(--parchment)}
+.journey li.loop::before{color:var(--honey)}
+.journey li.loop span{color:#D9E2D2}
+.journey li.loop .where{color:var(--sage)}
+
+/* engine */
+.engine-grid{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1.6fr);gap:16px;align-items:center}
+.master{background:var(--forest);color:var(--parchment);border-radius:16px;padding:22px;display:grid;gap:12px}
+.master h3{color:var(--parchment);font-size:1.5rem}
+.master .eyebrow{color:var(--sage)}
+.master dl{margin:0;display:grid;gap:6px;font-size:.9rem}
+.master dt{font-weight:800;color:var(--honey)}
+.master dd{margin:0 0 4px;color:#D9E2D2}
+.arrow{font:600 2rem/1 var(--display);color:var(--clay-ink);text-align:center}
+.adapts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.adapt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;min-width:0}
+.adapt .who{font:800 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--clay-ink)}
+.adapt p{font-size:.88rem;color:var(--muted)}
+.adapt .chg{display:flex;flex-wrap:wrap;gap:6px}
+.adapt .chg span{background:var(--sage-tint);color:var(--sage-ink);border-radius:999px;padding:2px 10px;font-size:.74rem;font-weight:700}
+.engine-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:8px;min-width:0}
+.note p,.note li{font-size:.9rem;color:var(--muted)}
+.note ul{margin:0;padding-left:18px}
+.types{display:flex;flex-wrap:wrap;gap:6px}
+.types span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem;background:var(--parchment)}
+
+/* profile mock */
+.mock{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -28px rgba(36,57,44,.55)}
+.mock-bar{background:var(--forest);color:var(--parchment);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px}
+.mock-bar b{font:600 1.1rem/1.2 var(--display)}
+.mock-bar small{color:#C9D6C1}
+.mock-body{display:grid;grid-template-columns:220px minmax(0,1fr)}
+.mock-nav{background:var(--sage-tint);padding:16px 10px;display:grid;gap:2px;align-content:start}
+.mock-nav span{padding:8px 12px;border-radius:8px;font-size:.88rem;color:var(--forest)}
+.mock-nav span.on{background:var(--card);font-weight:800}
+.mock-main{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.panel h4{font-size:.95rem}
+.panel p,.panel li{font-size:.86rem;color:var(--muted)}
+.panel ul{margin:0;padding-left:16px}
+.panel.wide{grid-column:1/-1}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{background:var(--honey-tint);color:var(--honey-ink);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700}
+.people{display:grid;gap:6px}
+.people div{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}
+.people em{font-style:normal;font-size:.74rem;font-weight:800;color:var(--sage-ink);background:var(--sage-tint);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.people em.lim{color:var(--clay-ink);background:var(--clay-tint)}
+.obs{background:var(--parchment);border-radius:10px;padding:10px 12px;font-size:.86rem}
+.obs b{color:var(--forest)}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.principles div{border-left:3px solid var(--honey);padding:2px 0 2px 14px}
+.principles b{display:block;font-family:var(--display);color:var(--forest)}
+.principles span{font-size:.9rem;color:var(--muted)}
+
+/* loop */
+.loopwrap{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:40px;align-items:center}
+.loopwrap svg{width:100%;height:auto;display:block}
+.loopsteps{display:grid;gap:16px}
+.loopsteps div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.loopsteps i{font:600 1.3rem/1.4 var(--display);font-style:normal;color:var(--clay-ink)}
+.loopsteps b{display:block}
+.loopsteps span{font-size:.9rem;color:var(--muted)}
+.callout{margin-top:24px;background:var(--honey-tint);border-radius:14px;padding:18px 20px;font:500 1.1rem/1.45 var(--display);color:var(--forest-deep)}
+
+/* modules */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.filters button{font:700 .85rem/1 var(--body);border:1px solid var(--forest);background:transparent;color:var(--forest);border-radius:999px;padding:9px 16px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--forest);color:var(--parchment)}
+.filters button:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}
+.mod-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ph{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.ph span{font:800 .68rem/1 var(--body);letter-spacing:.06em;border-radius:6px;padding:5px 7px;white-space:nowrap}
+.p0{background:var(--clay-tint);color:var(--clay-ink)}
+.p1{background:var(--forest);color:var(--parchment)}
+.p2{background:var(--sage-tint);color:var(--sage-ink)}
+.p3{background:var(--honey-tint);color:var(--honey-ink)}
+.mod p{font-size:.92rem;color:var(--muted)}
+.mod ul{margin:0;padding-left:18px;font-size:.88rem;color:var(--muted)}
+.links{font-size:.8rem;color:var(--sage-ink);font-weight:700}
+.links b{color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.68rem;margin-right:6px}
+
+/* roles */
+.tablebox{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font:800 .72rem/1.3 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--parchment)}
+thead th small{display:block;text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
+tbody th{font-weight:700;color:var(--forest)}
+td{text-align:center}
+.y,.l,.n{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:.75rem}
+.y{background:var(--sage-tint);color:var(--sage-ink)}
+.l{background:var(--honey-tint);color:var(--honey-ink)}
+.n{color:#8A958C}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.84rem;color:var(--muted)}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stage{border-radius:16px;padding:20px;display:grid;gap:12px;align-content:start;min-width:0}
+.stage h3{font-size:1.25rem}
+.stage ul{margin:0;padding-left:18px;font-size:.9rem;display:grid;gap:4px}
+.stage .when{font:800 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.s0{background:var(--clay-tint)} .s0 .when{color:var(--clay-ink)}
+.s1{background:var(--forest);color:var(--parchment)} .s1 h3{color:var(--parchment)} .s1 .when{color:var(--honey)}
+.s2{background:var(--sage-tint)} .s2 .when{color:var(--sage-ink)}
+.s3{background:var(--honey-tint)} .s3 .when{color:var(--honey-ink)}
+.assemble{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+
+/* questions */
+.qs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.qs li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:6px}
+.qs b{font-family:var(--display);color:var(--forest);font-size:1.02rem;font-weight:600}
+.qs span{font-size:.88rem;color:var(--muted)}
+.qs .area{font:800 .68rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--clay-ink)}
+
+footer{background:var(--forest);color:#C9D6C1;padding-block:36px;font-size:.88rem}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer b{font-family:var(--display);color:var(--parchment);font-weight:600;font-size:1.1rem}
+
+@media (max-width:960px){
+  .journey{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .road{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .engine-grid{grid-template-columns:minmax(0,1fr)}
+  .arrow{transform:rotate(90deg)}
+  .loopwrap{grid-template-columns:minmax(0,1fr)}
+  .loopwrap svg{max-width:420px;margin:0 auto}
+}
+@media (max-width:760px){
+  .envs,.handoffs,.thesis,.engine-foot,.principles,.mods,.assemble,.qs,.adapts{grid-template-columns:minmax(0,1fr)}
+  .journey{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .road{grid-template-columns:minmax(0,1fr)}
+  .mock-body{grid-template-columns:minmax(0,1fr)}
+  .mock-nav{display:flex;flex-wrap:wrap;gap:4px}
+  .mock-main{grid-template-columns:minmax(0,1fr)}
+  .mast h1{margin-top:36px}
+}
+@media (prefers-reduced-motion:no-preference){ .filters button{transition:background .15s,color .15s} }
+</style>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="mast-top">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 302 64" width="302" height="64" role="img" aria-labelledby="t"><title id="t">Village Explorers</title><g><path d="M10 54C8.6 56.6 7 58.6 4.6 60.6" fill="none" stroke="#F7F3E8" stroke-width="2.6" stroke-linecap="round"/><path fill-rule="evenodd" fill="#F7F3E8" d="M10 54C7.5 37 19 17.5 43 15C45 33 31 54.5 10 54ZM13.10 48.5a2.4 2.4 0 1 0 4.80 0a2.4 2.4 0 1 0 -4.80 0ZM16.96 43.31a2.2 2.2 0 1 0 4.40 0a2.2 2.2 0 1 0 -4.40 0ZM21.63 37.75a2 2 0 1 0 4.00 0a2 2 0 1 0 -4.00 0ZM27.11 31.81a1.8 1.8 0 1 0 3.60 0a1.8 1.8 0 1 0 -3.60 0ZM33.40 25.5a1.6 1.6 0 1 0 3.20 0a1.6 1.6 0 1 0 -3.20 0Z"/><path fill="#EAC66B" d="M52 1.5Q53 7 58.5 8Q53 9 52 14.5Q51 9 45.5 8Q51 7 52 1.5Z"/><circle cx="57.5" cy="19.5" r="2.4" fill="#D58B70"/></g><path fill="#F7F3E8" d="M88.16 22.762Q88.16 22.405 88.383 22.202Q88.607 22 89.064 22H93.736Q94.204 22 94.424 22.205Q94.645 22.409 94.645 22.759Q94.645 23.031 94.498 23.203Q94.352 23.376 94.032 23.519L93.486 23.715Q93.027 23.907 92.709 24.317Q92.391 24.727 92.106 25.614L87.369 39.952Q87.189 40.499 87.1 40.841Q87.012 41.182 87.012 41.534V42.203Q87.012 42.582 86.807 42.791Q86.603 43 86.277 43H82.502Q82.171 43 81.971 42.791Q81.772 42.582 81.772 42.178V41.512Q81.772 41.258 81.68 40.962Q81.589 40.665 81.464 40.299L76.235 24.81Q76.071 24.331 75.895 24.109Q75.719 23.888 75.394 23.745L74.829 23.551Q74.281 23.308 74.281 22.762Q74.281 22.405 74.507 22.202Q74.732 22 75.193 22H82.273Q82.745 22 82.965 22.202Q83.185 22.405 83.185 22.762Q83.185 23.045 83.029 23.222Q82.872 23.4 82.558 23.527L81.622 23.729Q81.247 23.854 81.155 24.159Q81.063 24.464 81.27 25.088L86.274 40.152L85.097 41.403L90.376 25.473Q90.605 24.786 90.442 24.361Q90.278 23.936 89.585 23.71L88.775 23.519Q88.484 23.4 88.322 23.229Q88.16 23.059 88.16 22.762ZM100.004 29.734V40.5Q100.004 40.979 100.131 41.191Q100.258 41.404 100.5 41.504L101.01 41.648Q101.26 41.768 101.389 41.93Q101.519 42.093 101.519 42.343Q101.519 42.652 101.315 42.826Q101.112 43 100.75 43H95.084Q94.734 43 94.528 42.826Q94.321 42.652 94.321 42.343Q94.321 42.097 94.45 41.935Q94.579 41.773 94.822 41.652L95.356 41.504Q95.601 41.403 95.726 41.191Q95.851 40.98 95.851 40.504V32.49Q95.851 32.099 95.735 31.934Q95.619 31.769 95.387 31.702L94.673 31.655Q94.438 31.564 94.314 31.423Q94.19 31.283 94.19 31.058Q94.19 30.806 94.354 30.633Q94.517 30.46 94.874 30.328L98.014 29.282Q98.459 29.122 98.742 29.046Q99.024 28.969 99.302 28.969Q99.631 28.969 99.817 29.18Q100.004 29.391 100.004 29.734ZM108.699 21.51V40.503Q108.699 40.985 108.821 41.198Q108.943 41.412 109.193 41.507L109.719 41.65Q109.973 41.768 110.099 41.932Q110.225 42.097 110.225 42.342Q110.225 42.65 110.026 42.825Q109.828 43 109.45 43H103.764Q103.397 43 103.196 42.825Q102.995 42.65 102.995 42.342Q102.995 42.099 103.122 41.934Q103.25 41.768 103.506 41.649L104.037 41.507Q104.292 41.411 104.412 41.198Q104.531 40.986 104.531 40.507V24.214Q104.531 23.819 104.418 23.654Q104.304 23.488 104.067 23.425L103.353 23.373Q103.109 23.286 102.99 23.142Q102.871 22.998 102.871 22.776Q102.871 22.522 103.027 22.351Q103.183 22.179 103.554 22.042L106.561 21.022Q107.052 20.837 107.349 20.758Q107.647 20.678 107.907 20.678Q108.293 20.678 108.496 20.908Q108.699 21.138 108.699 21.51ZM117.699 21.51V40.503Q117.699 40.985 117.821 41.198Q117.943 41.412 118.193 41.507L118.719 41.65Q118.973 41.768 119.099 41.932Q119.225 42.097 119.225 42.342Q119.225 42.65 119.026 42.825Q118.828 43 118.45 43H112.764Q112.397 43 112.196 42.825Q111.995 42.65 111.995 42.342Q111.995 42.099 112.122 41.934Q112.25 41.768 112.506 41.649L113.037 41.507Q113.292 41.411 113.412 41.198Q113.531 40.986 113.531 40.507V24.214Q113.531 23.819 113.418 23.654Q113.304 23.488 113.067 23.425L112.353 23.373Q112.109 23.286 111.99 23.142Q111.871 22.998 111.871 22.776Q111.871 22.522 112.027 22.351Q112.183 22.179 112.554 22.042L115.561 21.022Q116.052 20.837 116.349 20.758Q116.647 20.678 116.907 20.678Q117.293 20.678 117.496 20.908Q117.699 21.138 117.699 21.51ZM129.281 41.146V40.805L128.977 40.742V32.132Q128.977 31.164 128.494 30.636Q128.011 30.107 127.146 30.107Q126.337 30.107 125.893 30.469Q125.449 30.831 125.449 31.355V32.427Q125.449 33.326 124.861 33.838Q124.273 34.35 123.225 34.35Q122.335 34.35 121.872 33.914Q121.408 33.477 121.408 32.702Q121.408 31.782 122.153 30.914Q122.898 30.045 124.362 29.482Q125.826 28.92 127.975 28.92Q130.573 28.92 131.848 30.006Q133.124 31.092 133.124 32.987V40.348Q133.124 40.719 133.283 40.927Q133.442 41.136 133.747 41.136Q133.991 41.136 134.144 41.024Q134.298 40.913 134.39 40.735Q134.457 40.66 134.531 40.609Q134.605 40.557 134.706 40.557Q134.905 40.557 135.01 40.704Q135.116 40.852 135.116 41.086Q135.116 41.576 134.774 42.098Q134.432 42.619 133.767 42.978Q133.101 43.338 132.123 43.338Q130.825 43.338 130.053 42.737Q129.281 42.137 129.281 41.146ZM120.776 39.921Q120.776 38.073 122.38 36.961Q123.984 35.849 126.905 35.849Q127.774 35.849 128.481 35.99Q129.189 36.132 129.705 36.37L129.385 37.36Q128.91 37.144 128.42 37.025Q127.93 36.906 127.344 36.906Q126.245 36.906 125.616 37.511Q124.986 38.115 124.986 39.192Q124.986 40.252 125.543 40.807Q126.101 41.362 126.984 41.362Q127.718 41.362 128.379 41.023Q129.04 40.683 129.48 40.103L129.784 41.021Q129.035 42.129 127.729 42.734Q126.423 43.339 124.932 43.339Q123.062 43.339 121.919 42.393Q120.776 41.448 120.776 39.921ZM145.527 41.745Q143.764 41.462 142.897 41.244Q142.031 41.025 141.751 40.807Q141.472 40.588 141.472 40.316Q141.472 40.063 141.662 39.858Q141.851 39.653 142.22 39.48L141.988 39.254Q140.472 39.374 139.589 39.767Q138.706 40.159 138.331 40.72Q137.956 41.281 137.956 41.921Q137.956 42.647 138.385 43.191Q138.815 43.735 139.953 44.144Q141.091 44.553 143.212 44.878Q144.935 45.135 145.886 45.425Q146.837 45.715 147.213 46.089Q147.589 46.463 147.589 46.978Q147.589 47.57 147.191 47.998Q146.794 48.427 145.936 48.652Q145.078 48.878 143.687 48.878Q141.221 48.878 140.217 48.135Q139.214 47.393 139.214 46.212Q139.214 45.578 139.703 45.06Q140.192 44.541 141.174 44.321L140.897 43.943Q138.23 44.225 137.123 45.074Q136.016 45.922 136.016 47.16Q136.016 48.106 136.724 48.828Q137.431 49.55 138.98 49.955Q140.528 50.36 143.044 50.36Q147.036 50.36 149.107 49.075Q151.177 47.79 151.177 45.733Q151.177 44.601 150.636 43.822Q150.096 43.042 148.858 42.54Q147.621 42.038 145.527 41.745ZM145.681 30.247 146.638 30.409Q147.073 29.528 147.413 29.145Q147.752 28.762 148.191 28.762Q148.546 28.762 148.777 28.97Q149.007 29.178 149.219 29.45Q149.431 29.722 149.719 29.93Q150.007 30.138 150.475 30.138Q151.178 30.138 151.578 29.648Q151.978 29.157 151.978 28.333Q151.978 27.399 151.396 26.866Q150.814 26.333 149.861 26.333Q148.7 26.333 147.746 27.093Q146.791 27.853 146.115 29.346ZM150.019 34.209Q150.019 32.748 149.236 31.553Q148.452 30.359 146.985 29.649Q145.518 28.938 143.462 28.938Q141.332 28.938 139.761 29.649Q138.19 30.36 137.334 31.623Q136.477 32.887 136.477 34.559Q136.477 36.038 137.297 37.215Q138.116 38.392 139.638 39.073Q141.16 39.753 143.265 39.753Q145.259 39.753 146.779 39.051Q148.3 38.349 149.159 37.099Q150.019 35.849 150.019 34.209ZM142.76 30.203Q143.951 30.146 144.75 31.281Q145.549 32.416 145.736 34.47Q145.92 36.319 145.366 37.363Q144.812 38.406 143.706 38.463Q142.935 38.499 142.305 38.002Q141.676 37.506 141.27 36.527Q140.864 35.549 140.734 34.158Q140.613 32.953 140.825 32.082Q141.037 31.211 141.534 30.725Q142.031 30.238 142.76 30.203ZM165.616 34.405Q165.616 35.171 165.183 35.583Q164.75 35.995 163.938 35.995H155.085V34.852H160.701Q161.425 34.852 161.425 34.153Q161.425 32.326 160.745 31.388Q160.065 30.45 159.023 30.45Q158.186 30.45 157.539 30.957Q156.892 31.464 156.524 32.456Q156.155 33.448 156.155 34.906Q156.155 37.701 157.434 39.11Q158.712 40.519 160.801 40.519Q162.115 40.519 163.093 39.928Q164.071 39.336 164.528 38.367Q164.743 38.133 164.887 38.042Q165.031 37.952 165.175 37.957Q165.365 37.96 165.481 38.117Q165.598 38.274 165.592 38.572Q165.539 39.852 164.747 40.939Q163.955 42.025 162.582 42.684Q161.21 43.342 159.405 43.342Q157.3 43.342 155.714 42.467Q154.128 41.592 153.246 40.015Q152.364 38.438 152.364 36.349Q152.364 34.18 153.226 32.502Q154.089 30.824 155.708 29.866Q157.327 28.908 159.579 28.908Q161.439 28.908 162.793 29.626Q164.147 30.344 164.881 31.587Q165.616 32.829 165.616 34.405Z"/><path fill="#F7F3E8" d="M180.849 31.782H186.039Q186.716 31.782 187.146 31.385Q187.575 30.988 187.701 29.845Q187.788 29.589 187.939 29.475Q188.089 29.36 188.285 29.36Q188.585 29.36 188.745 29.529Q188.904 29.699 188.938 29.984L189.573 34.385Q189.641 34.842 189.469 35.054Q189.296 35.267 188.999 35.276Q188.751 35.282 188.585 35.14Q188.419 34.998 188.305 34.75Q187.951 33.72 187.46 33.362Q186.969 33.003 186.07 33.003H180.522ZM184.961 43H174.672Q174.266 43 174.112 42.82Q173.957 42.64 173.959 42.379Q173.959 42.113 174.132 41.93Q174.304 41.747 174.564 41.661L175.56 41.46Q175.946 41.363 176.167 41.133Q176.388 40.903 176.547 40.401Q176.668 39.954 176.93 39.016Q177.193 38.078 177.541 36.815Q177.889 35.553 178.284 34.123Q178.679 32.694 179.074 31.249Q179.469 29.804 179.822 28.498Q180.174 27.192 180.442 26.182Q180.71 25.173 180.842 24.626Q180.96 24.135 180.862 23.865Q180.764 23.594 180.462 23.513L179.506 23.307Q179.279 23.223 179.136 23.083Q178.993 22.943 178.993 22.711Q178.993 22.386 179.212 22.193Q179.43 22 179.832 22H190.058Q190.819 22 191.295 21.742Q191.771 21.483 192.182 21.483Q192.845 21.483 192.974 22.297L193.443 26.352Q193.514 26.765 193.364 26.996Q193.215 27.226 192.918 27.261Q192.587 27.298 192.349 27.11Q192.111 26.922 191.926 26.412Q191.556 25.136 191.141 24.442Q190.726 23.748 190.199 23.478Q189.672 23.209 188.95 23.209H184.815Q184.622 23.887 184.303 25.041Q183.985 26.196 183.587 27.645Q183.19 29.094 182.76 30.677Q182.33 32.259 181.914 33.808Q181.499 35.358 181.141 36.707Q180.784 38.056 180.53 39.043Q180.277 40.031 180.178 40.472Q180.08 40.899 180.165 41.193Q180.251 41.486 180.571 41.632Q180.891 41.779 181.481 41.779H184.647Q185.657 41.779 186.451 41.43Q187.245 41.081 187.931 40.264Q188.617 39.448 189.282 38.048Q189.637 37.375 190.076 37.375Q190.658 37.375 190.642 38.18Q190.59 39.275 190.273 40.227Q189.956 41.179 189.442 41.893Q188.928 42.608 188.267 43.01Q187.605 43.412 186.863 43.412Q186.38 43.412 185.962 43.206Q185.545 43 184.961 43ZM199.045 36.008 199.728 36.509Q199.329 38.363 198.766 39.66Q198.204 40.957 197.521 41.759Q196.837 42.56 196.07 42.927Q195.304 43.294 194.486 43.294Q193.33 43.294 192.746 42.608Q192.163 41.923 192.174 40.804Q192.187 39.643 192.685 38.944Q193.183 38.245 193.929 38.245Q194.486 38.245 194.812 38.606Q195.138 38.968 195.138 39.547Q195.136 39.865 195.058 40.189Q194.98 40.513 194.98 40.842Q194.98 41.16 195.15 41.342Q195.321 41.525 195.649 41.525Q196.096 41.525 196.67 41.059Q197.243 40.594 197.862 39.396Q198.48 38.198 199.045 36.008ZM201.771 32.55 202.025 39.206Q202.061 40.183 202.399 40.671Q202.737 41.159 203.359 41.159Q203.882 41.159 204.302 40.881Q204.722 40.602 205.234 39.922Q205.512 39.632 205.7 39.531Q205.887 39.43 206.105 39.485Q206.323 39.54 206.393 39.76Q206.463 39.98 206.344 40.311Q206.028 41.122 205.412 41.803Q204.796 42.484 203.968 42.893Q203.141 43.303 202.172 43.303Q201.141 43.303 200.479 42.889Q199.817 42.476 199.482 41.668Q199.147 40.861 199.076 39.686L198.792 33.128Q198.752 32.155 198.439 31.713Q198.125 31.271 197.575 31.271Q197.084 31.271 196.621 31.557Q196.158 31.842 195.636 32.564Q195.427 32.808 195.241 32.906Q195.054 33.004 194.854 32.951Q194.639 32.887 194.57 32.673Q194.5 32.459 194.62 32.113Q194.956 31.335 195.587 30.683Q196.217 30.032 197.091 29.637Q197.965 29.242 199.026 29.242Q199.936 29.242 200.525 29.641Q201.115 30.04 201.423 30.779Q201.732 31.518 201.771 32.55ZM201.788 36.886 201.169 36.418Q201.588 34.476 202.169 33.112Q202.75 31.749 203.45 30.896Q204.15 30.043 204.924 29.649Q205.699 29.255 206.5 29.255Q207.616 29.255 208.189 29.945Q208.762 30.635 208.75 31.693Q208.74 32.955 208.214 33.647Q207.688 34.339 206.945 34.339Q206.419 34.339 206.109 34.022Q205.798 33.705 205.814 33.186Q205.823 32.89 205.939 32.511Q206.055 32.133 206.055 31.759Q206.055 31.472 205.884 31.304Q205.713 31.136 205.376 31.136Q204.98 31.136 204.534 31.433Q204.088 31.731 203.621 32.399Q203.154 33.068 202.689 34.171Q202.224 35.274 201.788 36.886ZM216.488 28.396 211.208 47.299Q211.062 47.843 211.142 48.179Q211.222 48.515 211.74 48.611L212.69 48.77Q213.034 48.837 213.176 48.997Q213.317 49.157 213.319 49.368Q213.323 49.67 213.094 49.86Q212.865 50.051 212.487 50.06L206.529 50.178Q206.207 50.189 206.013 50.033Q205.819 49.876 205.819 49.592Q205.819 49.366 205.971 49.181Q206.123 48.995 206.498 48.823Q206.969 48.693 207.236 48.536Q207.504 48.38 207.656 48.146Q207.809 47.912 207.909 47.559L213.369 28.544Q213.462 28.215 213.656 27.929Q213.85 27.643 214.115 27.408Q214.379 27.173 214.674 27.002Q214.97 26.831 215.262 26.741Q215.554 26.651 215.809 26.651Q216.395 26.651 216.558 27.092Q216.72 27.533 216.488 28.396ZM210.743 33.225Q210.487 33.455 210.218 33.492Q209.949 33.529 209.766 33.365Q209.565 33.176 209.655 32.845Q209.746 32.514 210.061 32.206Q211.003 31.201 212.155 30.515Q213.306 29.829 214.661 29.487Q216.015 29.145 217.55 29.187Q219.393 29.235 220.647 30.051Q221.901 30.867 222.458 32.382Q223.015 33.897 222.753 36.055Q222.496 38.302 221.445 39.944Q220.393 41.585 218.831 42.458Q217.268 43.331 215.47 43.286Q213.878 43.254 212.872 42.567Q211.866 41.88 211.512 40.705L212.492 40.261Q212.832 40.983 213.396 41.381Q213.959 41.778 214.772 41.813Q215.83 41.855 216.783 41.176Q217.736 40.497 218.436 39.13Q219.135 37.763 219.417 35.749Q219.665 34.046 219.405 32.909Q219.145 31.773 218.502 31.178Q217.858 30.583 216.937 30.518Q215.397 30.414 213.834 31.062Q212.27 31.71 210.743 33.225ZM233.712 21.331Q234.859 21.331 235.418 21.812Q235.978 22.292 235.978 22.936Q235.978 23.605 235.572 24.005Q235.166 24.404 234.466 24.404Q234.087 24.404 233.762 24.278Q233.437 24.152 233.136 23.987Q232.835 23.823 232.529 23.698Q232.224 23.572 231.884 23.572Q231.51 23.572 231.197 23.777Q230.884 23.982 230.68 24.33Q230.476 24.679 230.418 25.113Q230.386 25.449 230.479 25.777Q230.572 26.106 230.709 26.458Q230.847 26.811 230.953 27.223Q231.059 27.634 231.059 28.132Q231.059 28.63 230.873 29.25L227.977 38.791Q227.582 40.092 227.676 40.528Q227.77 40.965 228.231 40.965Q228.587 40.965 228.992 40.732Q229.398 40.5 229.814 40.012Q229.975 39.856 230.097 39.815Q230.219 39.774 230.349 39.829Q230.536 39.89 230.578 40.138Q230.619 40.386 230.434 40.773Q230.094 41.5 229.451 42.072Q228.809 42.645 227.968 42.972Q227.128 43.299 226.179 43.299Q225.199 43.299 224.716 42.88Q224.233 42.462 224.204 41.629Q224.175 40.796 224.549 39.56L228.748 25.679Q229.436 23.424 230.701 22.378Q231.966 21.331 233.712 21.331ZM240.854 29.22Q242.665 29.267 243.88 30.102Q245.095 30.937 245.609 32.416Q246.123 33.895 245.811 35.882Q245.56 37.562 244.845 38.943Q244.129 40.324 243.036 41.311Q241.943 42.298 240.551 42.817Q239.159 43.336 237.551 43.297Q235.81 43.257 234.588 42.449Q233.365 41.641 232.835 40.165Q232.306 38.688 232.622 36.665Q232.872 35.035 233.565 33.658Q234.257 32.28 235.33 31.267Q236.403 30.254 237.799 29.712Q239.195 29.17 240.854 29.22ZM237.838 41.931Q238.401 41.961 238.968 41.648Q239.536 41.335 240.065 40.734Q240.594 40.133 241.046 39.295Q241.498 38.457 241.842 37.428Q242.186 36.399 242.375 35.234Q242.658 33.682 242.501 32.672Q242.344 31.661 241.85 31.149Q241.356 30.637 240.623 30.588Q240.033 30.548 239.451 30.876Q238.869 31.204 238.331 31.829Q237.793 32.455 237.338 33.31Q236.883 34.165 236.547 35.193Q236.211 36.221 236.029 37.35Q235.749 38.912 235.915 39.91Q236.082 40.908 236.59 41.398Q237.099 41.887 237.838 41.931ZM248.282 32.543Q248.076 32.494 248.011 32.261Q247.946 32.028 248.126 31.678Q248.521 30.971 249.141 30.421Q249.761 29.87 250.532 29.554Q251.303 29.239 252.128 29.239Q252.936 29.239 253.352 29.633Q253.768 30.027 253.768 30.746Q253.768 31.318 253.559 32.063Q253.35 32.808 253.035 33.673Q252.72 34.538 252.404 35.471Q252.088 36.404 251.872 37.358L251.536 37.292Q252.078 35.425 252.809 33.938Q253.539 32.45 254.393 31.404Q255.247 30.359 256.163 29.805Q257.079 29.25 257.99 29.25Q259.026 29.25 259.568 29.907Q260.11 30.563 260.079 31.643Q260.054 32.455 259.748 33.053Q259.441 33.65 258.961 33.976Q258.481 34.302 257.926 34.302Q257.35 34.302 257.079 34.026Q256.808 33.75 256.808 33.365Q256.808 33.041 256.904 32.735Q256.999 32.43 256.999 32.078Q256.999 31.758 256.86 31.576Q256.72 31.395 256.419 31.395Q255.826 31.395 255.077 32.098Q254.328 32.801 253.57 34.161Q252.813 35.522 252.182 37.5Q251.832 38.571 251.683 39.218Q251.534 39.865 251.534 40.365Q251.534 40.731 251.673 40.962Q251.813 41.193 251.952 41.385Q252.092 41.576 252.092 41.835Q252.092 42.226 251.707 42.561Q251.322 42.896 250.634 43.096Q249.946 43.296 249.043 43.296Q248.299 43.296 247.963 42.962Q247.626 42.628 247.661 41.97Q247.695 41.311 248.054 40.338L250.302 33.708Q250.718 32.525 250.654 32.035Q250.59 31.544 250.135 31.544Q249.889 31.544 249.599 31.707Q249.308 31.87 248.871 32.311Q248.699 32.46 248.557 32.522Q248.414 32.584 248.282 32.543ZM261.742 36.69Q261.742 36.69 262.276 36.5Q262.811 36.31 263.671 36.001Q264.532 35.693 265.525 35.332Q266.518 34.971 267.457 34.629Q268.395 34.286 269.068 34.03L268.725 34.502Q268.867 34.125 268.938 33.642Q269.009 33.158 269.012 32.521Q269.014 31.617 268.635 31.064Q268.256 30.511 267.581 30.511Q266.924 30.511 266.249 31.005Q265.573 31.5 264.982 32.39Q264.391 33.28 263.982 34.473Q263.574 35.666 263.454 37.064Q263.278 39.153 264.04 40.22Q264.802 41.287 266.263 41.287Q267.079 41.287 267.849 40.973Q268.62 40.658 269.273 40.033Q269.927 39.409 270.379 38.476Q270.627 38.15 270.808 38.026Q270.989 37.902 271.207 37.921Q271.437 37.936 271.546 38.134Q271.655 38.332 271.592 38.675Q271.345 39.875 270.468 40.932Q269.591 41.99 268.148 42.644Q266.704 43.299 264.749 43.299Q263.085 43.299 261.99 42.641Q260.895 41.983 260.406 40.761Q259.918 39.539 260.05 37.857Q260.181 36.095 260.864 34.533Q261.547 32.971 262.656 31.775Q263.764 30.578 265.175 29.895Q266.585 29.212 268.163 29.212Q269.344 29.212 270.125 29.653Q270.906 30.093 271.323 30.843Q271.741 31.592 271.82 32.528Q271.853 32.761 271.951 32.898Q272.049 33.035 272.232 33.054Q272.415 33.064 272.521 33.165Q272.626 33.266 272.635 33.458Q272.648 33.704 272.47 33.907Q272.291 34.111 271.815 34.262Q271.208 34.47 270.244 34.803Q269.279 35.136 268.156 35.522Q267.032 35.908 265.918 36.29Q264.805 36.672 263.884 36.986Q262.963 37.3 262.405 37.492Q261.848 37.683 261.848 37.683ZM274.532 32.543Q274.326 32.494 274.261 32.261Q274.196 32.028 274.376 31.678Q274.771 30.971 275.391 30.421Q276.011 29.87 276.782 29.554Q277.553 29.239 278.378 29.239Q279.186 29.239 279.602 29.633Q280.018 30.027 280.018 30.746Q280.018 31.318 279.809 32.063Q279.6 32.808 279.285 33.673Q278.97 34.538 278.654 35.471Q278.338 36.404 278.122 37.358L277.786 37.292Q278.328 35.425 279.059 33.938Q279.789 32.45 280.643 31.404Q281.497 30.359 282.413 29.805Q283.329 29.25 284.24 29.25Q285.276 29.25 285.818 29.907Q286.36 30.563 286.329 31.643Q286.304 32.455 285.998 33.053Q285.691 33.65 285.211 33.976Q284.731 34.302 284.176 34.302Q283.6 34.302 283.329 34.026Q283.058 33.75 283.058 33.365Q283.058 33.041 283.154 32.735Q283.249 32.43 283.249 32.078Q283.249 31.758 283.11 31.576Q282.97 31.395 282.669 31.395Q282.076 31.395 281.327 32.098Q280.578 32.801 279.82 34.161Q279.063 35.522 278.432 37.5Q278.082 38.571 277.933 39.218Q277.784 39.865 277.784 40.365Q277.784 40.731 277.923 40.962Q278.063 41.193 278.202 41.385Q278.342 41.576 278.342 41.835Q278.342 42.226 277.957 42.561Q277.572 42.896 276.884 43.096Q276.196 43.296 275.293 43.296Q274.549 43.296 274.213 42.962Q273.876 42.628 273.911 41.97Q273.945 41.311 274.304 40.338L276.552 33.708Q276.968 32.525 276.904 32.035Q276.84 31.544 276.385 31.544Q276.139 31.544 275.849 31.707Q275.558 31.87 275.121 32.311Q274.949 32.46 274.807 32.522Q274.664 32.584 274.532 32.543ZM290.827 42.071Q291.718 42.071 292.25 41.578Q292.783 41.085 292.785 40.348Q292.785 39.924 292.603 39.526Q292.421 39.128 291.936 38.64Q291.45 38.152 290.539 37.476Q289.488 36.698 288.868 36.076Q288.248 35.455 287.983 34.825Q287.718 34.195 287.729 33.404Q287.752 32.252 288.447 31.303Q289.142 30.354 290.43 29.783Q291.718 29.212 293.515 29.212Q294.914 29.212 295.869 29.593Q296.824 29.974 297.315 30.609Q297.807 31.243 297.81 32.005Q297.815 32.667 297.538 33.009Q297.26 33.352 296.778 33.352Q296.332 33.352 295.991 33.063Q295.65 32.774 295.302 32.027Q294.907 31.212 294.369 30.795Q293.831 30.378 293.074 30.378Q292.083 30.378 291.489 30.934Q290.894 31.49 290.892 32.339Q290.894 32.779 291.08 33.219Q291.266 33.66 291.768 34.192Q292.27 34.723 293.209 35.463Q294.342 36.302 294.948 36.955Q295.554 37.609 295.772 38.216Q295.989 38.824 295.956 39.538Q295.915 40.631 295.229 41.48Q294.542 42.33 293.319 42.815Q292.095 43.299 290.43 43.299Q288.911 43.299 287.866 42.859Q286.821 42.419 286.288 41.715Q285.755 41.011 285.756 40.227Q285.764 39.627 286.041 39.276Q286.318 38.925 286.793 38.925Q287.291 38.925 287.653 39.255Q288.016 39.585 288.342 40.289Q288.832 41.269 289.445 41.67Q290.059 42.071 290.827 42.071Z"/><path fill="#F7F3E8" transform="translate(94.79 21.85) scale(1.425)" d="M0 4C0 1.6 1.6 0 4 0C4 2.4 2.4 4 0 4Z"/></svg>
+
+      <span class="chip chip-honey">Proposal for discussion</span>
+    </div>
+    <h1>The platform behind the <em>village</em></h1>
+    <p class="lede">We know what families should see. This blueprint sets out how Bianca and Alex deliver, manage and grow the service without being overwhelmed: the operational systems that connect the website, the family portal and the admin portal.</p>
+    <div class="thesis">
+      <div><b>The website attracts the family.</b><span>Discovery, education and enquiries</span></div>
+      <div><b>The portal connects the village.</b><span>Parents, guardians and caregivers around one child</span></div>
+      <div><b>The learning engine supports the child.</b><span>Create once, adapt, distribute</span></div>
+    </div>
+    <p class="notyet"><b>Status:</b> every module, phase and permission here is a recommendation for Bianca and Alex to review. None of it has been approved, priced or built.</p>
+  </div>
+</header>
+
+<main>
+<section class="chapter" id="map" style="border-top:0">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">System map</span>
+      <h2>Three places people visit, two systems underneath</h2>
+      <p class="lede">Families and admins only ever see three environments. The learning engine and the business infrastructure are not separate websites; they are the shared systems all three draw on.</p>
+    </div>
+    <div class="map">
+      <div class="envs">
+        <div class="env">
+          <span class="tag">Families who are curious</span>
+          <h3>Public Website</h3>
+          <ul><li>What Village Explorers is and how it works</li><li>Memberships and what each includes</li><li>Sample activities and the team's story</li><li>Enquiry and enrollment start</li></ul>
+        </div>
+        <div class="env portal">
+          <span class="tag">Enrolled families and their caregivers</span>
+          <h3>Family Portal</h3>
+          <div class="heart"><b>My Explorer</b>: each child's living learning profile sits at the centre. Plans, activities, observations and messages all attach to it.</div>
+          <ul><li>This week's learning plan</li><li>Activities, printables, recipes, videos</li><li>Observations and photos from the village</li><li>Messages, forms, membership</li></ul>
+        </div>
+        <div class="env">
+          <span class="tag">Bianca and Alex</span>
+          <h3>Admin Portal</h3>
+          <ul><li>Families, children and enrollment status</li><li>Feedback inbox and plan reviews</li><li>Publishing calendar</li><li>Billing, support requests, reports</li></ul>
+        </div>
+      </div>
+      <div class="handoffs">
+        <div><i>→</i><span>Website hands a new family to enrollment, which creates their portal account and first child profile.</span></div>
+        <div><i>↑</i><span>Caregivers send observations and questions up to the admin portal.</span></div>
+        <div><i>↓</i><span>Admins send adapted plans, messages and requests back down to the family.</span></div>
+      </div>
+      <div class="found engine">
+        <div><span class="under">Underneath the portals</span><h3>Learning Engine</h3></div>
+        <p>The master library of lessons, activities, printables, recipes and videos, plus the templates Bianca and Alex use to adapt them for each child.</p>
+      </div>
+      <div class="found infra">
+        <div><span class="under">Underneath everything</span><h3>Business Infrastructure</h3></div>
+        <p>Accounts, roles and permissions, memberships and billing, notifications, privacy and consent, backups, audit history and reporting.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="journey">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">A family's path</span>
+      <h2>From first visit to a plan that keeps getting better</h2>
+      <p class="lede">The order matters: each step creates the records the next step needs. The last step loops back to the fifth.</p>
+    </div>
+    <ol class="journey">
+      <li><span class="where">Website</span><b>Discover</b><span>Reads about the approach, sees a sample week</span></li>
+      <li><span class="where">Website</span><b>Enquire</b><span>Books a call or starts enrollment</span></li>
+      <li><span class="where">Enrollment</span><b>Enroll</b><span>Chooses a membership, signs consent, pays</span></li>
+      <li><span class="where">Portal</span><b>Build the profile</b><span>Interests, goals, routines, support needs; invites caregivers</span></li>
+      <li><span class="where">Engine → Portal</span><b>Receive the week</b><span>An adapted plan is published for this child</span></li>
+      <li><span class="where">Portal → Admin</span><b>Share back</b><span>Caregivers log what worked, what didn't, photos</span></li>
+      <li class="loop"><span class="where">Admin → Engine</span><b>Plan evolves</b><span>Admins adjust next week's adaptations. Back to step 5.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="chapter" id="engine">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">The central learning engine</span>
+      <h2>Create once, adapt for each child, distribute</h2>
+      <p class="lede">Bianca and Alex should never write four separate lessons for four families. They write one master resource and adapt it. At launch the adapting is manual, using templates and admin tools; automation can come later once the patterns are known.</p>
+    </div>
+    <div class="engine-grid">
+      <div class="master">
+        <span class="eyebrow">Master lesson · example</span>
+        <h3>Ocean Week</h3>
+        <dl>
+          <dt>Stays the same in every version</dt>
+          <dd>The theme, the learning goal (noticing how ocean creatures move and where they live), the core story and vocabulary, safety notes.</dd>
+          <dt>Built from</dt>
+          <dd>A lesson guide, three activities, a printable, a snack recipe, a short video.</dd>
+        </dl>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="adapts">
+        <div class="adapt"><span class="who">Age 2</span><h4>Splash and sort</h4><p>Water-tray play with three big plastic animals; name and sort by "swims" or "crawls".</p><div class="chg"><span>Shorter steps</span><span>Sensory first</span><span>10 min</span></div></div>
+        <div class="adapt"><span class="who">Age 5</span><h4>Tide-pool map</h4><p>Draw where each creature lives, count legs and fins, retell the story in order.</p><div class="chg"><span>Counting</span><span>Drawing</span><span>Retelling</span></div></div>
+        <div class="adapt"><span class="who">Siblings together</span><h4>Reef builders</h4><p>The older child reads the creature cards, the younger one places them on the reef.</p><div class="chg"><span>Shared roles</span><span>One material set</span></div></div>
+        <div class="adapt"><span class="who">Alternative participation</span><h4>Move like the ocean</h4><p>Same goal through movement and picture cards, with a choice of two at each step and no speaking required.</p><div class="chg"><span>Picture cues</span><span>Movement</span><span>Choice of two</span></div></div>
+      </div>
+    </div>
+    <div class="engine-foot">
+      <div class="note"><h4>What goes in the library</h4><div class="types"><span>Lessons</span><span>Activities</span><span>Printables</span><span>Recipes</span><span>Videos</span><span>Caregiver guides</span></div><p>Each item is tagged by theme, age range, skills and materials, so it can be found again and reused.</p></div>
+      <div class="note"><h4>What an adaptation changes</h4><ul><li>Steps and duration</li><li>Materials</li><li>How the child takes part</li><li>Guidance for the caregiver</li></ul><p>The goal and theme stay fixed, so the master can be improved once and every version benefits.</p></div>
+      <div class="note"><h4>Core records</h4><p>Master resource → Adaptation → Weekly plan → Child. Observations attach to the child and to the adaptation they came from, so the team can see which versions work.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="profile">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">Heart of the family portal</span>
+      <h2>My Explorer: a living record of how this child learns</h2>
+      <p class="lede">Lessons, the tracker and admin observations all connect here. It is not a report card or a diagnostic assessment. It records interests, what helps the child thrive, and who is in their village.</p>
+    </div>
+    <div class="mock" role="img" aria-label="Sample My Explorer profile screen for a four-year-old named Juniper">
+      <div class="mock-bar"><b>My Explorer · Juniper, 4</b><small>Sample child for illustration</small></div>
+      <div class="mock-body">
+        <div class="mock-nav">
+          <span class="on">Personal learning profile</span><span>Interests &amp; curiosities</span><span>Learning goals</span><span>Learning preferences</span><span>Individual support needs</span><span>My caregiving village</span><span>Daily routines</span><span>Discovery journey</span><span>Caregiver observations</span>
+        </div>
+        <div class="mock-main">
+          <div class="panel"><h4>Interests &amp; curiosities</h4><div class="pills"><span>Tide pools</span><span>Diggers</span><span>Drawing maps</span><span>Bugs</span></div></div>
+          <div class="panel"><h4>Learning goals</h4><ul><li>Retell a short story in order</li><li>Try a new texture at snack time</li></ul></div>
+          <div class="panel"><h4>Learning preferences</h4><ul><li>Learns best while moving</li><li>Likes picture cues over spoken lists</li></ul></div>
+          <div class="panel"><h4>Individual support needs</h4><ul><li>Needs a quiet five minutes to start</li><li>Offer a choice of two, not open choices</li></ul></div>
+          <div class="panel"><h4>My caregiving village</h4><div class="people"><div>Parent (account holder)<em>Full</em></div><div>Second parent<em>Full</em></div><div>Weekday nanny<em class="lim">Activities + notes</em></div><div>Grandparent<em class="lim">Photos only</em></div></div></div>
+          <div class="panel"><h4>Daily routines</h4><ul><li>Best learning window: 9:30 to 11</li><li>Nap 1 to 2:30</li></ul></div>
+          <div class="panel wide"><h4>Discovery journey · Ocean Week, day 3</h4><div class="obs"><b>Nanny, Wednesday:</b> Sorted the shells by size without being asked, then made a "map" of where each one lives. Lost interest in the printable after two minutes.</div><div class="obs"><b>Bianca, Thursday:</b> Next week, swap the printable for a floor map she can walk on.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="principles">
+      <div><b>Describes, never grades</b><span>Language is about what helps, not what's lacking. No scores, levels or rankings.</span></div>
+      <div><b>Built by the whole village</b><span>Parents set it up; approved caregivers add observations; admins add guidance.</span></div>
+      <div><b>Private by default</b><span>Support needs and photos are visible only to the roles the account holder allows.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="loop">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">The feedback loop</span>
+      <h2>What sets Village Explorers apart from a subscription box</h2>
+    </div>
+    <div class="loopwrap">
+      <svg viewBox="0 0 440 440" role="img" aria-label="Cycle: caregivers share, admins review, plan evolves, child explores again">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#9A4E35"/></marker></defs>
+        <circle cx="220" cy="220" r="150" fill="none" stroke="#DCD6C4" stroke-width="2"/>
+        <path d="M262 76 A150 150 0 0 1 362 176" fill="none" stroke="#9A4E35" stroke-width="3" marker-end="url(#ah)"/>
+        <path d="M364 262 A150 150 0 0 1 264 362" fill="none" stroke="#9A4E35" stroke-width="3" marker-end="url(#ah)"/>
+        <path d="M178 364 A150 150 0 0 1 78 264" fill="none" stroke="#9A4E35" stroke-width="3" marker-end="url(#ah)"/>
+        <path d="M76 178 A150 150 0 0 1 176 78" fill="none" stroke="#9A4E35" stroke-width="3" marker-end="url(#ah)"/>
+        <circle cx="220" cy="220" r="74" fill="#304D3B"/>
+        <text x="220" y="212" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#F7F3E8">The</text>
+        <text x="220" y="238" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="600" fill="#EAC66B" font-style="italic">child</text>
+        <g font-family="Nunito Sans, Segoe UI, sans-serif" font-size="15" font-weight="800" text-anchor="middle">
+          <rect x="150" y="48" width="140" height="44" rx="22" fill="#F6E6BC"/><text x="220" y="75" fill="#24392C">Caregivers share</text>
+          <rect x="318" y="198" width="114" height="44" rx="22" fill="#E6EDDF"/><text x="375" y="225" fill="#24392C">Admins review</text>
+          <rect x="155" y="348" width="130" height="44" rx="22" fill="#F3DDD3"/><text x="220" y="375" fill="#24392C">Plan evolves</text>
+          <rect x="8" y="198" width="124" height="44" rx="22" fill="#304D3B"/><text x="70" y="225" fill="#F7F3E8">Explores again</text>
+        </g>
+      </svg>
+      <div>
+        <div class="loopsteps">
+          <div><i>1</i><p><b>Caregivers share</b><span>A quick check-in after each activity: how it went, a photo, one sentence. Two taps for a busy nanny.</span></p></div>
+          <div><i>2</i><p><b>Admins review</b><span>Bianca and Alex see feedback grouped by child in one inbox, with the adaptation it came from.</span></p></div>
+          <div><i>3</i><p><b>Plan evolves</b><span>They change next week's adaptation, update the profile, or send the family a note.</span></p></div>
+          <div><i>4</i><p><b>Child explores again</b><span>The next plan reflects what this child actually did, not just their age.</span></p></div>
+        </div>
+        <p class="callout">The value isn't new activities every week. It's activities that become more relevant to this particular child every week.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="modules">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">Operational modules</span>
+      <h2>Ten capabilities, and how they connect</h2>
+      <p class="lede">Several appear in the original mockup by name. This defines what each one does, what it connects to, and when it should arrive.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Filter modules by phase">
+      <button type="button" id="f-all" data-f="all" aria-pressed="true">All ten</button>
+      <button type="button" id="f-0" data-f="0" aria-pressed="false">Before launch</button>
+      <button type="button" id="f-1" data-f="1" aria-pressed="false">Phase I</button>
+      <button type="button" id="f-2" data-f="2" aria-pressed="false">Phase II</button>
+      <button type="button" id="f-3" data-f="3" aria-pressed="false">Phase III</button>
+    </div>
+    <div class="mods" id="mods">
+      <article class="mod" data-p="1"><div class="mod-top"><h3>Enrollment &amp; Onboarding</h3><div class="ph"><span class="p1">Phase I</span></div></div><p>Turns an interested family into an enrolled one.</p><ul><li>Enquiry → call → membership choice → consent → payment</li><li>Guided first profile: interests, goals, routines</li><li>Invite caregivers by email with a chosen access level</li></ul><p class="links"><b>Connects to</b>Billing · Roles · My Explorer</p></article>
+      <article class="mod" data-p="0 1"><div class="mod-top"><h3>Roles &amp; Permissions</h3><div class="ph"><span class="p0">Before launch</span><span class="p1">Phase I</span></div></div><p>Decides who can see, edit, upload and share each kind of information.</p><ul><li>Administrator, account holder, guardian, caregiver, view-only family</li><li>Permissions set per child, not just per family</li><li>Account holder can revoke a caregiver instantly</li></ul><p class="links"><b>Connects to</b>Every module</p></article>
+      <article class="mod" data-p="1"><div class="mod-top"><h3>Central Learning Library</h3><div class="ph"><span class="p1">Phase I</span></div></div><p>The reusable master collection behind every plan.</p><ul><li>Masters plus adaptation templates by age and participation style</li><li>Tags for theme, age, skills, materials</li><li>Drafts, review, published versions</li></ul><p class="links"><b>Connects to</b>Planning · Learning Support · Analytics</p></article>
+      <article class="mod" data-p="1"><div class="mod-top"><h3>Membership &amp; Billing</h3><div class="ph"><span class="p1">Phase I</span></div></div><p>Subscriptions and what each membership unlocks.</p><ul><li>Invoices, upgrades, downgrades, cancellations</li><li>Failed-payment retries with a grace period</li><li>Access follows the membership automatically</li></ul><p class="links"><b>Connects to</b>Enrollment · Roles · Analytics</p></article>
+      <article class="mod" data-p="1 2"><div class="mod-top"><h3>Planning &amp; Scheduling</h3><div class="ph"><span class="p1">Phase I</span><span class="p2">Phase II</span></div></div><p>Two calendars: what families do, and what admins prepare.</p><ul><li>Phase I: weekly plans published to each child</li><li>Phase II: shared family learning calendar</li><li>Admin publishing calendar with prep deadlines</li></ul><p class="links"><b>Connects to</b>Library · Notifications · My Explorer</p></article>
+      <article class="mod" data-p="1 2"><div class="mod-top"><h3>Individual Learning Support</h3><div class="ph"><span class="p1">Phase I</span><span class="p2">Phase II</span></div></div><p>Makes sure every activity can work for this child.</p><ul><li>Preferences, accessibility needs, communication methods</li><li>Adaptations linked to the child, guidance for each caregiver</li><li>Phase II: a library of adapted activities</li></ul><p class="links"><b>Connects to</b>My Explorer · Library · Roles</p></article>
+      <article class="mod" data-p="1 2"><div class="mod-top"><h3>Communication &amp; Notifications</h3><div class="ph"><span class="p1">Phase I</span><span class="p2">Phase II</span></div></div><p>Phase I is messaging and forms; Phase II adds a notification center.</p><ul><li>New lessons, upcoming activities, messages</li><li>Required documents and weekly check-in reminders</li><li>Each caregiver picks email, text or in-app</li></ul><p class="links"><b>Connects to</b>Planning · Forms · Feedback loop</p></article>
+      <article class="mod" data-p="1"><div class="mod-top"><h3>Help &amp; Support</h3><div class="ph"><span class="p1">Phase I</span></div></div><p>One place to ask for help, routed to the right person.</p><ul><li>Technical help and account recovery</li><li>Educational questions to Bianca or Alex</li><li>Requests for additional support, tracked to done</li></ul><p class="links"><b>Connects to</b>Roles · Admin inbox</p></article>
+      <article class="mod" data-p="1 3"><div class="mod-top"><h3>Business Intelligence</h3><div class="ph"><span class="p1">Phase I</span><span class="p3">Phase III</span></div></div><p>Shows whether the business is healthy and the workload sustainable.</p><ul><li>Phase I: enrollments, active members, revenue on the admin dashboard</li><li>Phase III: retention, engagement by activity, hours per family</li></ul><p class="links"><b>Connects to</b>Billing · Library · Feedback loop</p></article>
+      <article class="mod" data-p="0"><div class="mod-top"><h3>Privacy &amp; Data Protection</h3><div class="ph"><span class="p0">Before launch</span></div></div><p>The platform holds information about children, so this comes first.</p><ul><li>Consent records per child and per use (e.g. photos)</li><li>Private photo storage, account removal on request</li><li>Backups and an audit history of admin actions</li></ul><p class="links"><b>Connects to</b>Every module</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="roles">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">Roles &amp; permissions · starting proposal</span>
+      <h2>Who can see and do what</h2>
+      <p class="lede">The account holder can tighten any caregiver's access per child. Defaults shown here are a starting point for Bianca and Alex to adjust.</p>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th scope="col">Action</th><th scope="col">Administrator<small>Bianca, Alex</small></th><th scope="col">Account holder<small>Parent or guardian</small></th><th scope="col">Co-guardian<small>Invited parent</small></th><th scope="col">Caregiver<small>Nanny, approved sitter</small></th><th scope="col">View-only<small>Grandparent, relative</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">See weekly plans and activities</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="l">Summary</span></td></tr>
+          <tr><th scope="row">Log observations</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Upload and view photos</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="l">If allowed</span></td><td><span class="l">If allowed</span></td></tr>
+          <tr><th scope="row">See support needs and goals</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="l">Guidance only</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Edit the child's profile</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Message the Village Explorers team</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="l">If allowed</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Invite or remove caregivers</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Manage membership and billing</th><td><span class="y">Yes</span></td><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+          <tr><th scope="row">Publish library content and plans</th><td><span class="y">Yes</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td><td><span class="n">No</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="legend"><span><span class="y">Yes</span> by default</span><span><span class="l">Limited</span> only what the account holder allows</span><span><span class="n">No</span> not available to this role</span></div>
+  </div>
+</section>
+
+<section class="chapter" id="roadmap">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">Launch priorities</span>
+      <h2>What to build first</h2>
+      <p class="lede">Privacy, consent and service rules come before the first real family, not after. The rest follows in three phases.</p>
+    </div>
+    <div class="road">
+      <div class="stage s0"><span class="when">Before any real family</span><h3>Foundations</h3><ul><li>Privacy policy and data retention</li><li>Parental consent procedures, including photos</li><li>Service boundaries: what the service is and isn't</li><li>Cancellation and refund rules</li><li>Security requirements and backups</li></ul></div>
+      <div class="stage s1"><span class="when">Phase I</span><h3>Essential</h3><ul><li>Public website</li><li>Enrollment and secure accounts</li><li>Child profiles (My Explorer)</li><li>Admin dashboard</li><li>Learning library</li><li>Weekly plans</li><li>Communication and forms</li><li>Memberships</li></ul></div>
+      <div class="stage s2"><span class="when">Phase II</span><h3>Enhanced experience</h3><ul><li>Learning tracker</li><li>Notification center</li><li>Around the Table</li><li>Caregiver training</li><li>Adapted activity library</li><li>Personalized recommendations</li></ul></div>
+      <div class="stage s3"><span class="when">Phase III</span><h3>Expansion</h3><ul><li>Community</li><li>Family events</li><li>Advanced analytics</li><li>Automated personalization</li><li>Expanded educational products</li></ul></div>
+    </div>
+    <div class="assemble">
+      <div class="note"><h4>Assemble Phase I, don't hand-build it</h4><p>Billing, sign-in, email and file storage are solved problems. Using established services for them keeps Phase I small and puts the custom work where Village Explorers is different: the library, adaptations, My Explorer and the feedback loop.</p></div>
+      <div class="note"><h4>Get a legal review of the child-data rules</h4><p>Because the platform stores information and photos about young children, have a lawyer review consent, privacy and retention terms before launch. US federal and state children's privacy laws may apply depending on how the portal is used.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="questions">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="eyebrow">For Bianca and Alex</span>
+      <h2>Decisions that shape the build</h2>
+      <p class="lede">Each answer changes how a module works. None of them has been decided yet.</p>
+    </div>
+    <ul class="qs">
+      <li><span class="area">Roles</span><b>Should caregivers see a child's support needs, or only the guidance that comes from them?</b><span>Sets the default for nannies and sitters in the permissions table.</span></li>
+      <li><span class="area">Capacity</span><b>How many families can each of you support well per week?</b><span>Decides how much adaptation stays manual and when automation is worth building.</span></li>
+      <li><span class="area">Cadence</span><b>Weekly plans for everyone, or a cadence that varies by membership?</b><span>Shapes the publishing calendar and what each membership includes.</span></li>
+      <li><span class="area">Feedback</span><b>What is the smallest check-in you'd still find useful?</b><span>A two-tap check-in gets more answers than a form. Decide what must be asked.</span></li>
+      <li><span class="area">Photos</span><b>How long should photos be kept, and who can download them?</b><span>Drives storage, consent wording and account-removal rules.</span></li>
+      <li><span class="area">Boundaries</span><b>What is Village Explorers not responsible for?</b><span>For example childcare supervision, therapy or diagnosis. This belongs in the service terms.</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>Not quite a school. Not quite a homeschool curriculum. Not quite a nanny service.</b>
+    <span>A family learning platform that connects all three. Draft blueprint, November 2026.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filters button');
+  var mods=document.querySelectorAll('#mods .mod');
+  function apply(f){
+    btns.forEach(function(b){b.setAttribute('aria-pressed', b.dataset.f===f ? 'true':'false');});
+    mods.forEach(function(m){ m.hidden = !(f==='all' || m.dataset.p.split(' ').indexOf(f)>-1); });
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ apply(b.dataset.f); }); });
+})();
+</script>
