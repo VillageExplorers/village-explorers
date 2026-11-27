@@ -19,11 +19,20 @@ export type TransactionalDb = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function withUser<R>(db: TransactionalDb, userId: string, fn: (q: Queryable) => Promise<R>): Promise<R> {
+/** aal2 means this session passed multi-factor authentication. Staff access requires it. */
+export type Assurance = "aal1" | "aal2";
+
+export async function withUser<R>(
+  db: TransactionalDb,
+  userId: string,
+  fn: (q: Queryable) => Promise<R>,
+  opts: { aal?: Assurance } = {},
+): Promise<R> {
   if (!UUID.test(userId)) throw new Error("withUser needs a verified user id");
+  const aal: Assurance = opts.aal === "aal2" ? "aal2" : "aal1";
   return db.transaction(async (tx) => {
     await tx.query("set local role authenticated");
-    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated", aal })]);
     return fn(tx);
   });
 }

@@ -3,16 +3,17 @@
 -- payment webhook would. Fixed ids keep tests readable.
 
 -- People --------------------------------------------------------------
-insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-0000000000a1', 'admin@test.villageexplorers.invalid'),
-  ('00000000-0000-4000-8000-0000000000a2', 'educator@test.villageexplorers.invalid'),
-  ('00000000-0000-4000-8000-0000000000b1', 'morgan.fernhollow@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000b2', 'riley.fernhollow@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000b3', 'sam.nanny@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000b4', 'ada.grandparent@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000b5', 'pat.sitter@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000b6', 'casey.newcaregiver@test.invalid'),
-  ('00000000-0000-4000-8000-0000000000d1', 'dana.brookside@test.invalid');
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-4000-8000-0000000000a1', 'admin@test.villageexplorers.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a2', 'educator@test.villageexplorers.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b1', 'morgan.fernhollow@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b2', 'riley.fernhollow@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b3', 'sam.nanny@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b4', 'ada.grandparent@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b5', 'pat.sitter@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b6', 'casey.newcaregiver@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000d1', 'dana.brookside@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000b7', 'jordan.fernhollow@test.invalid', now());
 
 insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000a1', 'Test Admin'),
@@ -23,7 +24,8 @@ insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000b4', 'Grandma Ada'),
   ('00000000-0000-4000-8000-0000000000b5', 'Pat (former sitter)'),
   ('00000000-0000-4000-8000-0000000000b6', 'Casey (new caregiver)'),
-  ('00000000-0000-4000-8000-0000000000d1', 'Dana Brookside');
+  ('00000000-0000-4000-8000-0000000000d1', 'Dana Brookside'),
+  ('00000000-0000-4000-8000-0000000000b7', 'Jordan Fernhollow');
 
 insert into staff_members (user_id, role) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin'),
@@ -43,13 +45,29 @@ insert into households (id, family_id, name) values
   ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000f1', 'Riverside flat');
 insert into family_members (family_id, user_id, role, household_id) values
   ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b1', 'account_holder', '00000000-0000-4000-8000-0000000000e1'),
-  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b2', 'co_guardian', '00000000-0000-4000-8000-0000000000e2');
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b2', 'co_guardian', '00000000-0000-4000-8000-0000000000e2'),
+  -- Jordan: Riley's partner at the Riverside flat, parent of Bramble only (blended family).
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000b7', 'co_guardian', '00000000-0000-4000-8000-0000000000e2');
+-- Staff work only with families they are assigned to. Neither is assigned to Brookside.
+insert into staff_assignments (staff_id, family_id, reason, assigned_by) values
+  ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000f1', 'Seed: lead educator for Fernhollow', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000f1', 'Seed: weekly plans for Fernhollow', '00000000-0000-4000-8000-0000000000a1');
 insert into family_memberships (family_id, plan_code, status, current_period_end) values
   ('00000000-0000-4000-8000-0000000000f1', 'tier_29', 'active', now() + interval '20 days');
 
 insert into children (id, family_id, first_name, birth_month) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000f1', 'Juniper', '2022-03-01'),
-  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000f1', 'Wren', '2024-01-01');
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000f1', 'Wren', '2024-01-01'),
+  ('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000f1', 'Bramble', '2020-06-01');
+
+-- Guardianship is explicit per child. Morgan manages caregivers for Juniper and
+-- Wren; Riley can see them but not manage caregivers; only Jordan guards Bramble.
+insert into child_guardians (child_id, user_id, relationship, can_manage_caregivers) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b1', 'parent', true),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b1', 'parent', true),
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b2', 'parent', false),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000b2', 'parent', false),
+  ('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000b7', 'parent', true);
 
 -- Sam: nanny at Maple Lane, Juniper only, no support-needs detail.
 insert into child_caregivers (child_id, user_id, relationship, household_id, can_view_plan, can_log_observations, can_view_photos, can_upload_photos) values
@@ -80,6 +98,8 @@ insert into family_members (family_id, user_id, role) values
 insert into family_memberships (family_id, plan_code, status) values ('00000000-0000-4000-8000-0000000000f2', 'tier_9', 'trialing');
 insert into children (id, family_id, first_name, birth_month) values
   ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000f2', 'Otis', '2021-09-01');
+insert into child_guardians (child_id, user_id, relationship, can_manage_caregivers) values
+  ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-0000000000d1', 'parent', true);
 
 -- Library ------------------------------------------------------------------
 insert into master_resources (id, kind, title, theme, age_min, age_max, minutes, status, body) values

@@ -31,13 +31,16 @@ before(async () => {
   db = await createLocalDb({ seed: true });
 });
 
+// Staff sessions in these tests have passed MFA (aal2); see platform.test.ts for aal1.
+const STAFF = new Set([U.admin, U.educator]);
+
 // Run as a user and roll back, so tests never leak writes into each other.
 async function as<R>(user: string, fn: (q: Queryable) => Promise<R>): Promise<R> {
   let out!: R;
   await withUser(db, user, async (q) => {
     out = await fn(q);
     await (q as Queryable & { rollback(): Promise<void> }).rollback();
-  }).catch((e) => {
+  }, { aal: STAFF.has(user) ? "aal2" : "aal1" }).catch((e) => {
     if (!/rollback/i.test(String(e?.message))) throw e;
   });
   return out;
