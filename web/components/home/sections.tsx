@@ -132,39 +132,56 @@ export function HowItWorks({ asPage = false }: { asPage?: boolean }) {
 export function Founders({ asPage = false }: { asPage?: boolean }) {
   return (
     <Section id="founders" ground="clay" hill={asPage ? undefined : 3} labelledBy="founders-title">
-      <div className={styles.foundersGrid}>
-        <figure className={styles.portrait}>
-          <div className={styles.photoSlot} role="img" aria-label="Photo of Bianca and Alex, to be added">
-            <Sprig className={styles.photoSprig} color="var(--ve-clay)" />
-            <span>Photo of Bianca and Alex</span>
-            <small>Real photography to come. No stock images.</small>
-          </div>
-        </figure>
-        <div className={styles.foundersCopy}>
-          <SectionHead
-            as={asPage ? "h1" : "h2"}
-            eyebrow="Meet the founders"
-            titleId="founders-title"
-            title={
-              <>
-                Hello from <em>{founders.names}</em>
-              </>
-            }
-          />
-          <blockquote className={styles.quote}>
-            <p>&ldquo;{founders.quote}&rdquo;</p>
-          </blockquote>
-          <p className="ve-lede">{founders.body}</p>
-          {founders.draft ? (
-            <Placeholder>Draft copy. Bianca and Alex&apos;s own story, backgrounds and photo still to be supplied.</Placeholder>
-          ) : null}
-          {!asPage ? (
-            <Link href="/founders" className="ve-textlink">
-              Read the founders&apos; story
-            </Link>
-          ) : null}
-        </div>
+      <SectionHead
+        as={asPage ? "h1" : "h2"}
+        eyebrow="Meet the founders"
+        titleId="founders-title"
+        title={
+          <>
+            Hello from <em>Bianca and Alex</em>
+          </>
+        }
+        lede={founders.mission}
+      />
+      <div className={styles.founderPair}>
+        {founders.people.map((f) => (
+          <article key={f.name} className={styles.founder} aria-labelledby={`founder-${f.first}`}>
+            <figure className={styles.portrait}>
+              {/* Intentional placeholder until an authentic photograph is supplied. */}
+              <div className={styles.photoSlot} role="img" aria-label={`Photo of ${f.first}, to be added`}>
+                <Sprig className={styles.photoSprig} color="var(--ve-clay)" />
+                <span>Photo of {f.first}</span>
+                <small>Authentic photo to come</small>
+              </div>
+            </figure>
+            <div className={styles.founderCopy}>
+              <h3 id={`founder-${f.first}`} className="ve-h3">
+                {f.name}
+              </h3>
+              <p className={styles.founderRole}>{f.role}</p>
+              <ul className={styles.strengths} aria-label={`${f.first}'s background`}>
+                {f.strengths.map((s) => (
+                  <li key={s} className="ve-badge ve-badge--clay">
+                    {s}
+                  </li>
+                ))}
+              </ul>
+              {(asPage ? f.bio : f.bio.slice(0, 1)).map((p) => (
+                <p key={p.slice(0, 24)} className={styles.bio}>
+                  {p}
+                </p>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
+      {!asPage ? (
+        <p className={styles.foundersMore}>
+          <Link href="/founders" className="ve-textlink">
+            Read Bianca and Alex&apos;s full stories
+          </Link>
+        </p>
+      ) : null}
     </Section>
   );
 }

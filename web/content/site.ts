@@ -103,12 +103,38 @@ export const sampleActivity = {
   } satisfies Record<AgeBand, { label: string; tip: string; steps: string[] }>,
 };
 
+/*
+  Founder biographies come from the original Village Explorers Website
+  Mockup (Village_Explorers_Website_Mockup.docx, "Meet the Founders"),
+  in Bianca's and Alex's own first-person words. Strength labels are
+  drawn only from facts stated there.
+*/
 export const founders = {
-  names: "Bianca and Alex",
-  // Draft until Bianca and Alex supply their own story.
-  draft: true,
-  quote: "We wanted learning at home to feel like a walk in the woods, not homework.",
-  body: "Village Explorers was started by Bianca and Alex to give busy families a simple, warm way to keep learning going at home, with the people already caring for their children.",
+  mission:
+    "Two co-founders, both fluent in American Sign Language, who build weekly activity plans together and adapt them so more children can join in.",
+  people: [
+    {
+      first: "Bianca",
+      name: "Bianca Caruthers",
+      role: "Co-founder · Early childhood educator and nanny",
+      strengths: ["Infant classroom teaching", "In-home care", "B.A. Education, in progress", "ASL"],
+      bio: [
+        "I’m Bianca, a co-founder of Village Explorers and an early childhood educator and nanny in the Columbus area. I love finding ways for children to learn through everyday routines. A library trip can spark a week of exploring a new interest, and sorting socks can become a matching game. I also use American Sign Language (ASL).",
+        "My background includes teaching infants in a classroom and caring for children in their homes. I’m pursuing a bachelor’s degree in education at Franklin University. At Village Explorers, I create weekly themes and individualized activity plans that fit each child’s interests, abilities, and family routines. I work with Alex to adapt activities so more children can join in.",
+      ],
+    },
+    {
+      first: "Alex",
+      name: "Alex Tussing",
+      role: "Co-founder · Adapted activities and inclusive play",
+      strengths: ["Six years nannying, newborn to 10", "Former RBT", "STNA", "Fluent in ASL"],
+      bio: [
+        "I’m Alex Tussing, a co-founder of Village Explorers. I work alongside Bianca to create activity plans and adapt them so children with disabilities and different learning needs can participate in ways that work for them. I’m also fluent in American Sign Language (ASL).",
+        "I’m originally from Cincinnati and have spent about six years nannying for children from newborns through age 10, including children with disabilities. I previously worked as a Registered Behavior Technician (RBT), providing in-home sessions for autistic children in the Columbus area. My background also includes experience as a State Tested Nursing Assistant (STNA).",
+        "My favorite part of nannying has been the lasting bonds I’ve built with the children I’ve cared for and their families. Those relationships are what I treasure most about this work, and they’re what I’m excited to build with families at Village Explorers.",
+      ],
+    },
+  ],
 };
 
 export const membershipIncludes = [

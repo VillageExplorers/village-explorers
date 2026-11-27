@@ -1,0 +1,14 @@
+{
+  "desktop-1440": {
+    "height": 5626,
+    "horizontalOverflow": false
+  },
+  "tablet-768": {
+    "height": 7263,
+    "horizontalOverflow": false
+  },
+  "mobile-390": {
+    "height": 8631,
+    "horizontalOverflow": false
+  }
+}
