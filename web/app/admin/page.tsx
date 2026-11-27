@@ -1,3 +1,70 @@
-export default function AdminPage() {
-  return null;
+import Link from "next/link";
+import { asSessionUser, requireStaff } from "@/lib/auth/session";
+import { asUser } from "@/lib/db/server";
+import { mondayOf, shortDate, todayISO } from "@/lib/lesson";
+
+export const metadata = { title: "Today" };
+
+export default async function AdminHome() {
+  const s = await requireStaff();
+  const week = mondayOf(todayISO());
+  const data = await asUser(asSessionUser(s), async (q) => {
+    const families = (await q.query<{ id: string; name: string; children: number }>(
+      `select f.id, f.name, (select count(*)::int from children c where c.family_id = f.id) children
+       from families f join staff_assignments a on a.family_id = f.id and a.staff_id = $1 and a.ended_at is null
+       order by f.name`, [s.userId])).rows;
+    const toReview = (await q.query<{ n: number }>(
+      `select ((select count(*) from observations where reviewed_at is null) + (select count(*) from weekly_checkins where reviewed_at is null))::int n`)).rows[0].n;
+    const plans = (await q.query<{ id: string; first_name: string; week_start: string; status: string; items: number }>(
+      `select p.id, c.first_name, p.week_start::text, p.status, (select count(*)::int from plan_items i where i.plan_id = p.id) items
+       from weekly_plans p join children c on c.id = p.child_id
+       where p.week_start >= $1::date order by p.week_start, c.first_name limit 12`, [week])).rows;
+    const drafts = (await q.query<{ n: number }>("select count(*)::int n from master_resources where status = 'draft'")).rows[0].n;
+    return { families, toReview, plans, drafts };
+  });
+
+  return (
+    <>
+      <div className="ve-page-head">
+        <div>
+          <p className="ve-eyebrow">Village Explorers team</p>
+          <h1>Hello, {s.displayName?.split(" ")[0] ?? "there"}</h1>
+        </div>
+      </div>
+      <div className="ve-stats" style={{ marginBottom: "1.5rem" }}>
+        <div className="ve-stat"><b>{data.families.length}</b><span>Families you&apos;re assigned to</span></div>
+        <Link className="ve-stat" href="/admin/feedback" style={{ textDecoration: "none", color: "inherit" }}><b>{data.toReview}</b><span>Notes from caregivers to review</span></Link>
+        <div className="ve-stat"><b>{data.plans.filter((p) => p.status === "draft").length}</b><span>Upcoming weeks still in draft</span></div>
+        <Link className="ve-stat" href="/admin/library" style={{ textDecoration: "none", color: "inherit" }}><b>{data.drafts}</b><span>Library drafts</span></Link>
+      </div>
+      <div className="ve-grid">
+        <section className="ve-card ve-box" aria-labelledby="fam-h">
+          <header><h2 id="fam-h">Your families</h2><Link className="ve-textlink" href="/admin/families">Directory</Link></header>
+          {data.families.length === 0 ? <p className="ve-empty">You aren&apos;t assigned to any families yet.</p> : (
+            <ul className="ve-list">
+              {data.families.map((f) => (
+                <li key={f.id} className="ve-row">
+                  <Link className="ve-textlink" href={`/admin/families/${f.id}`}>{f.name}</Link>
+                  <span className="ve-meta">{f.children} {f.children === 1 ? "child" : "children"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="ve-card ve-box" aria-labelledby="plans-h">
+          <h2 id="plans-h">This week and next</h2>
+          {data.plans.length === 0 ? <p className="ve-empty">No weeks planned yet. Open a child to schedule one.</p> : (
+            <ul className="ve-list">
+              {data.plans.map((p) => (
+                <li key={p.id} className="ve-row">
+                  <Link className="ve-textlink" href={`/admin/plans/${p.id}`}>{p.first_name} · week of {shortDate(p.week_start)}</Link>
+                  <span className={`ve-tag${p.status === "draft" ? " ve-tag--draft" : ""}`}>{p.status} · {p.items} {p.items === 1 ? "activity" : "activities"}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
 }

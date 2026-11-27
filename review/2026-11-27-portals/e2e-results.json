@@ -1,0 +1,231 @@
+{
+  "passed": 45,
+  "failed": 0,
+  "results": [
+    {
+      "step": "Signed-out visitors are sent to sign in from /admin and /portal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "APIs refuse requests without a session",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unknown emails get the same 'check your email' response (no account discovery)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Rate limiting: 4th code request in 10 minutes is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "A wrong code is rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Staff are sent to set up an authenticator before any admin page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Staff without MFA cannot open /admin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "MFA enrolment issues 8 one-time recovery codes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Session cookie is HttpOnly and SameSite=Lax",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "1. Admin created a fictional family and child",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "2. Invitations emailed to two caregivers in separate households (and the account holder)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Invitation links work once",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "3. Each caregiver has their own child-specific permissions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "4. Admin saved Fern's My Explorer learning profile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Library: duplicate creates a new draft copy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Library: edited copy published",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "5. Admin adapted a master activity into a personal version for Fern",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "6. Admin published the weekly plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "7. Both authorised caregivers can open the published activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Grandpa Theo (view only) gets no 'mark as done' form",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Account holder recorded photo consent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Nia uploaded a fictional image to private storage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "The photo loads for Nia through a short-lived signed link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "8. Nia marked the activity done with an observation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Weekly check-in sent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "9. Admin reviewed Nia's observation and replied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "10. Admin adapted and published the following lesson, linked to the observation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "The family sees the team's reply in the tracker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "11. Admin removed Grandpa Theo's access to Fern",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "12a. Revoked caregiver: activity page is gone (same session, next request)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "12b. Revoked caregiver: child page returns 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "12c. Revoked caregiver: child API returns 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "12d. Revoked caregiver: dashboard shows no children",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Nia's access is unaffected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: child page by direct URL is 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: activity by direct URL is 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: child API is 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: export API is 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: private file link is 404",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Unrelated family: admin pages are not available",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Signed file links: a tampered signature is refused (403)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Signed file links: an altered expiry is refused (403)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Signed file links expire after 60 seconds",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Theo (no photo permission) cannot fetch the photo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "Signed-out session cookie no longer works if replayed",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

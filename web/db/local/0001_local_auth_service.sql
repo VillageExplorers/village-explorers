@@ -39,6 +39,7 @@ create table auth.mfa_factors (
   secret_enc text not null,          -- AES-256-GCM, key from VE_AUTH_SECRET
   verified_at timestamptz,
   last_used_step bigint,             -- refuses a code that was already used
+  enrolled_session uuid,             -- the session that completed enrolment (may then step up once)
   created_at timestamptz not null default now()
 );
 

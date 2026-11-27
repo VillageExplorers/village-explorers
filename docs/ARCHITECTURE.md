@@ -71,13 +71,13 @@ village-explorers/          git repo (own history, separate from astroe-group)
 
 | Area | State | Before it can be finished |
 |---|---|---|
-| Family inquiry form | Interface and validation only. Submitting sends and stores nothing, and says so. Asks for age ranges only, never names. | A server action, a store for inquiries, spam protection, and a privacy notice reviewed for what is collected and how long it is kept. |
-| Sign In | Entry page only. No username or password fields, so nobody is invited to type real credentials. | An authentication provider, sessions, account recovery and role assignment. |
-| Family portal, admin portal | Route placeholders that render no data and list the planned sections. Marked noindex. | Authentication, role-based access checks in middleware and in each layout, a database, and the privacy and consent work below. |
-| Memberships | What every membership includes. No plan names, prices or checkout. | Bianca and Alex to confirm plans and prices; a payment provider in test mode first. |
-| Founder photos | Bios are Bianca's and Alex's own words from the original mockup. Photos are labelled placeholders. | Authentic photographs. |
-| Further sample activities | One activity with three age versions. | Activities written and approved for the learning library. |
-| Search indexing | The whole site is `noindex` while in development. | Remove the robots setting in `app/layout.tsx` at launch. |
+| Hosted environments | Everything runs locally. Supabase, Vercel, Resend and Stripe are approved but no accounts exist yet (see D18). | Company-owned accounts created by Bianca or Alex, then the D18 setup steps. |
+| Family inquiry form | Interface and validation only. Submitting stores nothing, and says so. | A server action, an inquiries table, spam protection, a reviewed privacy notice. |
+| Payments | No checkout. Admins set membership status. `assertStripeTestMode()` refuses any live key. | Stripe test-mode account; Checkout and a signed webhook that updates `family_memberships`. |
+| Messages | Tables and policies exist (family to team). No screens. The mockup's caregiver-to-caregiver threads are not modelled. | Decide who may message whom, per child. |
+| Documents other than photos | Policies and storage exist; only photo upload has a screen. | Admin upload screen for learning packets and consent forms. |
+| Founder photos | Labelled placeholders. | Authentic photographs. |
+| Search indexing | The whole site is `noindex`. | Remove the robots setting in `app/layout.tsx` at launch. |
 
 ## Phase 2: platform data layer (local, not provisioned)
 
@@ -115,7 +115,103 @@ All family, child and admin data lives in Postgres. Every table has row-level se
 | Email | Resend | Invitations and notices; generous free tier. |
 | Payments | Stripe, test mode first | Card data never touches our database; a webhook updates `family_memberships`. |
 
+Approved in Directive 003; D18 says what exists today.
+
 Local development needs none of these: `lib/db/local.ts` runs real Postgres in-process (PGlite) with a local-only auth shim in `db/local/`, which must never be applied to a hosted database.
+
+## Directive 003: authentication, portals and the learning cycle
+
+### D13. Authentication runs locally, using Supabase's model
+
+`lib/auth/service.ts` is a local sign-in service over the tables in `db/local/0001_local_auth_service.sql`. It uses the same database interface as Supabase Auth (`auth.uid()`, `auth.jwt()->>'aal'`, the `authenticated` role), so it can be replaced by Supabase Auth without changing the database rules.
+
+- **Passwordless sign-in:** a 6-digit code and a one-time link.
+  - Both expire in 10 minutes and work once.
+  - Only hashes are stored, never the code or link.
+  - Entering the code also verifies the email address.
+  - The link opens a page with a button, so email scanners can't use it up.
+- **No account discovery:** an email with no account gets the same response, and no email is sent.
+- **Rate limits:**
+  - 3 code requests per email per 10 minutes, and 20 per IP address per hour.
+  - 10 code checks per email per hour, and 5 tries per code.
+  - 6 MFA tries per 15 minutes.
+- **Sessions:**
+  - The cookie holds 32 random bytes and is HttpOnly, SameSite=Lax, and Secure in production. Only a hash of it is stored.
+  - Families: 30 days, ending after 14 days without use.
+  - Staff: 12 hours, ending after 2 hours without use.
+  - Every change in sign-in level issues a new token.
+  - Sign-out ends the session on the server too. "Sign out on every device" ends all of them.
+- **Mandatory staff MFA:** an authenticator app (TOTP).
+  - The secret is stored encrypted, and a code can't be used twice.
+  - 8 single-use recovery codes are issued.
+  - Using a recovery code removes the old authenticator, signs out other devices and requires setting up a new one.
+- **Family account recovery:** the family's email is the way back in. If they lose access to it, staff verify them another way. This is a process; there is no screen for it yet.
+- **Routing:** `proxy.ts` only checks that a session cookie exists. Each layout checks the session again (`requireStaff`, `requireFamilySession`), and the database checks every row.
+- **Development mailbox:** `/dev/mail` shows emails sent to fictional accounts. It returns 404 in production builds.
+
+### D14. Staff access is assigned, recorded and needs MFA
+
+- `is_staff()` is true only for an active staff member whose session passed MFA (aal2).
+- Staff see a family's records only through `staff_assignments`, which records who, which family, why, when, and when it ended.
+- Admins see the family directory (family names, membership, account holder). They can assign themselves to a family with a written reason, and every assignment is audited.
+- Educators see only the families they are assigned to.
+- Only owners and admins can read the audit log.
+- Database ownership is never used for family data. App code reaches family records only through `asUser()`.
+
+### D15. Guardianship is per child
+
+`child_guardians` gives each guardian explicit access to specific children, with a separate "can manage caregivers" flag for each child. This supports blended families:
+
+- A step-parent can be on the family account without seeing a partner's child.
+- A co-guardian can see a child without managing that child's caregivers.
+
+Family-level items (consent history, family documents, membership) stay with family members.
+
+### D16. The learning cycle
+
+- `plan_items.scheduled_on` drives "today's activity".
+- `plan_item_progress` is a materials checklist shared by everyone caring for the child.
+- `activity_completions` record how the child joined in: dove right in, joined some, watched, or not today. Never a score.
+- Observations also record interests and discoveries.
+- `weekly_checkins` collect a short note once a week.
+- Staff review observations and check-ins, with an optional reply the family sees.
+- `personalize_adaptation()` writes a version of an activity for one child, linked to the observation that prompted it. It goes live only when the plan that uses it is published.
+
+### D17. Data lifecycle
+
+- **Export:** `export_family_data()` runs with the requester's own permissions, so each adult downloads exactly what they can already see. Storage paths are left out. Endpoint: `/api/families/[id]/export`.
+- **Deletion:**
+  - The account holder requests it. There is a 30-day grace period, and the request can be cancelled.
+  - After that, an assigned admin purges the family. All family rows are deleted, the family's audit details are redacted, and its consent history is removed.
+  - The purge returns the stored files to delete and any accounts left with no links.
+  - A record that the deletion happened is kept, with no details.
+  - This is the only exception to the append-only rules, and it applies only to the family being purged.
+- **Membership:** membership status never blocks access to existing records. Entitlements only limit adding children and caregivers.
+- **Retention:** how long records are kept after an account closes is not set yet. It needs a decision and a legal review.
+
+### D18. Infrastructure today and what it will cost
+
+Nothing hosted has been created. The Supabase, Vercel, Resend and Stripe accounts should belong to Village Explorers, not to an individual or to ASTRŒ Group. Creating them needs Bianca or Alex to sign up, so they were not created here. Vercel's free Hobby plan doesn't allow commercial use, so the app stays local until Vercel Pro is approved.
+
+| Service | Now | Private test environment, once accounts exist | At launch (estimate; check pricing before buying) |
+|---|---|---|---|
+| Supabase | Not used; PGlite locally | Free plan, with separate `ve-dev` and `ve-staging` projects | Pro, about $25/month (backups, no pausing) |
+| Vercel | Not used | Not allowed on Hobby for a business; stay local or approve Pro | Pro, about $20 per seat per month |
+| Resend | Not used; `/dev/mail` instead | Free tier, about 3,000 emails/month | Free, or about $20/month for more volume |
+| Stripe | Not used | Test mode only, no cost | No monthly fee; about 2.9% + 30¢ per card payment |
+| Domain | None | None | About $12–20/year |
+
+Current cost: $0.
+
+To move to a hosted test environment:
+
+1. Create the accounts.
+2. Put the keys in each environment's settings, never in git (see `web/.env.example`).
+3. Point `DATABASE_URL` at the Supabase project.
+4. Apply `db/migrations` only, never `db/local`.
+5. Replace `lib/auth/service.ts` with Supabase Auth: email OTP, and TOTP MFA required for staff.
+6. Move `lib/storage.ts` to a private bucket using `createSignedUrl`.
+7. Run `npm run test:db` against that project.
 
 ## Children's data
 
@@ -126,8 +222,12 @@ No information about children is collected anywhere in this build. Before any fo
 ```
 cd village-explorers/web
 npm install
-npm run dev        # http://localhost:4500
-npm run build      # production build and type check
+npm run dev        # http://localhost:4500, local Postgres with fictional families
+npm run test:db    # 27 authorization tests
+npm run db:reset   # fresh database; then start dev and run:
+npm run test:e2e   # end-to-end workflow in headless Chrome (45 checks)
 ```
+
+Sign in with any fictional seed account, for example `morgan.fernhollow@test.invalid` (family) or `admin@test.villageexplorers.invalid` (team). Read the code at http://localhost:4500/dev/mail.
 
 Nothing is deployed. No hosting or paid services have been set up.

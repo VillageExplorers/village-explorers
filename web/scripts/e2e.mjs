@@ -1,0 +1,471 @@
+// End-to-end acceptance test (Directive 003, section 6), with fictional people only.
+//
+// Drives headless Chrome through the real app over the Chrome DevTools
+// Protocol. Every adult gets their own isolated browser context (own cookies).
+// Emails are read from the local development mailbox; nothing is sent.
+//
+// Usage: start the dev server on a fresh database, then run
+//   npm run db:reset && npm run dev      (in one terminal)
+//   npm run test:e2e [screenshotDir]     (in another)
+import { spawn } from "node:child_process";
+import { createHmac } from "node:crypto";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { deflateSync, crc32 } from "node:zlib";
+
+const BASE = process.env.VE_E2E_BASE ?? "http://localhost:4500";
+const SHOTS = process.argv[2] ?? null;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+// ---------- tiny CDP client ----------
+const CHROME = [
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find(existsSync);
+const port = 9334;
+const profile = join(tmpdir(), `ve-e2e-${Date.now()}`);
+const proc = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--hide-scrollbars", "--no-first-run", "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let version;
+for (let i = 0; i < 60 && !version; i++) {
+  await sleep(200);
+  try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {}
+}
+const ws = new WebSocket(version.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener("open", r));
+let nextId = 0;
+const pending = new Map();
+ws.addEventListener("message", (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+});
+const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
+  const id = ++nextId;
+  pending.set(id, (m) => (m.error ? rej(new Error(`${method}: ${m.error.message}`)) : res(m.result)));
+  ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+});
+
+// ---------- results ----------
+const results = [];
+let failures = 0;
+function check(step, ok, detail = "") {
+  results.push({ step, ok: Boolean(ok), detail });
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${step}${detail ? `  (${detail})` : ""}`);
+}
+
+// ---------- an adult with their own browser context ----------
+class Actor {
+  static async create(name) {
+    const { browserContextId } = await send("Target.createBrowserContext", { disposeOnDetach: true });
+    const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
+    const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+    const a = new Actor(name, sessionId, browserContextId);
+    await a.cmd("Page.enable");
+    await a.cmd("Runtime.enable");
+    await a.cmd("Network.enable");
+    await a.viewport(1440, 900, false);
+    return a;
+  }
+  constructor(name, sessionId, ctx) { this.name = name; this.sid = sessionId; this.ctx = ctx; }
+  cmd(method, params) { return send(method, params, this.sid); }
+  async viewport(width, height, mobile) {
+    this.vw = { width, height, mobile };
+    await this.cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+  }
+  async eval(expr) {
+    const r = await this.cmd("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(`${this.name}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+    return r.result.value;
+  }
+  async waitFor(expr, ms = 60000, what = expr) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      try { if (await this.eval(expr)) return true; } catch {}
+      await sleep(150);
+    }
+    throw new Error(`${this.name}: timed out waiting for ${what}`);
+  }
+  async go(path) {
+    await this.cmd("Page.navigate", { url: BASE + path });
+    await sleep(150);
+    await this.waitFor(`document.readyState === "complete" && location.href !== "about:blank"`);
+    await this.eval("document.fonts.ready.then(() => true)");
+  }
+  path() { return this.eval("location.pathname + location.search"); }
+  text() { return this.eval("document.querySelector('main')?.innerText ?? document.body.innerText"); }
+  /** HTTP status for a path, sent with this adult's cookies, without following redirects. */
+  async status(path) {
+    const cookie = (await this.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
+    const r = await fetch(BASE + path, { redirect: "manual", headers: cookie ? { cookie } : {} });
+    return r.status;
+  }
+  /** Fill a form (name -> value; true/false for a checkbox; array for several checkboxes) and submit it. */
+  async submit(formSel, values = {}, { expectNav = true } = {}) {
+    // Drop a previous ?ok=/?error= so a redirect back to the same page still counts as navigation.
+    const clean = await this.eval(`(() => { const u = new URL(location.href); u.searchParams.delete("ok"); u.searchParams.delete("error"); return u.pathname + u.search; })()`);
+    if (clean !== (await this.path())) await this.go(clean);
+    const before = await this.eval("location.href");
+    const ok = await this.eval(`(() => {
+      const f = document.querySelector(${JSON.stringify(formSel)});
+      if (!f) return "no form";
+      const vals = ${JSON.stringify(values)};
+      for (const [name, v] of Object.entries(vals)) {
+        const els = [...f.querySelectorAll('[name="' + name + '"]')];
+        if (!els.length) return "no field " + name;
+        for (const el of els) {
+          if (el.type === "checkbox") el.checked = Array.isArray(v) ? v.includes(el.value) : Boolean(v);
+          else if (el.type === "radio") el.checked = el.value === v;
+          else { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      }
+      f.requestSubmit();
+      return "ok";
+    })()`);
+    if (ok !== "ok") throw new Error(`${this.name}: ${ok} in ${formSel}`);
+    if (expectNav) await this.waitFor(`location.href !== ${JSON.stringify(before)} || !!document.querySelector('[role=alert]')?.textContent`, 60000, `navigation after ${formSel}`);
+    else await sleep(1500);
+    await this.waitFor(`document.readyState === "complete"`);
+    await sleep(400);
+  }
+  async shot(name, { full = true } = {}) {
+    if (!SHOTS) return;
+    // In a full-length capture a fixed tab bar would sit mid-page; show it at the end instead.
+    if (full) await this.eval(`(() => { let st = document.getElementById("e2e-shot"); if (!st) { st = document.createElement("style"); st.id = "e2e-shot"; document.head.append(st); } st.textContent = ".ve-family-nav{position:static!important}"; return true; })()`);
+    await sleep(300);
+    const h = full ? await this.eval("document.documentElement.scrollHeight") : this.vw.height;
+    const { data } = await this.cmd("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: this.vw.width, height: Math.min(h, 12000), scale: 1 } });
+    writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
+    await this.eval(`document.getElementById("e2e-shot")?.remove(), true`);
+  }
+  async both(name) {
+    await this.shot(`${name}-desktop`);
+    const prev = this.vw;
+    await this.viewport(390, 844, true);
+    await sleep(500);
+    await this.shot(`${name}-mobile`);
+    await this.viewport(prev.width, prev.height, prev.mobile);
+  }
+  async cookies() { return (await this.cmd("Network.getCookies", { urls: [BASE] })).cookies; }
+}
+
+// ---------- helpers ----------
+const mail = await Actor.create("mailbox");
+async function latestMail(to, contains = "") {
+  await mail.go("/dev/mail");
+  return mail.eval(`[...document.querySelectorAll('li[data-to="${to}"] pre')].map(p => p.textContent).find(t => t.includes(${JSON.stringify(contains)})) ?? null`);
+}
+const codeIn = (body) => body?.match(/code is (\d{6})/)?.[1];
+
+async function enterCode(actor, email) {
+  await actor.waitFor(`location.pathname === "/sign-in/code"`);
+  const code = codeIn(await latestMail(email));
+  if (!code) throw new Error(`no code emailed to ${email}`);
+  await actor.submit("form:has(#code)", { code });
+}
+
+async function signIn(actor, email) {
+  await actor.go("/sign-in");
+  await actor.submit("form:has(#email)", { email });
+  await enterCode(actor, email);
+}
+
+function totp(secret) {
+  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, value = 0; const out = [];
+  for (const ch of secret) { value = (value << 5) | B32.indexOf(ch); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac("sha1", Buffer.from(out)).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  return ((h.readUInt32BE(o) & 0x7fffffff) % 1000000).toString().padStart(6, "0");
+}
+
+function fictionalPng() {
+  const W = 200, H = 150, raw = Buffer.alloc((W * 3 + 1) * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = y * (W * 3 + 1) + 1 + x * 3;
+    const c = y > 100 - 20 * Math.sin(x / 30) ? [0x91, 0xad, 0x80] : (x - 150) ** 2 + (y - 40) ** 2 < 400 ? [0xea, 0xc6, 0x6b] : [0xf7, 0xf3, 0xe8];
+    raw.set(c, o);
+  }
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(td) >>> 0); return Buffer.concat([l, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+const E = {
+  admin: "admin@test.villageexplorers.invalid",
+  rowan: "rowan.thistlewood@test.invalid",
+  nia: "nia.nanny@test.invalid",
+  theo: "theo.grandpa@test.invalid",
+  dana: "dana.brookside@test.invalid",
+};
+
+async function acceptInvite(actor, email, name) {
+  const body = await latestMail(email, "/invite/");
+  const link = body?.match(/\/invite\/([A-Za-z0-9_-]+)/)?.[0];
+  if (!link) throw new Error(`no invitation for ${email}`);
+  await actor.go(link);
+  await actor.submit("form:has(input[name=token])", {});
+  await enterCode(actor, email);
+  await actor.waitFor(`location.pathname.startsWith("/invite/") && !!document.querySelector("#display_name")`);
+  await actor.submit("form:has(#display_name)", { display_name: name });
+  await actor.waitFor(`location.pathname === "/portal"`);
+}
+
+try {
+  // ======== Authentication checks ========
+  const probe = await Actor.create("probe");
+  await probe.go("/sign-in");
+  await probe.shot("auth-sign-in-desktop", { full: false });
+  check("Signed-out visitors are sent to sign in from /admin and /portal",
+    (await probe.status("/admin")) === 307 && (await probe.status("/portal")) === 307);
+  check("APIs refuse requests without a session",
+    (await probe.status("/api/children/00000000-0000-4000-8000-0000000000c1")) === 401);
+  // Rate limit: a 4th code request for one email within 10 minutes is refused.
+  for (let i = 0; i < 3; i++) {
+    await probe.go("/sign-in");
+    await probe.submit("form:has(#email)", { email: "nobody.here@test.invalid" });
+  }
+  check("Unknown emails get the same 'check your email' response (no account discovery)",
+    (await probe.text()).includes("If nobody.here@test.invalid has a Village Explorers account"));
+  await probe.go("/sign-in");
+  await probe.submit("form:has(#email)", { email: "nobody.here@test.invalid" });
+  check("Rate limiting: 4th code request in 10 minutes is refused", (await probe.text()).includes("Too many attempts"));
+
+  // ======== 1. Admin signs in with MFA and creates a family and child ========
+  const admin = await Actor.create("admin");
+  await admin.go("/sign-in");
+  await admin.submit("form:has(#email)", { email: E.admin });
+  await admin.submit("form:has(#code)", { code: "000000" }, { expectNav: false });
+  await admin.waitFor(`!!document.querySelector("[role=alert]")?.textContent`);
+  check("A wrong code is rejected", (await admin.text()).includes("didn't work"));
+  await enterCode(admin, E.admin);
+  await admin.waitFor(`location.pathname === "/sign-in/mfa/setup"`);
+  check("Staff are sent to set up an authenticator before any admin page", true);
+  check("Staff without MFA cannot open /admin", (await admin.status("/admin")) === 307);
+  await admin.shot("auth-mfa-setup-desktop");
+  const secret = await admin.eval(`document.querySelector("[data-testid=mfa-secret]").dataset.secret`);
+  await admin.submit("form:has(#code)", { code: totp(secret) }, { expectNav: false });
+  await admin.waitFor(`!!document.querySelector("[data-testid=recovery-codes]")`);
+  check("MFA enrolment issues 8 one-time recovery codes", (await admin.eval(`document.querySelectorAll("[data-testid=recovery-codes] li").length`)) === 8);
+  await admin.shot("auth-mfa-recovery-codes-desktop", { full: false });
+  await admin.submit("form:not(:has(input))", {});
+  await admin.waitFor(`location.pathname === "/admin"`);
+  const cookie = (await admin.cookies()).find((c) => c.name === "ve_session");
+  check("Session cookie is HttpOnly and SameSite=Lax", cookie?.httpOnly && cookie?.sameSite === "Lax");
+  await admin.go("/admin");
+  await admin.both("admin-dashboard");
+
+  await admin.go("/admin/families");
+  await admin.submit("form:has(#fam-name)", { name: "Thistlewood family", plan: "tier_29" });
+  const famId = (await admin.path()).match(/families\/([0-9a-f-]{36})/)[1];
+  await admin.submit("form:has(#h-name)", { name: "Willow Road" });
+  await admin.submit("form:has(#h-name)", { name: "Harbor Street" });
+  await admin.submit("form:has(#ch-first)", { first_name: "Fern", birth_month: "2022-05" });
+  const fernId = await admin.eval(`document.querySelector('a[href^="/admin/children/"]').getAttribute("href").split("/").pop()`);
+  check("1. Admin created a fictional family and child", famId && fernId);
+
+  // ======== 2-3. Invitations: account holder + two caregivers in separate households ========
+  const households = await admin.eval(`Object.fromEntries([...document.querySelectorAll("#inv-house option")].map(o => [o.textContent, o.value]))`);
+  await admin.submit("form:has(#inv-kind)", { kind: "account_holder", email: E.rowan, relationship: "parent", household_id: households["Willow Road"], child_ids: [fernId], can_view_plan: true });
+  await admin.submit("form:has(#inv-kind)", {
+    kind: "caregiver", email: E.nia, relationship: "nanny", household_id: households["Willow Road"], child_ids: [fernId],
+    can_view_plan: true, can_log_observations: true, can_view_photos: true, can_upload_photos: true,
+    can_view_support_needs: false, can_view_documents: false, can_message_team: false,
+  });
+  await admin.submit("form:has(#inv-kind)", {
+    kind: "caregiver", email: E.theo, relationship: "grandparent", household_id: households["Harbor Street"], child_ids: [fernId],
+    can_view_plan: true, can_log_observations: false, can_view_photos: false, can_upload_photos: false,
+    can_view_support_needs: false, can_view_documents: false, can_message_team: false,
+  });
+  check("2. Invitations emailed to two caregivers in separate households (and the account holder)",
+    Boolean(await latestMail(E.nia)) && Boolean(await latestMail(E.theo)) && Boolean(await latestMail(E.rowan)));
+
+  const rowan = await Actor.create("rowan");
+  await acceptInvite(rowan, E.rowan, "Rowan Thistlewood");
+  const nia = await Actor.create("nia");
+  await acceptInvite(nia, E.nia, "Nia (nanny)");
+  const theo = await Actor.create("theo");
+  await acceptInvite(theo, E.theo, "Grandpa Theo");
+  check("Invitation links work once", (await (async () => {
+    const link = (await latestMail(E.theo, "/invite/")).match(/\/invite\/[A-Za-z0-9_-]+/)[0];
+    const p = await Actor.create("replay");
+    await p.go(link);
+    return (await p.text()).includes("can't be used");
+  })()));
+  await admin.go(`/admin/families/${famId}`);
+  const famText = await admin.text();
+  check("3. Each caregiver has their own child-specific permissions",
+    famText.includes("Nia (nanny)") && famText.includes("Grandpa Theo") &&
+    (await admin.eval(`(() => { const li = document.querySelector('li[data-caregiver="Nia (nanny)"]'); return li.querySelector('[name=can_log_observations]').checked && li.querySelector('[name=can_upload_photos]').checked; })()`)) &&
+    (await admin.eval(`(() => { const li = document.querySelector('li[data-caregiver="Grandpa Theo"]'); return li.querySelector('[name=can_view_plan]').checked && !li.querySelector('[name=can_log_observations]').checked && !li.querySelector('[name=can_view_photos]').checked; })()`)));
+  await admin.both("admin-family");
+
+  // ======== 4. Learning profile ========
+  await admin.go(`/admin/children/${fernId}`);
+  await admin.submit("form:has(#p-int)", {
+    interests: "puddles, snails, building towers", goals: "take turns in a short game", preferences: "learns while moving, likes picture steps",
+    routines: "Best after a snack, around 10am.", needs: "time to warm up", communication: "picture cards help with transitions",
+    caregiver_guidance: "Give a two-minute warning before changing activity.",
+  });
+  check("4. Admin saved Fern's My Explorer learning profile", (await admin.text()).includes("My Explorer profile saved"));
+  await admin.both("admin-child-profile");
+
+  // ======== Library: duplicate and publish (builder) ========
+  await admin.go("/admin/library");
+  await admin.both("admin-library");
+  const leafHref = await admin.eval(`[...document.querySelectorAll("a")].find(a => a.textContent === "Leaf Rubbing Treasure Map").getAttribute("href")`);
+  await admin.go(leafHref);
+  await admin.submit(`form:has(input[name=id]):has(button)`, {}, {}); // Duplicate (first matching form)
+  check("Library: duplicate creates a new draft copy", (await admin.text()).includes("(copy)"));
+  await admin.submit("form:has(#m-title)", { title: "Leaf Rubbing Treasure Map: rainy day", steps: "Collect leaves on a walk\nDry them on a towel\nRub each one\nTalk about the lines" });
+  await admin.submit("form:has(input[name=status][value=published])", {});
+  check("Library: edited copy published", (await admin.text()).includes("Published to the library"));
+  await admin.both("admin-library-builder");
+
+  // ======== 5. Adapt a master activity for Fern ========
+  await admin.go(`/admin/children/${fernId}/adapt?base=${leafHref.split("/").pop()}`);
+  await admin.submit("form:has(#a-label)", {
+    label: "Fern: puddle path", steps: "Walk to the puddles in boots\nFind three leaves by the water\nRub them on the porch\nCount the lines together",
+    materials: "rain boots\nleaves\ncrayons\npaper", tip: "Let Fern choose the leaves.", week_start: "2026-11-30", scheduled_on: "2026-12-01",
+    personal_note: "Made for Fern's love of puddles.",
+  });
+  const planId = (await admin.path()).match(/plans\/([0-9a-f-]{36})/)[1];
+  check("5. Admin adapted a master activity into a personal version for Fern", (await admin.text()).includes("Personal version: Fern: puddle path"));
+
+  // ======== 6. Publish the weekly plan ========
+  await admin.submit("form:has(input[name=plan_id]):has(button.ve-btn:not(.ve-btn--secondary))", {});
+  check("6. Admin published the weekly plan", (await admin.text()).includes("Published, families can see it"));
+  await admin.both("admin-plan");
+
+  // ======== 7. Both caregivers can open the published activity ========
+  await nia.go(`/portal/children/${fernId}`);
+  const itemHref = await nia.eval(`document.querySelector('.ve-week a')?.getAttribute("href")`);
+  await nia.go(itemHref);
+  const niaSees = (await nia.text()).includes("Fern: puddle path");
+  await theo.go(itemHref);
+  const theoSees = (await theo.text()).includes("Fern: puddle path");
+  check("7. Both authorised caregivers can open the published activity", niaSees && theoSees);
+  check("Grandpa Theo (view only) gets no 'mark as done' form", !(await theo.eval(`!!document.querySelector("form:has([name=participation])")`)));
+  await theo.both("family-activity-viewonly");
+
+  // ======== Account holder turns on photo consent; Nia adds a photo ========
+  await rowan.go("/portal/account");
+  await rowan.submit("form:has(input[value=photo_storage])", {});
+  await rowan.submit("form:has(input[value=photo_sharing_with_caregivers])", {});
+  check("Account holder recorded photo consent", (await rowan.text()).includes("Keep photos with Village Explorers: On"));
+  await rowan.both("family-account");
+  const png = join(profile, "fictional-test-image.png");
+  writeFileSync(png, fictionalPng());
+  await nia.go(`/portal/children/${fernId}/photos`);
+  const { root } = await nia.cmd("DOM.getDocument", {});
+  const { nodeId } = await nia.cmd("DOM.querySelector", { nodeId: root.nodeId, selector: "#ph" });
+  await nia.cmd("DOM.setFileInputFiles", { nodeId, files: [png] });
+  await nia.submit("form:has(#ph)", { share: "caregivers" });
+  const photoId = await nia.eval(`document.querySelector(".ve-photo-grid img")?.getAttribute("src")?.split("/").pop()`);
+  check("Nia uploaded a fictional image to private storage", Boolean(photoId));
+  await nia.waitFor(`[...document.querySelectorAll(".ve-photo-grid img")].every(i => i.complete && i.naturalWidth > 0)`, 20000, "photo to load");
+  check("The photo loads for Nia through a short-lived signed link", true);
+
+  // ======== 8. A caregiver completes the activity with an observation ========
+  await nia.go(itemHref);
+  await nia.submit("form:has([name=material])", { material: ["rain boots", "leaves"] });
+  await nia.submit("form:has([name=participation])", {
+    participation: "dove_in", body: "Fern stomped every puddle, then lined the leaves up by size before rubbing them.",
+    discoveries: "The biggest leaf had 11 lines", interests: "puddles, sorting, counting",
+  });
+  check("8. Nia marked the activity done with an observation", (await nia.path()).includes("/tracker") && (await nia.text()).includes("lined the leaves up by size"));
+  await nia.both("family-tracker");
+  await nia.go(`/portal/children/${fernId}/check-in`);
+  await nia.submit("form:has(#hi)", { mood: "sunny", highlights: "Fern asked to do the leaf rubbing again on Thursday.", tricky: "Getting boots on took a while.", next_week: "More sorting games." });
+  check("Weekly check-in sent", (await nia.text()).includes("Check-in sent"));
+  await nia.both("family-check-in");
+
+  // ======== 9. Admin reviews the feedback ========
+  await admin.go("/admin/feedback");
+  await admin.both("admin-feedback");
+  const obsId = await admin.eval(`[...document.querySelectorAll('article[data-feedback=observation]')].find(a => a.innerText.includes("lined the leaves up"))?.querySelector('input[name=id]').value`);
+  await admin.submit(`form:has(input[name=id][value="${obsId}"])`, { note: "Lovely noticing. Next week we'll build on the sorting." });
+  check("9. Admin reviewed Nia's observation and replied", (await admin.text()).includes("Marked as reviewed"));
+
+  // ======== 10. Admin adapts the following lesson from that feedback ========
+  await admin.go(`/admin/children/${fernId}/adapt?obs=${obsId}`);
+  await admin.both("admin-adapt");
+  await admin.submit("form:has(#a-label)", {
+    label: "Fern: leaf sorting line", steps: "Collect six leaves\nLine them up from smallest to biggest\nRub the biggest and smallest\nCompare the lines",
+    week_start: "2026-12-07", scheduled_on: "2026-12-08", personal_note: "Because Fern sorted the leaves by size on her own last week.",
+  });
+  const plan2 = (await admin.path()).match(/plans\/([0-9a-f-]{36})/)[1];
+  await admin.submit("form:has(input[name=plan_id]):has(button.ve-btn:not(.ve-btn--secondary))", {});
+  check("10. Admin adapted and published the following lesson, linked to the observation",
+    (await admin.text()).includes("Adapted after") && (await admin.text()).includes("Published, families can see it") && plan2 !== planId);
+  await nia.go(`/portal/children/${fernId}/tracker`);
+  check("The family sees the team's reply in the tracker", (await nia.text()).includes("Next week we'll build on the sorting"));
+
+  // Family-side screenshots now that there is a full week of content.
+  await rowan.go("/portal");
+  await rowan.both("family-dashboard");
+  await rowan.go(`/portal/children/${fernId}`);
+  await rowan.both("family-child-home");
+  await rowan.go(itemHref);
+  await rowan.both("family-activity");
+  await rowan.go(`/portal/children/${fernId}/explorer`);
+  await rowan.both("family-explorer");
+
+  // ======== 11. Revoke one caregiver ========
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit(`li[data-caregiver="Grandpa Theo"] form:has(input[name=user_id])`, {});
+  check("11. Admin removed Grandpa Theo's access to Fern", (await admin.text()).includes("Access removed"));
+
+  // ======== 12. Revoked caregiver can no longer reach anything ========
+  await theo.go(itemHref);
+  const theoActivity = await theo.eval(`document.title`);
+  check("12a. Revoked caregiver: activity page is gone (same session, next request)", /not found|404/i.test(theoActivity + (await theo.text())));
+  check("12b. Revoked caregiver: child page returns 404", (await theo.status(`/portal/children/${fernId}`)) === 404);
+  check("12c. Revoked caregiver: child API returns 404", (await theo.status(`/api/children/${fernId}`)) === 404);
+  await theo.go("/portal");
+  check("12d. Revoked caregiver: dashboard shows no children", (await theo.text()).includes("isn't set up yet"));
+  check("Nia's access is unaffected", (await nia.status(`/portal/children/${fernId}`)) === 200);
+
+  // ======== Isolation: an unrelated family ========
+  const dana = await Actor.create("dana");
+  await signIn(dana, E.dana);
+  check("Unrelated family: child page by direct URL is 404", (await dana.status(`/portal/children/${fernId}`)) === 404);
+  check("Unrelated family: activity by direct URL is 404", (await dana.status(itemHref)) === 404);
+  check("Unrelated family: child API is 404", (await dana.status(`/api/children/${fernId}`)) === 404);
+  check("Unrelated family: export API is 404", (await dana.status(`/api/families/${famId}/export`)) === 404);
+  check("Unrelated family: private file link is 404", (await dana.status(`/api/files/${photoId}`)) === 404);
+  check("Unrelated family: admin pages are not available", (await dana.status("/admin")) === 404);
+  const signed = await nia.eval(`fetch("/api/files/${photoId}", { redirect: "manual" }).then(r => r.headers.get("location") ?? r.status)`);
+  // A manual redirect hides the Location header from scripts; fetch it through redirect "follow" instead.
+  const signedUrl = typeof signed === "string" ? signed : await nia.eval(`fetch("/api/files/${photoId}").then(r => r.url)`);
+  const u = new URL(signedUrl, BASE);
+  const tampered = `${u.pathname}?exp=${u.searchParams.get("exp")}&sig=${"0".repeat(64)}`;
+  check("Signed file links: a tampered signature is refused (403)", (await dana.status(tampered)) === 403);
+  const expired = `${u.pathname}?exp=${Math.floor(Date.now() / 1000) - 5}&sig=${u.searchParams.get("sig")}`;
+  check("Signed file links: an altered expiry is refused (403)", (await dana.status(expired)) === 403);
+  check("Signed file links expire after 60 seconds", Number(u.searchParams.get("exp")) - Date.now() / 1000 <= 61);
+  check("Theo (no photo permission) cannot fetch the photo", (await theo.status(`/api/files/${photoId}`)) === 404);
+
+  // Sign-out ends the session on the server too.
+  const oldCookie = (await dana.cookies()).find((c) => c.name === "ve_session").value;
+  await dana.go("/portal/account");
+  await dana.eval(`[...document.querySelectorAll("button")].find(b => b.textContent === "Sign out").closest("form").requestSubmit()`);
+  await dana.waitFor(`location.pathname === "/sign-in"`);
+  const replay = await Actor.create("replay-cookie");
+  await replay.cmd("Network.setCookie", { name: "ve_session", value: oldCookie, url: BASE, httpOnly: true });
+  check("Signed-out session cookie no longer works if replayed", (await replay.status(`/portal`)) === 307 || (await replay.status(`/api/children/00000000-0000-4000-8000-0000000000c3`)) === 401);
+} catch (e) {
+  check("Run completed without errors", false, e.message);
+} finally {
+  const summary = { passed: results.filter((r) => r.ok).length, failed: failures, results };
+  if (SHOTS) writeFileSync(join(SHOTS, "e2e-results.json"), JSON.stringify(summary, null, 2));
+  console.log(`\n${summary.passed} passed, ${failures} failed`);
+  ws.close();
+  proc.kill();
+  process.exit(failures ? 1 : 0);
+}

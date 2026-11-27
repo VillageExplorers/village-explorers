@@ -1,49 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Section, SectionHead } from "@/components/ui/Section";
-import styles from "../inquiry/inquiry.module.css";
+import { redirect } from "next/navigation";
+import { AuthCard } from "@/components/app/AuthCard";
+import { EmailForm } from "@/components/auth/AuthForms";
+import { currentSession, homeFor } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign In" };
 
-/*
-  Sign-in entry point only. There is deliberately no username or password
-  field: authentication is not built, and a fake form would invite people
-  to type real credentials. See docs/ARCHITECTURE.md, "Authentication".
-*/
-export default function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; signed_out?: string }> }) {
+  const { next, signed_out } = await searchParams;
+  const s = await currentSession();
+  if (s && !signed_out) redirect(homeFor(s));
   return (
-    <Section ground="sage" labelledBy="signin-title">
-      <div className={styles.grid}>
-        <SectionHead
-          as="h1"
-          eyebrow="Family portal"
-          titleId="signin-title"
-          title={
-            <>
-              Sign in to <em>your village</em>
-            </>
-          }
-          lede="Members will sign in here to see their weekly plan, their child's My Explorer profile and messages from Bianca and Alex."
-        />
-        <div className={`ve-card ${styles.formCard}`} style={{ display: "grid", gap: "1.25rem" }}>
-          <h2 className="ve-h3">Family accounts aren&apos;t open yet</h2>
-          <p className="ve-muted">
-            Secure sign-in is being built together with privacy and consent controls. Until that work is finished and reviewed, no
-            accounts can be created and no information about children is collected.
-          </p>
-          <div className="ve-actions">
-            <button type="button" className="ve-btn" disabled aria-describedby="signin-note">
-              Sign In
-            </button>
-            <Link href="/inquiry" className="ve-btn ve-btn--secondary">
-              Tell Me About Your Family
-            </Link>
-          </div>
-          <p id="signin-note" className="ve-hint">
-            Sign-in is not available in this development build.
-          </p>
-        </div>
-      </div>
-    </Section>
+    <AuthCard
+      eyebrow="Families, caregivers and the Village Explorers team"
+      title="Sign in"
+      lede={<p>No password to remember. We&apos;ll email you a 6-digit code and a one-time link.</p>}
+      footer={
+        <>
+          <p>New to Village Explorers? Accounts are created by invitation. <Link className="ve-textlink" href="/inquiry">Tell us about your family</Link>.</p>
+          <p>Can&apos;t reach your email any more? Contact the Village Explorers team and we&apos;ll verify you another way before changing it.</p>
+        </>
+      }
+    >
+      {signed_out && (
+        <p className="ve-notice" role="status">
+          {signed_out === "all" ? "You've been signed out on every device." : "You've been signed out."}
+        </p>
+      )}
+      <EmailForm next={next} />
+    </AuthCard>
   );
 }

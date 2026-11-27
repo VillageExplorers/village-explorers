@@ -1,0 +1,222 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Flash } from "@/components/app/Flash";
+import { asSessionUser, requireStaff } from "@/lib/auth/session";
+import { asUser } from "@/lib/db/server";
+import { ageFrom, PERMISSIONS, shortDate } from "@/lib/lesson";
+import {
+  addChildAction, addHouseholdAction, inviteAction, revokeCaregiverAction, revokeInvitationAction, updateCaregiverAction,
+} from "../../actions";
+
+export const metadata = { title: "Family" };
+
+type Caregiver = { id: string; child_id: string; user_id: string; display_name: string; relationship: string; household: string | null } & Record<string, unknown>;
+
+export default async function FamilyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const s = await requireStaff();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const d = await asUser(asSessionUser(s), async (q) => {
+    const ok = (await q.query<{ ok: boolean }>("select staff_family($1) ok", [id])).rows[0].ok;
+    if (!ok) return null;
+    const fam = (await q.query<{ name: string; plan: string | null; status: string | null }>(
+      `select f.name, p.name plan, m.status::text from families f left join family_memberships m on m.family_id = f.id
+       left join membership_plans p on p.code = m.plan_code where f.id = $1`, [id])).rows[0];
+    const households = (await q.query<{ id: string; name: string }>("select id, name from households where family_id = $1 order by name", [id])).rows;
+    const children = (await q.query<{ id: string; first_name: string; birth_month: string | null }>(
+      "select id, first_name, birth_month::text from children where family_id = $1 order by created_at", [id])).rows;
+    const guardians = (await q.query<{ child_id: string; display_name: string; relationship: string; can_manage_caregivers: boolean; role: string; household: string | null }>(
+      `select g.child_id, p.display_name, g.relationship, g.can_manage_caregivers, fm.role::text, h.name household
+       from child_guardians g join profiles p on p.id = g.user_id
+       join family_members fm on fm.user_id = g.user_id and fm.family_id = $1
+       left join households h on h.id = fm.household_id
+       where g.status = 'active' and g.child_id in (select id from children where family_id = $1)`, [id])).rows;
+    const caregivers = (await q.query<Caregiver>(
+      `select cc.*, p.display_name, h.name household from child_caregivers cc join profiles p on p.id = cc.user_id
+       left join households h on h.id = cc.household_id
+       where cc.status = 'active' and cc.child_id in (select id from children where family_id = $1) order by p.display_name`, [id])).rows;
+    const invitations = (await q.query<{ id: string; email: string; kind: string; expires_at: string; children: string | null }>(
+      `select i.id, i.email, i.kind, i.expires_at::text,
+              (select string_agg(c.first_name, ', ') from invitation_children ic join children c on c.id = ic.child_id where ic.invitation_id = i.id) children
+       from invitations i where i.family_id = $1 and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()
+       order by i.created_at desc`, [id])).rows;
+    return { fam, households, children, guardians, caregivers, invitations };
+  });
+  if (!d) notFound();
+
+  return (
+    <>
+      <p className="ve-breadcrumb"><Link href="/admin/families">Families</Link></p>
+      <div className="ve-page-head">
+        <div>
+          <h1>{d.fam.name}</h1>
+          <p className="ve-muted">{d.fam.plan ? `${d.fam.plan} · ${d.fam.status}` : "No membership"} · Fictional test family</p>
+        </div>
+      </div>
+      <Flash {...sp} />
+
+      <div className="ve-stack">
+        <section aria-labelledby="kids-h" className="ve-stack-sm">
+          <h2 id="kids-h" className="ve-h3" style={{ margin: 0 }}>Children and the adults around them</h2>
+          {d.children.length === 0 && <p className="ve-empty">No children yet. Add one below.</p>}
+          <div className="ve-grid">
+            {d.children.map((c) => {
+              const gs = d.guardians.filter((g) => g.child_id === c.id);
+              const cs = d.caregivers.filter((g) => g.child_id === c.id);
+              return (
+                <article key={c.id} className="ve-card ve-box" aria-labelledby={`c-${c.id}`}>
+                  <header>
+                    <h3 id={`c-${c.id}`} style={{ margin: 0, fontSize: "var(--ve-step-2)" }}>
+                      <span className="ve-avatar" aria-hidden="true" style={{ marginRight: 8 }}>{c.first_name[0]}</span>{c.first_name}
+                    </h3>
+                    <span className="ve-meta">{ageFrom(c.birth_month) !== null ? `Age ${ageFrom(c.birth_month)}` : ""}</span>
+                  </header>
+                  <p><Link className="ve-btn ve-btn--small" href={`/admin/children/${c.id}`}>Open My Explorer and plans</Link></p>
+                  <div className="ve-stack-sm">
+                    <h4 className="ve-label" style={{ margin: 0, fontFamily: "var(--ve-font-body)" }}>Parents and guardians</h4>
+                    {gs.length === 0 ? <p className="ve-meta">None yet. Invite the account holder below.</p> : (
+                      <ul className="ve-list">
+                        {gs.map((g, i) => (
+                          <li key={i}>
+                            <p><strong>{g.display_name}</strong> · {g.relationship}{g.household ? ` · ${g.household}` : ""}</p>
+                            <p className="ve-meta">{g.role === "account_holder" ? "Account holder" : "Guardian"}{g.can_manage_caregivers ? " · manages caregivers" : ""}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <h4 className="ve-label" style={{ margin: 0, fontFamily: "var(--ve-font-body)" }}>Caregivers</h4>
+                    {cs.length === 0 ? <p className="ve-meta">None yet.</p> : (
+                      <ul className="ve-list">
+                        {cs.map((g) => (
+                          <li key={g.id} data-caregiver={g.display_name}>
+                            <p><strong>{g.display_name}</strong> · {g.relationship}{g.household ? ` · ${g.household}` : ""}</p>
+                            <form action={updateCaregiverAction} className="ve-stack-sm">
+                              <input type="hidden" name="family_id" value={id} />
+                              <input type="hidden" name="link_id" value={g.id} />
+                              <fieldset className="ve-toggles">
+                                <legend className="ve-sr-only">What {g.display_name} can do for {c.first_name}</legend>
+                                {PERMISSIONS.map((p) => (
+                                  <label key={p.key} className="ve-check">
+                                    <input type="checkbox" name={p.key} defaultChecked={Boolean(g[p.key])} /> {p.label}
+                                  </label>
+                                ))}
+                              </fieldset>
+                              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save permissions</button></div>
+                            </form>
+                            <form action={revokeCaregiverAction}>
+                              <input type="hidden" name="family_id" value={id} />
+                              <input type="hidden" name="child_id" value={c.id} />
+                              <input type="hidden" name="user_id" value={g.user_id} />
+                              <button className="ve-linkbtn" type="submit">Remove {g.display_name}&apos;s access to {c.first_name}</button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="ve-card ve-box" aria-labelledby="inv-h">
+          <h2 id="inv-h">Invite someone</h2>
+          <p className="ve-muted">Each invitation is for one email address, chosen children, and the permissions you tick. Nobody gets access to a child they aren&apos;t invited for.</p>
+          <form action={inviteAction} className="ve-stack">
+            <input type="hidden" name="family_id" value={id} />
+            <div className="ve-form-grid">
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="inv-kind">Inviting</label>
+                <select id="inv-kind" name="kind" className="ve-select" defaultValue="caregiver">
+                  <option value="account_holder">Account holder (parent who manages the account)</option>
+                  <option value="co_guardian">Another parent or guardian</option>
+                  <option value="caregiver">Caregiver (nanny, grandparent, sitter)</option>
+                </select>
+              </div>
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="inv-email">Email</label>
+                <input id="inv-email" name="email" type="email" className="ve-input" required placeholder="name@test.invalid" />
+              </div>
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="inv-rel">Relationship</label>
+                <input id="inv-rel" name="relationship" className="ve-input" placeholder="nanny, grandparent, parent" />
+              </div>
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="inv-house">Household</label>
+                <select id="inv-house" name="household_id" className="ve-select">
+                  <option value="">Not specified</option>
+                  {d.households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                </select>
+              </div>
+            </div>
+            <fieldset className="ve-toggles">
+              <legend>For which children</legend>
+              {d.children.map((c) => (
+                <label key={c.id} className="ve-check"><input type="checkbox" name="child_ids" value={c.id} /> {c.first_name}</label>
+              ))}
+            </fieldset>
+            <fieldset className="ve-toggles">
+              <legend>Caregiver permissions (for each chosen child)</legend>
+              {PERMISSIONS.map((p) => (
+                <label key={p.key} className="ve-check"><input type="checkbox" name={p.key} defaultChecked={p.key === "can_view_plan"} /> {p.label}</label>
+              ))}
+            </fieldset>
+            <label className="ve-check"><input type="checkbox" name="can_manage_caregivers" /> Guardians only: can invite and manage caregivers</label>
+            <div className="ve-actions"><button className="ve-btn" type="submit">Send invitation</button></div>
+          </form>
+          {d.invitations.length > 0 && (
+            <>
+              <h3 className="ve-label" style={{ margin: 0, fontFamily: "var(--ve-font-body)" }}>Waiting to be accepted</h3>
+              <ul className="ve-list">
+                {d.invitations.map((i) => (
+                  <li key={i.id} className="ve-row">
+                    <span>{i.email} · {i.kind.replace("_", " ")}{i.children ? ` · ${i.children}` : ""} · expires {shortDate(i.expires_at)}</span>
+                    <form action={revokeInvitationAction}>
+                      <input type="hidden" name="family_id" value={id} />
+                      <input type="hidden" name="invitation_id" value={i.id} />
+                      <button className="ve-linkbtn" type="submit">Withdraw</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <div className="ve-grid">
+          <section className="ve-card ve-box" aria-labelledby="child-h">
+            <h2 id="child-h">Add a child</h2>
+            <form action={addChildAction} className="ve-stack-sm">
+              <input type="hidden" name="family_id" value={id} />
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="ch-first">First name</label>
+                <input id="ch-first" name="first_name" className="ve-input" required maxLength={40} />
+              </div>
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="ch-month">Birth month</label>
+                <p className="ve-hint">Month only. We never store a full date of birth.</p>
+                <input id="ch-month" name="birth_month" type="month" className="ve-input" />
+              </div>
+              <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Add child</button></div>
+            </form>
+          </section>
+          <section className="ve-card ve-box" aria-labelledby="house-h">
+            <h2 id="house-h">Households</h2>
+            <p className="ve-muted">Separate homes, for example two parents who live apart or a grandparent&apos;s house. A household never changes what anyone can see.</p>
+            {d.households.length > 0 && <ul className="ve-list">{d.households.map((h) => <li key={h.id}>{h.name}</li>)}</ul>}
+            <form action={addHouseholdAction} className="ve-inline-form">
+              <input type="hidden" name="family_id" value={id} />
+              <div className="ve-field">
+                <label className="ve-label" htmlFor="h-name">Household name</label>
+                <input id="h-name" name="name" className="ve-input" required maxLength={60} placeholder="e.g. Oak Street" />
+              </div>
+              <button className="ve-btn ve-btn--secondary" type="submit">Add</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
