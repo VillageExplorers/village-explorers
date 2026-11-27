@@ -3,8 +3,10 @@ import { Section, SectionHead } from "@/components/ui/Section";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { WoodlandScene } from "@/components/illustrations/Woodland";
 import styles from "./inquiry.module.css";
+import { inquiryStamp } from "@/lib/inquiry";
 
 export const metadata: Metadata = { title: "Family Inquiry" };
+export const dynamic = "force-dynamic";
 
 export default function InquiryPage() {
   return (
@@ -20,12 +22,12 @@ export default function InquiryPage() {
                 Tell us about <em>your family</em>
               </>
             }
-            lede="A few quick questions about your week. We'll use them to tell you which membership fits, once memberships open."
+            lede="A few quick questions about your week. Bianca and Alex read every inquiry and reply by email."
           />
           <WoodlandScene className={styles.art} />
         </div>
         <div className={`ve-card ${styles.formCard}`}>
-          <InquiryForm />
+          <InquiryForm stamp={inquiryStamp()} />
         </div>
       </div>
     </Section>

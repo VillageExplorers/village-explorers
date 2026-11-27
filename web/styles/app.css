@@ -109,8 +109,8 @@
 .ve-family-bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
 .ve-family-bar img { width: 150px; height: auto; display: block; }
 .ve-family-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; background: var(--ve-card); border-top: 1px solid var(--ve-line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.ve-family-nav ul { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 36rem; }
-.ve-family-nav a { display: grid; justify-items: center; gap: 2px; padding: 0.55rem 0.25rem 0.6rem; font: 800 0.75rem/1.2 var(--ve-font-body); color: var(--ve-text-muted); text-decoration: none; }
+.ve-family-nav ul { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); max-width: 40rem; }
+.ve-family-nav a { display: grid; justify-items: center; gap: 2px; padding: 0.55rem 0.1rem 0.6rem; font: 800 0.6875rem/1.2 var(--ve-font-body); color: var(--ve-text-muted); text-decoration: none; }
 .ve-family-nav a svg { width: 24px; height: 24px; }
 .ve-family-nav a[aria-current="page"] { color: var(--ve-forest); }
 .ve-family-nav a[aria-current="page"] svg { color: var(--ve-sage-ink); }
@@ -169,3 +169,28 @@
 .ve-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
 .ve-photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; background: var(--ve-sage-tint); }
 .ve-photo-grid figcaption { font-size: 0.8125rem; color: var(--ve-text-muted); margin-top: 0.25rem; }
+
+/* ---------- Messages ---------- */
+.ve-threads { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ve-threads a { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; border-radius: var(--ve-radius-panel); background: var(--ve-card); border: 1px solid var(--ve-line); text-decoration: none; color: inherit; }
+.ve-threads a:hover { border-color: var(--ve-line-strong); }
+.ve-threads .is-unread a { border-left: 4px solid var(--ve-honey); }
+.ve-thread-subject { display: flex; gap: 0.5rem; align-items: center; font-weight: 800; color: var(--ve-forest); }
+.ve-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; border-radius: 999px; background: var(--ve-honey); color: var(--ve-forest-deep); font: 800 0.75rem/1 var(--ve-font-body); }
+.ve-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.ve-messages li { max-width: 40rem; padding: 0.85rem 1rem; border-radius: var(--ve-radius-panel); background: var(--ve-card); border: 1px solid var(--ve-line); }
+.ve-messages li.is-team { background: var(--ve-sage-tint); border-color: transparent; }
+.ve-messages li.is-mine { margin-left: auto; background: var(--ve-honey-tint); border-color: transparent; }
+.ve-messages .ve-meta { margin: 0 0 0.25rem; }
+.ve-message-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Operations ---------- */
+.ve-health { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.ve-health li { display: grid; grid-template-columns: 1.75rem 1fr; gap: 0.5rem; align-items: start; }
+.ve-health .dot { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; font: 800 0.8rem/1 var(--ve-font-body); }
+.ve-health .ok .dot { background: var(--ve-sage-tint); color: var(--ve-sage-ink); }
+.ve-health .warn .dot { background: var(--ve-honey-tint); color: var(--ve-honey-ink); }
+.ve-health .bad .dot { background: var(--ve-clay-tint); color: var(--ve-clay-ink); }
+.ve-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; align-items: end; height: 6rem; padding-top: 0.5rem; }
+.ve-bars span { display: block; background: var(--ve-sage); border-radius: 3px 3px 0 0; min-height: 2px; }
+.ve-table-wrap { overflow-x: auto; }

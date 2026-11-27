@@ -20,7 +20,13 @@ export default async function AdminHome() {
        from weekly_plans p join children c on c.id = p.child_id
        where p.week_start >= $1::date order by p.week_start, c.first_name limit 12`, [week])).rows;
     const drafts = (await q.query<{ n: number }>("select count(*)::int n from master_resources where status = 'draft'")).rows[0].n;
-    return { families, toReview, plans, drafts };
+    const unread = (await q.query<{ n: number }>(
+      `select count(*)::int n from message_threads t where exists (select 1 from messages m where m.thread_id = t.id and m.author_id <> $1
+         and m.created_at > coalesce((select last_read_at from message_reads r where r.thread_id = t.id and r.user_id = $1), '-infinity'))`,
+      [s.userId])).rows[0].n;
+    const formsToReview = (await q.query<{ n: number }>("select count(*)::int n from form_requests where status = 'submitted'")).rows[0].n;
+    const inquiries = (await q.query<{ n: number }>("select count(*)::int n from inquiries where status = 'new'")).rows[0].n;
+    return { families, toReview, plans, drafts, unread, formsToReview, inquiries };
   });
 
   return (
@@ -36,6 +42,11 @@ export default async function AdminHome() {
         <Link className="ve-stat" href="/admin/feedback" style={{ textDecoration: "none", color: "inherit" }}><b>{data.toReview}</b><span>Notes from caregivers to review</span></Link>
         <div className="ve-stat"><b>{data.plans.filter((p) => p.status === "draft").length}</b><span>Upcoming weeks still in draft</span></div>
         <Link className="ve-stat" href="/admin/library" style={{ textDecoration: "none", color: "inherit" }}><b>{data.drafts}</b><span>Library drafts</span></Link>
+        <Link className="ve-stat" href="/admin/messages" style={{ textDecoration: "none", color: "inherit" }}><b>{data.unread}</b><span>Conversations with new messages</span></Link>
+        <Link className="ve-stat" href="/admin/forms" style={{ textDecoration: "none", color: "inherit" }}><b>{data.formsToReview}</b><span>Forms ready to review</span></Link>
+        {(s.staffRole === "owner" || s.staffRole === "admin") && (
+          <Link className="ve-stat" href="/admin/inquiries" style={{ textDecoration: "none", color: "inherit" }}><b>{data.inquiries}</b><span>New family inquiries</span></Link>
+        )}
       </div>
       <div className="ve-grid">
         <section className="ve-card ve-box" aria-labelledby="fam-h">

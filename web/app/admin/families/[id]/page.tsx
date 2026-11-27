@@ -7,6 +7,9 @@ import { ageFrom, PERMISSIONS, shortDate } from "@/lib/lesson";
 import {
   addChildAction, addHouseholdAction, inviteAction, revokeCaregiverAction, revokeInvitationAction, updateCaregiverAction,
 } from "../../actions";
+import { sendFormAction, staffStartThreadAction, staffUploadDocumentAction } from "../../comms-actions";
+import { ThreadList } from "@/components/app/Messages";
+import { DOC_KIND, listDocuments, listFormRequests, listThreads, STAFF_FORM_STATUS } from "@/lib/comms";
 
 export const metadata = { title: "Family" };
 
@@ -41,7 +44,12 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               (select string_agg(c.first_name, ', ') from invitation_children ic join children c on c.id = ic.child_id where ic.invitation_id = i.id) children
        from invitations i where i.family_id = $1 and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()
        order by i.created_at desc`, [id])).rows;
-    return { fam, households, children, guardians, caregivers, invitations };
+    const threads = await listThreads(q, s.userId, { familyId: id, limit: 10 });
+    const forms = await listFormRequests(q, { familyId: id });
+    const docs = await listDocuments(q, { familyId: id });
+    const templates = (await q.query<{ id: string; title: string; scope: string }>(
+      "select id, title, scope from form_templates where status = 'published' order by title")).rows;
+    return { fam, households, children, guardians, caregivers, invitations, threads, forms, docs, templates };
   });
   if (!d) notFound();
 
@@ -213,6 +221,112 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                 <input id="h-name" name="name" className="ve-input" required maxLength={60} placeholder="e.g. Oak Street" />
               </div>
               <button className="ve-btn ve-btn--secondary" type="submit">Add</button>
+            </form>
+          </section>
+        </div>
+
+        <section aria-labelledby="msg-h" className="ve-card ve-box ve-stack-sm">
+          <header><h2 id="msg-h">Conversations</h2><Link className="ve-textlink" href="/admin/messages">All messages</Link></header>
+          <ThreadList threads={d.threads} base="/admin/messages" />
+          <details>
+            <summary className="ve-textlink">Start a conversation with this family</summary>
+            <form action={staffStartThreadAction} className="ve-form" style={{ marginTop: "0.75rem" }}>
+              <input type="hidden" name="family_id" value={id} />
+              <div className="ve-form-grid">
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="m-child">About</label>
+                  <select id="m-child" name="child_id" className="ve-input">
+                    {d.children.map((c) => <option key={c.id} value={c.id}>{c.first_name}</option>)}
+                    <option value="">The whole family (guardians only)</option>
+                  </select>
+                </div>
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="m-aud">Who can read it</label>
+                  <select id="m-aud" name="audience" className="ve-input">
+                    <option value="circle">Everyone caring for the child</option>
+                    <option value="private">Guardians and the team only</option>
+                  </select>
+                </div>
+              </div>
+              <div className="ve-field"><label className="ve-label" htmlFor="m-subj">Subject</label><input id="m-subj" name="subject" className="ve-input" required maxLength={120} /></div>
+              <div className="ve-field"><label className="ve-label" htmlFor="m-body">Message</label><textarea id="m-body" name="body" className="ve-textarea" rows={4} required maxLength={5000} /></div>
+              <div className="ve-actions"><button className="ve-btn" type="submit">Send</button></div>
+            </form>
+          </details>
+        </section>
+
+        <div className="ve-grid">
+          <section aria-labelledby="forms-h" className="ve-card ve-box ve-stack-sm">
+            <header><h2 id="forms-h">Forms</h2><Link className="ve-textlink" href="/admin/forms">Form library</Link></header>
+            {d.forms.length === 0 ? <p className="ve-empty">No forms sent yet.</p> : (
+              <ul className="ve-list" data-testid="family-forms">
+                {d.forms.map((f) => (
+                  <li key={f.id} className="ve-row">
+                    <Link className="ve-textlink" href={`/admin/forms/requests/${f.id}`}>{f.title}{f.child ? ` · ${f.child}` : ""}</Link>
+                    <span className={`ve-tag${f.status === "submitted" ? " ve-tag--draft" : f.status === "accepted" ? " ve-tag--forest" : ""}`}>{STAFF_FORM_STATUS[f.status]}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.templates.length > 0 && (
+              <form action={sendFormAction} className="ve-form">
+                <input type="hidden" name="family_id" value={id} />
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="sf-t">Send a form</label>
+                  <select id="sf-t" name="template_id" className="ve-input">
+                    {d.templates.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.scope === "child" ? "one child" : "whole family"})</option>)}
+                  </select>
+                </div>
+                <div className="ve-form-grid">
+                  <div className="ve-field">
+                    <label className="ve-label" htmlFor="sf-c">For (child forms only)</label>
+                    <select id="sf-c" name="child_id" className="ve-input">
+                      <option value="">Whole family</option>
+                      {d.children.map((c) => <option key={c.id} value={c.id}>{c.first_name}</option>)}
+                    </select>
+                  </div>
+                  <div className="ve-field"><label className="ve-label" htmlFor="sf-d">Return by (optional)</label><input id="sf-d" name="due_on" type="date" className="ve-input" /></div>
+                </div>
+                <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Send form</button></div>
+              </form>
+            )}
+          </section>
+
+          <section aria-labelledby="docs-h" className="ve-card ve-box ve-stack-sm">
+            <h2 id="docs-h">Documents</h2>
+            {d.docs.length === 0 ? <p className="ve-empty">No documents yet.</p> : (
+              <ul className="ve-list" data-testid="family-docs">
+                {d.docs.map((doc) => (
+                  <li key={doc.id} className="ve-row">
+                    <a className="ve-textlink" href={`/api/files/${doc.id}`}>{doc.filename}</a>
+                    <span className="ve-meta">{DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""} · {shortDate(doc.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={staffUploadDocumentAction} className="ve-form">
+              <input type="hidden" name="family_id" value={id} />
+              <div className="ve-form-grid">
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="ud-k">Type</label>
+                  <select id="ud-k" name="kind" className="ve-input">
+                    <option value="learning_packet">Learning packet</option>
+                    <option value="consent_form">Consent form</option>
+                    <option value="family_document">Family document</option>
+                  </select>
+                </div>
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="ud-c">For</label>
+                  <select id="ud-c" name="child_id" className="ve-input">
+                    <option value="">Whole family (guardians)</option>
+                    {d.children.map((c) => <option key={c.id} value={c.id}>{c.first_name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="ve-field"><label className="ve-label" htmlFor="ud-f">File (PDF or image, up to 5 MB, fictional test files only)</label>
+                <input id="ud-f" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required /></div>
+              <label className="ve-check"><input type="checkbox" name="share" value="caregivers" /> Caregivers with document access can see it too</label>
+              <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Upload</button></div>
             </form>
           </section>
         </div>

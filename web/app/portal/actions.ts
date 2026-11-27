@@ -15,6 +15,7 @@ import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import type { Session } from "@/lib/auth/service";
 import { friendly, list, mondayOf, PARTICIPATION, text, todayISO } from "@/lib/lesson";
 import { MAX_UPLOAD_BYTES, putFile, sniff, CONTENT_TYPES } from "@/lib/storage";
+import { answersFrom, notifyNewMessage, type FormField } from "@/lib/comms";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const uuid = (v: FormDataEntryValue | null) => {
@@ -24,12 +25,17 @@ const uuid = (v: FormDataEntryValue | null) => {
 };
 const withMsg = (path: string, key: "ok" | "error", msg: string) => `${path}${path.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(msg)}`;
 
-async function run(back: string, ok: string, fn: (q: Queryable, s: Session) => Promise<string | void>): Promise<never> {
+async function run(
+  back: string, ok: string, fn: (q: Queryable, s: Session) => Promise<string | void>,
+  afterCommit?: (s: Session) => Promise<void>,
+): Promise<never> {
   const s = await requireFamilySession();
   let dest = back;
   try {
     const r = await asUser(asSessionUser(s), (q) => fn(q, s));
     if (r) dest = r;
+    // Notifications go out only once the change is committed.
+    if (afterCommit) await afterCommit(s).catch((e) => console.error("notification failed", e));
   } catch (e) {
     redirect(withMsg(back, "error", friendly(e)));
   }
@@ -143,5 +149,73 @@ export async function cancelDeletionAction(fd: FormData) {
   const fam = uuid(fd.get("family_id"));
   await run("/portal/account", "Deletion cancelled. Nothing will be removed.", async (q) => {
     await q.query("select cancel_family_deletion($1)", [fam]);
+  });
+}
+
+// ---------- Messages ----------
+export async function startThreadAction(fd: FormData) {
+  const target = String(fd.get("target") ?? "");
+  let threadId = "";
+  await run("/portal/messages/new", "Message sent.", async (q, s) => {
+    const subject = text(fd.get("subject"), 120);
+    const body = text(fd.get("body"), 5000);
+    if (subject.length < 2) throw new Error("Add a short subject.");
+    if (!body) throw new Error("Write your message.");
+    const audience = fd.get("audience") === "private" ? "private" : "circle";
+    let fam: string;
+    let child: string | null = null;
+    if (target.startsWith("family:")) {
+      fam = uuid(target.slice(7));
+    } else {
+      child = uuid(target.slice(6));
+      fam = (await q.query<{ family_id: string }>("select family_id from children where id = $1", [child])).rows[0]?.family_id ?? "";
+      if (!fam) throw new Error("Choose who the message is about.");
+    }
+    threadId = randomUUID();
+    // Row-level security decides whether this person may start a thread here.
+    await q.query(
+      "insert into message_threads (id, family_id, child_id, subject, created_by, audience) values ($1, $2, $3, $4, $5, $6)",
+      [threadId, fam, child, subject, s.userId, child ? audience : "private"]);
+    await q.query("insert into messages (thread_id, author_id, body) values ($1, $2, $3)", [threadId, s.userId, body]);
+    return `/portal/messages/${threadId}`;
+  }, (s) => notifyNewMessage(threadId, s.userId, s.displayName ?? "A family member"));
+}
+
+export async function replyAction(fd: FormData) {
+  const thread = uuid(fd.get("thread_id"));
+  await run(`/portal/messages/${thread}`, "Reply sent.", async (q, s) => {
+    const body = text(fd.get("body"), 5000);
+    if (!body) throw new Error("Write your reply.");
+    await q.query("insert into messages (thread_id, author_id, body) values ($1, $2, $3)", [thread, s.userId, body]);
+  }, (s) => notifyNewMessage(thread, s.userId, s.displayName ?? "A family member"));
+}
+
+// ---------- Forms & Documents ----------
+export async function submitFormAction(fd: FormData) {
+  const req = uuid(fd.get("request_id"));
+  await run(`/portal/forms/${req}`, "Form sent to the Village Explorers team. Thank you.", async (q) => {
+    const r = (await q.query<{ fields: FormField[] }>("select fields from form_requests where id = $1", [req])).rows[0];
+    if (!r) throw new Error("Form not found.");
+    await q.query("select submit_form($1, $2, $3)", [req, answersFrom(fd, r.fields), text(fd.get("signed_name"), 120)]);
+    return "/portal/forms";
+  });
+}
+
+export async function uploadFamilyDocumentAction(fd: FormData) {
+  const fam = uuid(fd.get("family_id"));
+  await run("/portal/forms", "Document added. Only your family and the Village Explorers team can see it.", async (q, s) => {
+    const file = fd.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new Error("Choose a file to upload.");
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error("Files can be up to 5 MB.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = sniff(bytes);
+    if (!kind) throw new Error("Please upload a PDF, JPEG, PNG or WebP file.");
+    const id = randomUUID();
+    const path = `${fam}/family/${id}.${kind}`;
+    await q.query(
+      `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers)
+       values ($1, $2, null, 'family_document', $3, $4, $5, $6, false)`,
+      [id, fam, path, text(file.name, 120) || `document.${kind}`, CONTENT_TYPES[kind], s.userId]);
+    await putFile(path, bytes);
   });
 }

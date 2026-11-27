@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
           <span>Team</span>
         </div>
-        <AdminNav />
+        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} />
         <div className="ve-admin-who">
           <span>Signed in as <strong>{s.displayName ?? s.email}</strong> ({s.staffRole})</span>
           <form action={signOutAction}><button type="submit" className="ve-linkbtn">Sign out</button></form>

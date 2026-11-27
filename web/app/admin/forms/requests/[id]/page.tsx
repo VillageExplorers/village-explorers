@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Flash } from "@/components/app/Flash";
+import { FormAnswers } from "@/components/app/FormFields";
+import { asSessionUser, requireStaff } from "@/lib/auth/session";
+import { asUser } from "@/lib/db/server";
+import { latestResponse, listFormRequests, STAFF_FORM_STATUS } from "@/lib/comms";
+import { shortDate } from "@/lib/lesson";
+import { reviewFormAction } from "../../../comms-actions";
+
+export const metadata = { title: "Form answers" };
+
+export default async function FormRequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const s = await requireStaff();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const d = await asUser(asSessionUser(s), async (q) => {
+    const r = (await listFormRequests(q)).find((x) => x.id === id);
+    return r ? { r, last: await latestResponse(q, id) } : null;
+  });
+  if (!d) notFound();
+  const { r, last } = d;
+
+  return (
+    <div className="ve-stack" style={{ maxWidth: "46rem" }}>
+      <p className="ve-breadcrumb"><Link href="/admin/forms">Forms</Link> · <Link href={`/admin/families/${r.family_id}`}>{r.family}</Link></p>
+      <div className="ve-page-head">
+        <div>
+          <p className="ve-eyebrow">{r.family}{r.child ? ` · ${r.child}` : ""}</p>
+          <h1>{r.title}</h1>
+          <p className="ve-muted">Sent {shortDate(r.requested_at)}{r.due_on ? ` · due ${shortDate(r.due_on)}` : ""}</p>
+        </div>
+        <span className="ve-tag">{STAFF_FORM_STATUS[r.status]}</span>
+      </div>
+      <Flash ok={sp.ok} error={sp.error} />
+      {last ? (
+        <section className="ve-card ve-box">
+          <h2>Answers</h2>
+          <p className="ve-hint">Restricted: visible only to this child&apos;s guardians and the team assigned to the family.</p>
+          <FormAnswers fields={r.fields} answers={last.answers} signedName={last.signed_name} submittedAt={last.submitted_at} by={last.by} />
+        </section>
+      ) : <p className="ve-empty">The family hasn&apos;t answered yet.</p>}
+      {r.review_note && <p className="ve-staff-reply">Your note: {r.review_note}</p>}
+      {r.status === "submitted" && (
+        <form action={reviewFormAction} className="ve-card ve-box ve-form">
+          <input type="hidden" name="request_id" value={r.id} />
+          <div className="ve-field"><label className="ve-label" htmlFor="rv-note">Note to the family (needed if you send it back)</label>
+            <textarea id="rv-note" name="note" className="ve-textarea" rows={2} maxLength={1000} /></div>
+          <div className="ve-actions">
+            <button className="ve-btn" name="decision" value="accepted" type="submit">Accept</button>
+            <button className="ve-btn ve-btn--secondary" name="decision" value="returned" type="submit">Send back for changes</button>
+          </div>
+        </form>
+      )}
+      {(r.status === "open" || r.status === "returned") && (
+        <form action={reviewFormAction}>
+          <input type="hidden" name="request_id" value={r.id} />
+          <button className="ve-linkbtn" name="decision" value="cancelled" type="submit">Cancel this form</button>
+        </form>
+      )}
+    </div>
+  );
+}
