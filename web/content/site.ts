@@ -4,13 +4,15 @@
   marked `draft: true` and renders with a visible placeholder label.
 */
 
+// Each tab has its own page and a matching section on the homepage. On the
+// homepage the tabs scroll to the section; everywhere else they open the page.
 export const publicNav = [
-  { href: "/learn", label: "Learn" },
-  { href: "/how-it-works", label: "How It Works" },
-  { href: "/sample-activities", label: "Sample Activities" },
-  { href: "/founders", label: "Meet the Founders" },
-  { href: "/memberships", label: "Memberships" },
-  { href: "/faq", label: "FAQ" },
+  { href: "/learn", section: "philosophy", label: "Learn" },
+  { href: "/how-it-works", section: "how-it-works", label: "How It Works" },
+  { href: "/sample-activities", section: "sample-activity", label: "Sample Activities" },
+  { href: "/founders", section: "founders", label: "Meet the Founders" },
+  { href: "/memberships", section: "memberships", label: "Memberships" },
+  { href: "/faq", section: "faq", label: "FAQ" },
 ] as const;
 
 export const familyLinks = [

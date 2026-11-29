@@ -48,11 +48,30 @@
 .desktopNav a:hover {
   background: var(--ve-sage-tint);
 }
-.desktopNav a[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-color: var(--ve-honey);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
+/* The underline is drawn, not text-decoration, so it can ease in and out
+   without moving anything. aria-current="page" marks a route, "true" the
+   homepage section in view. */
+.desktopNav a {
+  position: relative;
+}
+.desktopNav a::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ve-honey);
+  transform: scaleX(0);
+  transition: transform 0.28s var(--ve-ease);
+  pointer-events: none;
+}
+.desktopNav a[aria-current]::after {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktopNav a::after { transition: none; }
 }
 
 .headerActions {
@@ -127,7 +146,7 @@
   font-variation-settings: "SOFT" 50, "WONK" 1;
   text-decoration: none;
 }
-.mobileList a[aria-current="page"] {
+.mobileList a[aria-current] {
   color: var(--ve-sage-ink);
 }
 .mobileActions {

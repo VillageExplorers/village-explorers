@@ -54,6 +54,12 @@
   text-align: center;
   justify-items: center;
 }
+.ve-section-head--center > :is(h1, h2) { text-wrap: balance; }
+.ve-section-head--center .ve-lede {
+  max-width: 42.5rem; /* about 680px */
+  margin-inline: auto;
+  text-wrap: pretty;
+}
 
 /* ---------- Type ---------- */
 .ve-eyebrow {

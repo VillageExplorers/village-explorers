@@ -64,9 +64,10 @@ export function Philosophy({ asPage = false }: { asPage?: boolean }) {
         as={asPage ? "h1" : "h2"}
         eyebrow="How we think about learning"
         titleId="philosophy-title"
+        center
         title={
           <>
-            Little adventures. <em>Big discoveries.</em>
+            Little Adventures. <em>Big discoveries.</em>
           </>
         }
         lede="Young children learn by doing, wondering and repeating. Our job is to make that easy to do at home, in the time families really have."
