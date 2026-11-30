@@ -3,7 +3,9 @@
 
   The sticky header covers the top of the window, so a section is scrolled
   to just below the header's real, measured height: its beginning is never
-  hidden. Smooth unless the person prefers reduced motion.
+  hidden. The scroll is animated here rather than by the browser so that
+  every jump, short or long, takes 350 to 700 ms. People who prefer reduced
+  motion get an instant jump.
 */
 
 export function headerHeight(): number {
@@ -15,48 +17,75 @@ export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-mo
 
 /** Where the window must scroll to so the section starts right under the header. */
 export function sectionTop(el: HTMLElement): number {
-  return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - headerHeight()));
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.min(max, Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - headerHeight())));
 }
 
-export function scrollToSection(id: string, opts: { smooth?: boolean } = {}): boolean {
-  const el = document.getElementById(id);
-  if (!el) return false;
-  const smooth = (opts.smooth ?? true) && !prefersReducedMotion();
-  window.scrollTo({ top: sectionTop(el), behavior: smooth ? "smooth" : "instant" }); // "auto" would follow the CSS smooth setting
-  return true;
+export const MIN_MS = 350;
+export const MAX_MS = 700;
+
+/** Longer jumps take a little longer, always within 350–700 ms. */
+export function scrollDuration(distance: number): number {
+  return Math.round(Math.min(MAX_MS, Math.max(MIN_MS, 280 + Math.sqrt(Math.abs(distance)) * 6)));
 }
+
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+// "instant", not "auto": auto would follow the stylesheet's smooth setting and fight the animation.
+const jump = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
 
 /**
- * Calls onDone once a programmatic scroll towards `target` has settled.
- * Uses scrollend where the browser has it; otherwise waits for scroll
- * events to stop. A safety timeout covers interrupted scrolls.
+ * Scrolls so the section starts under the header, then calls onDone once it
+ * is exactly there. Returns a cancel function (onDone is then not called),
+ * or null when there is no such section. A wheel, touch or key press by the
+ * person stops the animation where it is.
  */
-export function whenScrollSettles(target: number, onDone: () => void): () => void {
-  let quiet = 0;
-  let finished = false;
-  const done = () => {
-    if (finished) return;
-    finished = true;
-    cleanup();
-    onDone();
+export function scrollToSection(id: string, opts: { smooth?: boolean; onDone?: () => void } = {}): (() => void) | null {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const finish = () => {
+    jump(sectionTop(el)); // re-measured: images or fonts may have moved it
+    opts.onDone?.();
   };
-  const hasScrollEnd = "onscrollend" in window;
-  const onScroll = () => {
-    window.clearTimeout(quiet);
-    quiet = window.setTimeout(done, 250);
-  };
-  const safety = window.setTimeout(done, 2500);
-  const cleanup = () => {
-    window.clearTimeout(quiet);
+  const from = window.scrollY;
+  const distance = sectionTop(el) - from;
+  if (!(opts.smooth ?? true) || prefersReducedMotion() || Math.abs(distance) < 2) {
+    finish();
+    return () => {};
+  }
+
+  const duration = scrollDuration(distance);
+  let start = 0;
+  let frame = 0;
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    cancelAnimationFrame(frame);
     window.clearTimeout(safety);
-    window.removeEventListener("scroll", onScroll);
-    window.removeEventListener("scrollend", done);
+    for (const ev of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(ev, interrupt);
   };
-  if (hasScrollEnd) window.addEventListener("scrollend", done);
-  else window.addEventListener("scroll", onScroll, { passive: true });
-  // Already there (or the page can't scroll further): nothing will move.
-  const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  if (Math.abs(window.scrollY - Math.min(target, maxY)) < 2) window.setTimeout(done, 0);
-  else if (!hasScrollEnd) onScroll();
-  return cleanup;
+  const interrupt = () => {
+    stop();
+    opts.onDone?.(); // the person took over: hand the underline back to the scroll position
+  };
+  const step = (now: number) => {
+    if (stopped) return;
+    if (!start) start = now;
+    const t = Math.min(1, (now - start) / duration);
+    // Aim at the live position each frame so a late layout shift doesn't throw it off.
+    jump(from + (sectionTop(el) - from) * ease(t));
+    if (t < 1) frame = requestAnimationFrame(step);
+    else {
+      stop();
+      finish();
+    }
+  };
+  // If frames are held back (a background tab), land on time anyway.
+  const safety = window.setTimeout(() => {
+    if (stopped) return;
+    stop();
+    finish();
+  }, duration + 80);
+  for (const ev of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(ev, interrupt, { passive: true });
+  frame = requestAnimationFrame(step);
+  return stop;
 }

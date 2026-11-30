@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { publicNav } from "@/content/site";
-import { headerHeight, scrollToSection, sectionTop, whenScrollSettles } from "@/lib/sectionScroll";
+import { headerHeight, scrollToSection } from "@/lib/sectionScroll";
 import styles from "./site.module.css";
 
 const SECTIONS = publicNav.map((i) => i.section);
@@ -91,18 +91,25 @@ export function SiteHeader() {
   const goToSection = useCallback((id: string, smooth = true) => {
     document.body.style.overflow = ""; // the mobile menu may still be closing
     lockRef.current?.();
+    lockRef.current = () => {}; // set before scrolling: an instant jump finishes synchronously
     setActiveSection(SECTIONS.includes(id as (typeof SECTIONS)[number]) ? id : null);
-    if (!scrollToSection(id, { smooth })) return false;
-    const stop = whenScrollSettles(sectionTop(document.getElementById(id)!), () => {
-      lockRef.current = null;
-      // Images or fonts can shift the page during a long scroll: land exactly.
-      scrollToSection(id, { smooth: false });
-      spy();
+    const cancel = scrollToSection(id, {
+      smooth,
+      onDone: () => {
+        lockRef.current = null;
+        spy();
+      },
     });
-    lockRef.current = () => {
-      stop();
+    if (!cancel) {
       lockRef.current = null;
-    };
+      return false;
+    }
+    if (lockRef.current) {
+      lockRef.current = () => {
+        cancel();
+        lockRef.current = null;
+      };
+    }
     return true;
   }, [spy]);
 
@@ -114,7 +121,8 @@ export function SiteHeader() {
       if (id) goToSection(id, false);
     };
     let cancelled = false;
-    document.fonts?.ready.then(() => requestAnimationFrame(() => !cancelled && land()));
+    // After fonts settle the layout; a timer rather than a frame, which a background tab may hold back.
+    (document.fonts?.ready ?? Promise.resolve()).then(() => window.setTimeout(() => !cancelled && land(), 0));
     window.addEventListener("hashchange", land);
     return () => {
       cancelled = true;

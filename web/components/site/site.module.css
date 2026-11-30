@@ -64,7 +64,7 @@
   border-radius: 2px;
   background: var(--ve-honey);
   transform: scaleX(0);
-  transition: transform 0.28s var(--ve-ease);
+  transition: transform 0.2s var(--ve-ease);
   pointer-events: none;
 }
 .desktopNav a[aria-current]::after {
