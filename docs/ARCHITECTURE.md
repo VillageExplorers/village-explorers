@@ -213,6 +213,71 @@ To move to a hosted test environment:
 6. Move `lib/storage.ts` to a private bucket using `createSignedUrl`.
 7. Run `npm run test:db` against that project.
 
+## Directive 005: resources, notifications, operations and membership
+
+### D19. Family resources live in the learning library
+
+- Around the Table, On the Go, Coloring Sheets, Picky Eater Corner, Special Education activity support and Caregiver Video Training are `master_resources` rows with a `collection`.
+  - Bianca and Alex publish them with the same tools as activities: create, edit, order, preview as a family, publish or unpublish, and archive.
+  - A check constraint keeps each collection's kind and fields consistent.
+- Try It Another Way (a shorter version, materials swaps, siblings) and related resources sit on library activities. Families see them inside the activity.
+- A weekly plan can feature one Around the Table card and carry a Weekend Preview note. The preview also lists the next published week's themes and materials automatically.
+- Try Again favorites belong to the adult, so they follow them across households.
+- My Child's Highlights are a photo, a small win or a quote.
+  - The audience is either "Bianca and Alex only" or "the child's circle".
+  - Photos also need photo-storage consent.
+  - Highlights can be brought into the author's own weekly check-in.
+- Requests for activity help are private message threads with a topic, so they follow the message rules.
+- **Sample content.** The seed's resources are marked `sample`, and every page labels them "Sample". Only an owner or admin can remove the label. Nothing written for testing is presented as founder-approved.
+- Videos are links (https). A file link plays in the page; any other link opens the host's page. A transcript is always shown, and WebVTT captions are optional. No video hosting was added.
+
+### D20. Notifications
+
+- Database triggers write every notification, for:
+  - plans published;
+  - new messages;
+  - forms assigned or sent back;
+  - forms submitted, check-ins, inquiries, deletion requests and cancellations (for the team);
+  - invitations to an existing account;
+  - failed test payments;
+  - support requests;
+  - MFA recovery-code use.
+- Tomorrow's activities and the Friday check-in nudge are generated when the person opens the portal (`refresh_my_reminders`). Once hosted, a scheduled job can call it for everyone.
+- Repeat events update the existing notification instead of adding another.
+- A notification is readable only while its reader still has access to the family or child it concerns.
+- Preferences can be set per kind. Email is queued as **held** and never sent until approved (`lib/notifyEmail.ts`).
+
+### D21. Founder Operations Center and technical administration
+
+- `ops_center()` gives owners and admins counts and family names, never children's names:
+  - enrollment pipeline;
+  - memberships;
+  - outstanding forms and feedback;
+  - content;
+  - staff and assignments;
+  - personalized planning workload (with time logged per family);
+  - support requests.
+- Every section is labelled **Connected** (measured), **Entered by hand** (costs) or **Not connected** (hosting usage, until a read-only usage key is approved).
+- `staff_members.technical` marks technical administrators:
+  - They see health, usage and support requests.
+  - They see no family unless an admin assigns them, and that assignment is recorded.
+- No credential value is ever displayed.
+
+### D22. Membership preparation (Stripe test mode)
+
+- **States:**
+  - trialing or active;
+  - cancel at period end;
+  - past due with a 7-day payment-recovery grace;
+  - lapsed;
+  - ended.
+- **Entitlements:** a `family_resources` entitlement gates the resource collections ($29 and $99 in the seed; prices provisional). Records a family already has never depend on membership.
+- **Billing history** is in `billing_events`. Only the account holder and the team can read it.
+- **Webhook:** `/api/billing/webhook` verifies Stripe's signature without the SDK and refuses live keys and live events. The database refuses them again.
+- **Testing:** staff can record test events by hand outside production.
+
+See `docs/SUPABASE-INTEGRATION.md` for the hosted switch-over process and `docs/SECURITY-REVIEW-005.md` for this cycle's review.
+
 ## Children's data
 
 No information about children is collected anywhere in this build. Before any form or portal stores family or child information, the following must be in place and reviewed: authentication, role-based access (per child, not only per family), encrypted storage, parental consent records (including photos), a privacy policy and retention rules, account deletion, backups and an admin audit log. A legal review of the consent and privacy terms is recommended because the platform will hold information about young children.
@@ -223,9 +288,10 @@ No information about children is collected anywhere in this build. Before any fo
 cd village-explorers/web
 npm install
 npm run dev        # http://localhost:4500, local Postgres with fictional families
-npm run test:db    # 27 authorization tests
+npm run test:db    # 64 database, authorization and billing tests
 npm run db:reset   # fresh database; then start dev and run:
-npm run test:e2e   # end-to-end workflow in headless Chrome (45 checks)
+npm run test:e2e   # end-to-end workflow in headless Chrome (111 checks)
+npm run hosted:rehearse  # the hosted path offline: migrations, seed, every DB test in hosted mode
 ```
 
 Sign in with any fictional seed account, for example `morgan.fernhollow@test.invalid` (family) or `admin@test.villageexplorers.invalid` (team). Read the code at http://localhost:4500/dev/mail.

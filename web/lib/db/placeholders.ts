@@ -65,7 +65,29 @@ export const PDF = Buffer.from(
 );
 
 
+/** A sample coloring sheet: dark outlines on white (a sun over a leaf, or a sun over three hills). */
+function coloringSheet(i: number) {
+  const W = 600, H = 780, line = 5;
+  const ink: [number, number, number] = [48, 77, 59];
+  const white: [number, number, number] = [255, 255, 255];
+  const ring = (x: number, y: number, cx: number, cy: number, r: number) => Math.abs(Math.hypot(x - cx, y - cy) - r) < line;
+  return png(W, H, (x, y) => {
+    if (x < 18 || y < 18 || x > W - 18 || y > H - 18) return white;
+    if (x < 24 || y < 24 || x > W - 24 || y > H - 24) return ink; // page border
+    if (ring(x, y, 150, 160, 70)) return ink; // sun
+    if (i % 2 === 0) {
+      // a leaf (two arcs meeting at the tips) and its stem
+      if ((ring(x, y, 220, 480, 170) || ring(x, y, 380, 480, 170)) && x > 210 && x < 390 && y > 330 && y < 630) return ink;
+      if (Math.abs(x - 300) < 3 && y > 340 && y < 720) return ink;
+    } else {
+      for (const [cx, cy, r] of [[150, 760, 230], [330, 800, 260], [500, 760, 200]]) if (ring(x, y, cx, cy, r)) return ink;
+    }
+    return white;
+  });
+}
+
 /** The placeholder bytes for a seed document path (the nth image gets the nth scene). */
 export function placeholderFile(path: string, imageIndex: number): Uint8Array {
+  if (path.startsWith("library/")) return path.endsWith(".pdf") ? PDF : coloringSheet(imageIndex);
   return path.endsWith(".pdf") ? PDF : scene(imageIndex);
 }

@@ -117,7 +117,7 @@ test("staff see records only for families they are assigned to", async () => {
 });
 
 test("invitations need a verified email, expire, and work once", async () => {
-  await db.query("insert into auth.users (id, email) values ($1, 'unverified@test.invalid')", [id("e9")]);
+  await db.accounts.create("unverified@test.invalid", { id: id("e9"), confirmed: false });
   await db.query("insert into profiles (id, display_name) values ($1, 'Unverified')", [id("e9")]);
   const tok = "v".repeat(48);
   const expired = "w".repeat(48);
@@ -129,7 +129,7 @@ test("invitations need a verified email, expire, and work once", async () => {
   await as(id("e9"), async (q) => {
     assert.ok(await fails(q, "select accept_invitation($1)", [tok]), "unverified email is refused");
   });
-  await db.query("update auth.users set email_confirmed_at = now() where id = $1", [id("e9")]);
+  await db.accounts.confirm(id("e9"));
   await db.query("update invitations set expires_at = now() - interval '1 minute' where token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [expired]);
   await as(id("e9"), async (q) => {
     assert.ok(await fails(q, "select accept_invitation($1)", [expired]), "expired link is refused");

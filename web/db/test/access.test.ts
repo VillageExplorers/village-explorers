@@ -156,7 +156,8 @@ test("another family cannot see Fernhollow at all", async () => {
 test("draft plans and draft library content stay staff-only", async () => {
   await as(U.morgan, async (q) => {
     assert.equal(await count(q, "select count(*) n from weekly_plans"), 1, "Wren's draft is hidden");
-    assert.deepEqual(await names(q, "select title v from master_resources"), ["Leaf Rubbing Treasure Map"]);
+    assert.deepEqual(await names(q, "select title v from master_resources where collection is null"), ["Leaf Rubbing Treasure Map"]);
+    assert.equal(await count(q, "select count(*) n from master_resources where status <> 'published'"), 0, "no drafts of any kind");
     assert.ok(await fails(q, "select duplicate_master($1)", ["00000000-0000-4000-8000-000000000101"]));
   });
   await as(U.educator, async (q) => {

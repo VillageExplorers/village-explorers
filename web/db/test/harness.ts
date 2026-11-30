@@ -14,12 +14,49 @@ import pg from "pg";
 import type { Queryable, TransactionalDb } from "../../lib/db/withUser.ts";
 import { createLocalDb } from "../../lib/db/local.ts";
 
-export type TestDb = Queryable & TransactionalDb & { close(): Promise<void>; target: "local" | "hosted" };
+/**
+ * Sign-in accounts for a test. Locally they are rows in the auth shim (rolled
+ * back with the test). Hosted, they are created through Supabase Auth's
+ * supported admin API, never by inserting into Supabase-managed tables, and
+ * deleted again when the test file closes.
+ */
+export type TestAccounts = {
+  create(email: string, opts?: { id?: string; confirmed?: boolean; tx?: Queryable }): Promise<string>;
+  confirm(id: string, opts?: { tx?: Queryable }): Promise<void>;
+};
+
+export type TestDb = Queryable & TransactionalDb & { close(): Promise<void>; target: "local" | "hosted"; accounts: TestAccounts };
+
+/** Run owner-level setup SQL from inside a test transaction that is acting as a user. */
+async function asOwnerIn(tx: Queryable | undefined, db: Queryable, sql: string, params: unknown[]) {
+  if (!tx) return db.query(sql, params);
+  await tx.query("reset role");
+  try {
+    return await tx.query(sql, params);
+  } finally {
+    await tx.query("set local role authenticated");
+  }
+}
+
+function localAccounts(db: Queryable): TestAccounts {
+  return {
+    async create(email, { id, confirmed = true, tx } = {}) {
+      const { rows } = await asOwnerIn(tx, db,
+        `insert into auth.users (id, email, email_confirmed_at) values (coalesce($1::uuid, gen_random_uuid()), $2, case when $3 then now() end) returning id`,
+        [id ?? null, email, confirmed]) as { rows: { id: string }[] };
+      return rows[0].id;
+    },
+    async confirm(id, { tx } = {}) {
+      await asOwnerIn(tx, db, "update auth.users set email_confirmed_at = now() where id = $1", [id]);
+    },
+  };
+}
 
 export async function openTestDb(): Promise<TestDb> {
   if (process.env.VE_TEST_TARGET !== "hosted") {
     const db = await createLocalDb({ seed: true });
-    return Object.assign(db, { target: "local" as const }) as unknown as TestDb; // PGlite has its own close()
+    // PGlite has its own close()
+    return Object.assign(db, { target: "local" as const, accounts: localAccounts(db as unknown as Queryable) }) as unknown as TestDb;
   }
 
   const env = process.env.VE_ENVIRONMENT;
@@ -66,8 +103,36 @@ export async function openTestDb(): Promise<TestDb> {
     }
   };
 
+  // Supabase Auth's admin API for test accounts (fictional .invalid addresses only).
+  // The offline rehearsal has no Auth service, so there (and only on localhost)
+  // the auth shim's table stands in.
+  const created: string[] = [];
+  let sbClient: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const sb = async () => {
+    if (!sbClient) {
+      // @ts-expect-error: a plain .mjs script shared with the hosted tooling (untyped).
+      const { supabase } = await import("../../scripts/hosted/common.mjs");
+      sbClient = await supabase();
+    }
+    return sbClient;
+  };
+  const accounts: TestAccounts = process.env.VE_AUTH_REHEARSAL === "1" && local ? localAccounts({ query: topLevel }) : {
+    async create(email, { id, confirmed = true } = {}) {
+      if (!email.endsWith(".invalid")) throw new Error("Hosted test accounts must use a reserved .invalid address.");
+      const { data, error } = await (await sb()).auth.admin.createUser({ ...(id ? { id } : {}), email, email_confirm: confirmed });
+      if (error || !data.user) throw new Error(`Couldn't create test account ${email}: ${error?.message}`);
+      created.push(data.user.id);
+      return data.user.id;
+    },
+    async confirm(id) {
+      const { error } = await (await sb()).auth.admin.updateUserById(id, { email_confirm: true });
+      if (error) throw new Error(`Couldn't confirm test account: ${error.message}`);
+    },
+  };
+
   return {
     target: "hosted",
+    accounts,
     query: topLevel,
     async transaction<R>(fn: (tx: Queryable & { rollback(): Promise<void> }) => Promise<R>): Promise<R> {
       const sp = `t${++n}`;
@@ -97,6 +162,7 @@ export async function openTestDb(): Promise<TestDb> {
     async close() {
       await client.query("rollback").catch(() => {});
       await client.end();
+      for (const u of created) await (await sb()).auth.admin.deleteUser(u).catch(() => {});
     },
   };
 }

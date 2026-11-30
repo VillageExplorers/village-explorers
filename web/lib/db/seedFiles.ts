@@ -8,7 +8,8 @@ import { putFile } from "@/lib/storage";
 import { placeholderFile } from "./placeholders";
 
 export async function writeSeedFiles(q: Queryable) {
-  const { rows } = await q.query<{ storage_path: string }>("select storage_path from documents order by id");
+  const { rows } = await q.query<{ storage_path: string }>(
+    "select storage_path from documents union all select storage_path from library_files order by 1");
   let i = 0;
   for (const { storage_path } of rows) {
     await putFile(storage_path, placeholderFile(storage_path, storage_path.endsWith(".pdf") ? 0 : i++));

@@ -282,8 +282,7 @@ test("enrollment: approve, create the account, then enroll once the family has j
     await refuses(q, "select update_inquiry($1, 'contacted', null)", [inq], /already has an account/);
 
     // The account holder joins (simulated) and the team adds a child with a first learning profile.
-    const avery = randomUUID();
-    await asOwner(q, "insert into auth.users (id, email, email_confirmed_at) values ($1, 'avery.stonebridge@test.invalid', now())", [avery]);
+    const avery = await db.accounts.create("avery.stonebridge@test.invalid", { tx: q });
     await asOwner(q, "insert into profiles (id, display_name) values ($1, 'Avery Stonebridge') on conflict (id) do nothing", [avery]);
     await asOwner(q, "insert into family_members (family_id, user_id, role) values ($1, $2, 'account_holder')", [fam, avery]);
     await refuses(q, "select complete_enrollment($1)", [inq], /at least one child/);

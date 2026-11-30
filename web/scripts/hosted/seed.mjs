@@ -36,7 +36,7 @@ try {
   const users = fictionalUsers();
   if (reset) {
     console.log("Wiping app data …");
-    const paths = (await client.query("select storage_path from documents")).rows.map((r) => r.storage_path);
+    const paths = (await client.query("select storage_path from documents union all select storage_path from library_files")).rows.map((r) => r.storage_path);
     for (let i = 0; i < paths.length; i += 100) await sb.storage.from(bucketName).remove(paths.slice(i, i + 100));
     // truncate skips the append-only row triggers; this is a test project being rebuilt.
     // operating_costs is real configuration, so keep it across the wipe.
@@ -72,7 +72,7 @@ try {
   }
 
   console.log("Uploading placeholder files …");
-  const docs = (await client.query("select storage_path from documents order by id")).rows;
+  const docs = (await client.query("select storage_path from documents union all select storage_path from library_files order by 1")).rows;
   let i = 0;
   for (const { storage_path } of docs) {
     const bytes = placeholderFile(storage_path, storage_path.endsWith(".pdf") ? 0 : i++);

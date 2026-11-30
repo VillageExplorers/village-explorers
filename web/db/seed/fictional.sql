@@ -13,7 +13,8 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000000b5', 'pat.sitter@test.invalid', now()),
   ('00000000-0000-4000-8000-0000000000b6', 'casey.newcaregiver@test.invalid', now()),
   ('00000000-0000-4000-8000-0000000000d1', 'dana.brookside@test.invalid', now()),
-  ('00000000-0000-4000-8000-0000000000b7', 'jordan.fernhollow@test.invalid', now());
+  ('00000000-0000-4000-8000-0000000000b7', 'jordan.fernhollow@test.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a3', 'tech@test.villageexplorers.invalid', now());
 
 insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000a1', 'Test Admin'),
@@ -25,18 +26,21 @@ insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000b5', 'Pat (former sitter)'),
   ('00000000-0000-4000-8000-0000000000b6', 'Casey (new caregiver)'),
   ('00000000-0000-4000-8000-0000000000d1', 'Dana Brookside'),
-  ('00000000-0000-4000-8000-0000000000b7', 'Jordan Fernhollow');
+  ('00000000-0000-4000-8000-0000000000b7', 'Jordan Fernhollow'),
+  ('00000000-0000-4000-8000-0000000000a3', 'Test Technical Admin');
 
 insert into staff_members (user_id, role) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin'),
   ('00000000-0000-4000-8000-0000000000a2', 'educator');
+-- Technical administration only: infrastructure and support requests, no families assigned.
+insert into staff_members (user_id, role, technical) values ('00000000-0000-4000-8000-0000000000a3', 'educator', true);
 
 -- Membership catalogue: the proposed $9 / $29 / $99 tiers. NOT confirmed.
 -- Names and entitlement numbers are test placeholders until Bianca and Alex decide.
 insert into membership_plans (code, name, price_cents, confirmed, entitlements) values
-  ('tier_9',  'Proposed tier ($9)',  900,  false, '{"max_children": 1, "max_caregivers": 2, "weekly_plans": true, "printables": false, "personal_adaptations": false}'),
-  ('tier_29', 'Proposed tier ($29)', 2900, false, '{"max_children": 3, "max_caregivers": 5, "weekly_plans": true, "printables": true, "personal_adaptations": false}'),
-  ('tier_99', 'Proposed tier ($99)', 9900, false, '{"max_children": 6, "max_caregivers": 12, "weekly_plans": true, "printables": true, "personal_adaptations": true}');
+  ('tier_9',  'Proposed tier ($9)',  900,  false, '{"max_children": 1, "max_caregivers": 2, "weekly_plans": true, "printables": false, "personal_adaptations": false, "family_resources": false}'),
+  ('tier_29', 'Proposed tier ($29)', 2900, false, '{"max_children": 3, "max_caregivers": 5, "weekly_plans": true, "printables": true, "personal_adaptations": false, "family_resources": true}'),
+  ('tier_99', 'Proposed tier ($99)', 9900, false, '{"max_children": 6, "max_caregivers": 12, "weekly_plans": true, "printables": true, "personal_adaptations": true, "family_resources": true}');
 
 -- Fernhollow: two guardians in separate households, two children ----------
 insert into families (id, name) values ('00000000-0000-4000-8000-0000000000f1', 'Fernhollow family');
@@ -174,3 +178,65 @@ from form_templates t where t.id = '00000000-0000-4000-8000-000000000602';
 insert into inquiries (parent_name, email, children_summary, interests, message, how_heard, contact_consent) values
   ('Quinn', 'quinn.meadowbank@test.invalid', 'Ages: 3, 5', 'A few minutes most days', 'Looking for outdoor ideas we can do after nursery.', 'A friend', true),
   ('Avery', 'avery.stonebridge@test.invalid', 'Ages: 4', 'Mostly weekends', '', '', true);
+
+-- Family resources: SAMPLE content ---------------------------------------------
+-- Written to exercise the software, NOT reviewed or approved by Bianca and Alex.
+-- sample = true makes the portal label every one of these "Sample". Bianca and
+-- Alex replace or approve them from Admin > Family resources.
+insert into master_resources (id, kind, collection, sample, title, theme, age_min, age_max, minutes, status, published_at, position, summary, tags, body) values
+  ('00000000-0000-4000-8000-000000000801', 'activity', 'around_the_table', true, 'Wish we''d seen it', 'Everyday', 1, 8, 5, 'published', now(), 1, '',
+   '{everyday}', '{"card": "topic", "prompt": "What''s one thing from today you wish we''d been there to see?", "toddler": "Point to something from your day, or act it out."}'),
+  ('00000000-0000-4000-8000-000000000802', 'activity', 'around_the_table', true, 'Rainy day remix', 'Weather', 1, 8, 5, 'published', now(), 2, '',
+   '{weather}', '{"card": "topic", "prompt": "If it rained something other than water, what should it rain?", "toddler": "Make a rain sound with your fingers on the table."}'),
+  ('00000000-0000-4000-8000-000000000803', 'activity', 'around_the_table', true, 'Best bite', 'Food', 1, 8, 5, 'published', now(), 3, '',
+   '{food}', '{"card": "topic", "prompt": "Which bite on your plate would you save for last, and why?", "toddler": "Hold up the food you like best."}'),
+  ('00000000-0000-4000-8000-000000000804', 'activity', 'around_the_table', true, 'Family story', 'Family', 2, 8, 5, 'published', now(), 4, '',
+   '{family stories}', '{"card": "topic", "prompt": "Grown-ups: tell one true thing you liked to do when you were little.", "toddler": "Show how big you were when you were a baby."}'),
+  ('00000000-0000-4000-8000-000000000805', 'activity', 'around_the_table', true, 'Silly swap', 'Silly', 2, 8, 5, 'published', now(), 5, '',
+   '{silly}', '{"card": "topic", "prompt": "If a toy could talk at dinner, what would it ask for?", "toddler": "Make the toy''s sound."}'),
+  ('00000000-0000-4000-8000-000000000811', 'activity', 'around_the_table', true, 'I spy at the table', 'Everyday', 1, 8, 5, 'published', now(), 11, '',
+   '{game}', '{"card": "game", "prompt": "I spy something on the table that is... (a colour or a shape).", "steps": ["One person picks something they can see", "They say its colour or shape", "Everyone guesses in turn"], "toddler": "Point to anything that colour."}'),
+  ('00000000-0000-4000-8000-000000000812', 'activity', 'around_the_table', true, 'Pass the sound', 'Silly', 1, 8, 5, 'published', now(), 12, '',
+   '{game}', '{"card": "game", "prompt": "Make a sound and pass it around the table.", "steps": ["Someone makes a sound", "The next person copies it and adds a new one", "See how long the chain gets"], "toddler": "Copy the first sound only."}'),
+  ('00000000-0000-4000-8000-000000000813', 'activity', 'around_the_table', true, 'Two truths and a carrot', 'Food', 3, 8, 5, 'published', now(), 13, '',
+   '{game,food}', '{"card": "game", "prompt": "Say two true things about your day and one silly thing. Can everyone find the silly one?", "steps": ["Take turns", "The silly one has to be about food"], "toddler": "Nod or shake your head: is it true?"}'),
+  ('00000000-0000-4000-8000-000000000821', 'activity', 'on_the_go', true, 'Waiting room colour hunt', 'Waiting', 2, 6, 5, 'published', now(), 1,
+   'Sample idea for a waiting room or a queue.', '{waiting}', '{"setting": "waiting", "steps": ["Pick a colour together", "Find three things that colour without leaving your seats", "Swap: the child picks the next colour"], "toddler": "Point to one thing the colour you name."}'),
+  ('00000000-0000-4000-8000-000000000822', 'activity', 'on_the_go', true, 'Car window counting', 'Rides', 2, 6, 10, 'published', now(), 2,
+   'Sample idea for a ride.', '{ride}', '{"setting": "ride", "steps": ["Choose something to count: red cars, trees, dogs", "Count out loud together", "Stop at five and pick something new"], "toddler": "Clap each time you see one."}'),
+  ('00000000-0000-4000-8000-000000000823', 'activity', 'on_the_go', true, 'Shop shape spotting', 'Outings', 3, 6, 10, 'published', now(), 3,
+   'Sample idea for an errand.', '{outing}', '{"setting": "outing", "steps": ["Look for circles on the way in", "Squares in the aisles", "Triangles on the way out"]}'),
+  ('00000000-0000-4000-8000-000000000831', 'printable', 'coloring', true, 'Leaf and sun', 'Outdoor', 2, 6, null, 'published', now(), 1,
+   'Sample coloring sheet (placeholder drawing).', '{outdoor,leaves}', '{}'),
+  ('00000000-0000-4000-8000-000000000832', 'printable', 'coloring', true, 'Three hills', 'Outdoor', 2, 6, null, 'published', now(), 2,
+   'Sample coloring sheet (placeholder drawing).', '{outdoor}', '{}'),
+  ('00000000-0000-4000-8000-000000000841', 'caregiver_guide', 'picky_eater', true, 'Serve it in parts', 'Mealtimes', 1, 8, null, 'published', now(), 1,
+   'Sample tips based on the mockup''s examples.', '{tip}', '{"tips": ["Serve dishes in separate parts so each food can be tried on its own.", "Offer one familiar side next to something new.", "Invite children to wash or stir ingredients if they want to."]}'),
+  ('00000000-0000-4000-8000-000000000842', 'recipe', 'picky_eater', true, 'Make-your-own yogurt bowl', 'Mealtimes', 1, 8, 10, 'published', now(), 2,
+   'Sample recipe card based on the mockup''s example.', '{recipe,breakfast}', '{"prep_minutes": 10, "serves": "4", "ingredients": ["2 cups plain yogurt", "1 cup chopped soft fruit", "1/2 cup oat clusters or granola"], "steps": ["Put each ingredient in its own bowl", "Let everyone build their own bowl", "Talk about the colours and textures"], "vary": "Serve the fruit whole, chopped or mashed; keep crunchy toppings separate.", "season": "Any season"}'),
+  ('00000000-0000-4000-8000-000000000851', 'activity', 'adapted', true, 'Colour hunt with picture choices', 'Colours', 2, 8, 10, 'published', now(), 1,
+   'Sample adapted activity based on the mockup''s example.', '{visual routine,communication}', '{"goal": "Choose and find a colour in a way that works for the child", "materials": ["two picture cards of coloured objects"], "steps": ["Show two picture choices", "Let the child point, gesture or use their usual communication tool to choose", "Find something that colour together"], "support": "communication"}'),
+  ('00000000-0000-4000-8000-000000000852', 'activity', 'adapted', true, 'Quiet-start sensory tray', 'Sensory', 2, 6, 10, 'published', now(), 2,
+   'Sample sensory alternative.', '{sensory}', '{"goal": "A calm way into an activity", "materials": ["a tray", "dry pasta", "two cups"], "steps": ["Start with hands in the tray for a minute", "Pour from cup to cup", "Move on when the child is ready"], "support": "sensory"}'),
+  ('00000000-0000-4000-8000-000000000861', 'video', 'training', true, 'Leading a leaf rubbing', 'Activity guides', 2, 6, 4, 'published', now(), 1,
+   'Sample guide: what to gather, how to set up and one way to adapt it.', '{activity guide}', '{"category": "activity_guides", "video_url": "", "transcript": "Sample transcript. Gather leaves, crayons and paper. Lay the leaf under the paper and rub gently with the side of the crayon. For a shorter version, do one leaf together.", "captions": "WEBVTT\n\n00:00.000 --> 00:04.000\nGather leaves, crayons and paper."}'),
+  ('00000000-0000-4000-8000-000000000862', 'video', 'training', true, 'Pausing for a response', 'Understanding child language', 1, 6, 3, 'published', now(), 2,
+   'Sample guide to waiting for a child to communicate, then adding a word.', '{language}', '{"category": "child_language", "video_url": "", "transcript": "Sample transcript. Pause and count to five in your head. When the child communicates with a sound, gesture or word, add one word to it."}'),
+  ('00000000-0000-4000-8000-000000000863', 'video', 'training', true, 'Redirecting a toddler', 'Positive discipline', 1, 3, 3, 'published', now(), 3,
+   'Sample everyday example for toddlers.', '{discipline,toddlers}', '{"category": "positive_discipline", "age_band": "toddlers", "video_url": "", "transcript": "Sample transcript. Name what you see, offer something they can do instead, and stay close."}'),
+  ('00000000-0000-4000-8000-000000000864', 'video', 'training', true, 'Counting steps on the stairs', 'Everyday learning', 2, 6, 2, 'published', now(), 4,
+   'Sample: early maths in a routine.', '{maths,routines}', '{"category": "everyday_learning", "video_url": "", "transcript": "Sample transcript. Count each step out loud together, then count back down."}');
+
+-- Coloring sheet files (placeholder drawings written by the seed scripts).
+insert into library_files (id, master_id, storage_path, filename, content_type, uploaded_by) values
+  ('00000000-0000-4000-8000-000000000871', '00000000-0000-4000-8000-000000000831', 'library/00000000-0000-4000-8000-000000000831/00000000-0000-4000-8000-000000000871.png', 'leaf-and-sun.png', 'image/png', '00000000-0000-4000-8000-0000000000a1'),
+  ('00000000-0000-4000-8000-000000000872', '00000000-0000-4000-8000-000000000832', 'library/00000000-0000-4000-8000-000000000832/00000000-0000-4000-8000-000000000872.png', 'three-hills.png', 'image/png', '00000000-0000-4000-8000-0000000000a1');
+
+-- The leaf activity: Try It Another Way, and links to related resources.
+update master_resources set
+  body = body || '{"another_way": {"shorter": "Do one leaf together and stop there.", "swaps": "No crayons? Use the side of a pencil, or press the leaf into play dough.", "siblings": "An older child finds the leaves; a younger one does the rubbing."}}'::jsonb,
+  related = '{00000000-0000-4000-8000-000000000831,00000000-0000-4000-8000-000000000861,00000000-0000-4000-8000-000000000851}'
+where id = '00000000-0000-4000-8000-000000000101';
+update weekly_plans set featured_card = '00000000-0000-4000-8000-000000000802',
+  weekend_note = 'Sample note: next week is about water. Gather a tray, two cups and a towel.'
+where id = '00000000-0000-4000-8000-000000000301';
