@@ -7,6 +7,8 @@ import { asUser } from "@/lib/db/server";
 import { childPerms } from "@/lib/family";
 import { mergeLesson, PARTICIPATION, shortDate, weekday, type LessonBody } from "@/lib/lesson";
 import { completeActivityAction, saveMaterialsAction } from "@/app/portal/actions";
+import { FavoriteButton } from "@/components/app/Resources";
+import { COLLECTIONS, relatedResources, resourceHref, type Resource, type ResourceBody } from "@/lib/resources";
 
 export const metadata = { title: "Activity" };
 
@@ -19,8 +21,9 @@ export default async function ActivityPage({ params, searchParams }: {
   if (!/^[0-9a-f-]{36}$/i.test(itemId)) notFound();
   const d = await asUser(asSessionUser(s), async (q) => {
     // Visible only if this plan is published and this adult may see this child's plan.
-    const item = (await q.query<{ scheduled_on: string | null; personal_note: string | null; title: string; kind: string; theme: string | null; minutes: number | null; age_min: number; age_max: number; body: LessonBody; label: string | null; changes: LessonBody | null; adaptation_child: string | null }>(
-      `select i.scheduled_on::text, i.personal_note, m.title, m.kind::text, m.theme, m.minutes, m.age_min, m.age_max, m.body,
+    const item = (await q.query<{ master_id: string; related: string[]; favorite: boolean; scheduled_on: string | null; personal_note: string | null; title: string; kind: string; theme: string | null; minutes: number | null; age_min: number; age_max: number; body: LessonBody & ResourceBody; label: string | null; changes: LessonBody | null; adaptation_child: string | null }>(
+      `select m.id master_id, m.related, exists (select 1 from resource_favorites f where f.master_id = m.id and f.user_id = auth.uid()) favorite,
+              i.scheduled_on::text, i.personal_note, m.title, m.kind::text, m.theme, m.minutes, m.age_min, m.age_max, m.body,
               a.label, a.changes, a.child_id adaptation_child
        from plan_items i join weekly_plans p on p.id = i.plan_id join master_resources m on m.id = i.master_id
        left join resource_adaptations a on a.id = i.adaptation_id
@@ -36,12 +39,15 @@ export default async function ActivityPage({ params, searchParams }: {
        from activity_completions ac join profiles p on p.id = ac.completed_by left join observations o on o.id = ac.observation_id
        where ac.plan_item_id = $1 order by ac.completed_at desc`, [itemId])).rows;
     const first = (await q.query<{ first_name: string }>("select first_name from children where id = $1", [id])).rows[0].first_name;
-    return { item, perms, guidance, progress, done, first };
+    const related: Resource[] = await relatedResources(q, item.related ?? []);
+    return { item, perms, guidance, progress, done, first, related };
   });
   if (!d) notFound();
   const lesson = mergeLesson(d.item, d.item.label ? { label: d.item.label, changes: d.item.changes ?? {}, child_id: d.item.adaptation_child } : null, d.item.personal_note);
   const checked = new Set(d.progress?.materials_checked ?? []);
   const canLog = d.perms.log || d.perms.guardian;
+  const another = d.item.body.another_way;
+  const back = `/portal/children/${id}/activity/${itemId}`;
 
   return (
     <div className="ve-stack" style={{ maxWidth: "48rem" }}>
@@ -64,6 +70,34 @@ export default async function ActivityPage({ params, searchParams }: {
           </section>
         )}
       </LessonView>
+
+      <div className="ve-row"><FavoriteButton r={{ id: d.item.master_id, favorite: d.item.favorite, title: d.item.title }} back={back} /></div>
+
+      {another && (another.shorter || another.swaps || another.siblings) && (
+        <section className="ve-card ve-box" aria-labelledby="another-h" data-testid="try-another-way">
+          <h2 id="another-h">Try it another way</h2>
+          <dl className="ve-dl">
+            {another.shorter && <><dt>A shorter version</dt><dd>{another.shorter}</dd></>}
+            {another.swaps && <><dt>Materials swaps</dt><dd>{another.swaps}</dd></>}
+            {another.siblings && <><dt>When siblings join</dt><dd>{another.siblings}</dd></>}
+          </dl>
+          {d.related.some((r) => r.collection === "adapted") && <p className="ve-meta">More adapted ideas are linked below.</p>}
+        </section>
+      )}
+
+      {d.related.length > 0 && (
+        <section className="ve-card ve-box" aria-labelledby="rel-h" data-testid="related-resources">
+          <h2 id="rel-h">Goes with this activity</h2>
+          <ul className="ve-list">
+            {d.related.map((r) => (
+              <li key={r.id}>
+                <p><Link className="ve-textlink" href={resourceHref(r)}>{r.collection === "training" ? `Watch: ${r.title}` : r.title}</Link>{r.sample ? " (sample)" : ""}</p>
+                <p className="ve-meta">{r.collection ? COLLECTIONS[r.collection].title : r.kind}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {d.done.length > 0 && (
         <section className="ve-card ve-box" aria-labelledby="done-h">

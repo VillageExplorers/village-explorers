@@ -247,7 +247,8 @@ export async function saveMasterAction(fd: FormData) {
     ];
     if (UUID.test(id)) {
       await q.query(
-        `update master_resources set kind = $2, title = $3, theme = $4, age_min = $5, age_max = $6, minutes = $7, body = $8::jsonb,
+        `update master_resources set kind = $2, title = $3, theme = $4, age_min = $5, age_max = $6, minutes = $7,
+           body = (body - 'goal' - 'materials' - 'steps' - 'ask' - 'tip') || $8::jsonb,
            updated_at = now() where id = $1`,
         [id, ...vals],
       );

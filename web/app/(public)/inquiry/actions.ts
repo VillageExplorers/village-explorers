@@ -6,7 +6,9 @@
   Stored through one narrow database function (submit_inquiry) that only the
   server can call, and read only by owners and admins. Spam protection: a
   hidden field people never fill in, a minimum time on the page (signed, so
-  it can't be faked), and per-address limits. Ages only, never a child's name.
+  it can't be faked, and usable once), per-address limits, and an hourly
+  ceiling in the database that a forged address can't get around. Inquiries
+  full of links are flagged for the team. Ages only, never a child's name.
 */
 import { headers } from "next/headers";
 import { serviceDb } from "@/lib/db/server";
@@ -47,6 +49,8 @@ export async function submitInquiryAction(_prev: InquiryState, fd: FormData): Pr
   const [t, sig] = String(fd.get("stamp") ?? "").split(".");
   const stampOk = t && sig && safeEqual(hmac(authSecret(), `inquiry:${t}`), sig) && Date.now() - Number(t) > 3000 && Date.now() - Number(t) < 86_400_000;
   if (String(fd.get("website") ?? "") || !stampOk) return { ok: true };
+  // Each page load's stamp works once, so a captured form can't be replayed.
+  if (!(await allow("inquiry_stamp", `${t}.${sig}`, 1, 86_400))) return { ok: true };
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
@@ -58,7 +62,10 @@ export async function submitInquiryAction(_prev: InquiryState, fd: FormData): Pr
     await q.query("select submit_inquiry($1, $2, $3, $4, $5, $6, true)", [
       name, email, `Ages: ${ages.join(", ")}`, TIMES.includes(time) ? time : "", hopes, heard,
     ]);
-  } catch {
+  } catch (e) {
+    if (/too many inquiries/.test(String((e as Error)?.message))) {
+      return { error: "We're receiving a lot of inquiries right now. Please try again in an hour." };
+    }
     return { error: "Something went wrong saving your inquiry. Please try again in a moment." };
   }
   return { ok: true };

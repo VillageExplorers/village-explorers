@@ -17,7 +17,11 @@ export default async function CheckIn({ params, searchParams }: { params: Promis
     const past = (await q.query<{ week_start: string; who: string; mood: string | null; highlights: string | null; staff_note: string | null }>(
       `select w.week_start::text, p.display_name who, w.mood, w.highlights, w.staff_note from weekly_checkins w
        join profiles p on p.id = w.author_id where w.child_id = $1 order by w.created_at desc limit 8`, [id])).rows;
-    return { first, perms, past };
+    // My own saved highlights not yet in a check-in, to bring in.
+    const mine = (await q.query<{ id: string; kind: string; body: string }>(
+      `select id, kind, body from highlights where child_id = $1 and author_id = auth.uid() and checkin_id is null
+       order by created_at desc limit 10`, [id])).rows;
+    return { first, perms, past, mine };
   });
   const can = d.perms.log || d.perms.guardian;
 
@@ -44,6 +48,14 @@ export default async function CheckIn({ params, searchParams }: { params: Promis
             <textarea id="tr" name="tricky" className="ve-textarea" style={{ minHeight: "5rem" }} /></div>
           <div className="ve-field"><label className="ve-label" htmlFor="nx">Something to try next week</label>
             <textarea id="nx" name="next_week" className="ve-textarea" style={{ minHeight: "5rem" }} /></div>
+          {d.mine.length > 0 && (
+            <fieldset className="ve-stack-sm" data-testid="checkin-highlights">
+              <legend className="ve-label">Bring in saved highlights</legend>
+              {d.mine.map((h) => (
+                <label key={h.id} className="ve-check"><input type="checkbox" name="highlight_ids" value={h.id} /> {h.kind === "photo" ? `Photo: ${h.body || "untitled"}` : h.body}</label>
+              ))}
+            </fieldset>
+          )}
           <div className="ve-actions"><button className="ve-btn" type="submit">Send check-in</button></div>
         </form>
       ) : (

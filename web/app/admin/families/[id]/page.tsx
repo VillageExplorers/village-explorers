@@ -10,6 +10,10 @@ import {
 import { sendFormAction, staffStartThreadAction, staffUploadDocumentAction } from "../../comms-actions";
 import { ThreadList } from "@/components/app/Messages";
 import { DOC_KIND, listDocuments, listFormRequests, listThreads, STAFF_FORM_STATUS } from "@/lib/comms";
+import {
+  approveRecoveryAction, cancelRecoveryAction, logPlanningTimeAction, openRecoveryAction, recordTestBillingAction,
+} from "../../resource-actions";
+import { dollars, MEMBERSHIP_STATUS, PROVISIONAL_PRICES } from "@/lib/billing";
 
 export const metadata = { title: "Family" };
 
@@ -52,7 +56,23 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
     const members = (await q.query<{ user_id: string; display_name: string; role: string }>(
       `select fm.user_id, p.display_name, fm.role::text from family_members fm join profiles p on p.id = fm.user_id
        where fm.family_id = $1 order by fm.role = 'account_holder' desc, p.display_name`, [id])).rows;
-    return { fam, households, children, guardians, caregivers, invitations, threads, forms, docs, templates, members };
+    const membership = (await q.query<{ plan_code: string; status: string; current_period_end: string | null; cancel_at_period_end: boolean; grace_until: string | null; good: boolean }>(
+      `select plan_code, status::text, current_period_end::text, cancel_at_period_end, grace_until::text, membership_in_good_standing(family_id) good
+       from family_memberships where family_id = $1`, [id])).rows[0] ?? null;
+    const billing = (await q.query<{ kind: string; amount_cents: number | null; description: string; occurred_at: string }>(
+      "select kind, amount_cents, description, occurred_at::text from billing_events where family_id = $1 order by occurred_at desc limit 10", [id])).rows;
+    const recoveries = (await q.query<{ id: string; who: string; new_email: string; verification: string; opened_by: string; opener: string; opened_at: string; mine: boolean }>(
+      `select r.id, p.display_name who, r.new_email, r.verification, r.opened_by, o.display_name opener, r.opened_at::text, r.opened_by = auth.uid() mine
+       from account_recoveries r join profiles p on p.id = r.user_id join profiles o on o.id = r.opened_by
+       where r.family_id = $1 and r.approved_at is null and r.canceled_at is null and r.opened_at > now() - interval '7 days'
+       order by r.opened_at desc`, [id])).rows;
+    const time = (await q.query<{ minutes: number; note: string; worked_on: string; who: string; child: string | null }>(
+      `select t.minutes, t.note, t.worked_on::text, p.display_name who, c.first_name child from planning_time t
+       join profiles p on p.id = t.staff_id left join children c on c.id = t.child_id
+       where t.family_id = $1 order by t.worked_on desc, t.created_at desc limit 10`, [id])).rows;
+    const minutes30 = Number((await q.query<{ n: string }>(
+      "select coalesce(sum(minutes), 0) n from planning_time where family_id = $1 and worked_on > current_date - 30", [id])).rows[0].n);
+    return { fam, households, children, guardians, caregivers, invitations, threads, forms, docs, templates, members, membership, billing, recoveries, time, minutes30 };
   });
   if (!d) notFound();
 
@@ -379,6 +399,106 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Upload</button></div>
             </form>
           </section>
+        </div>
+
+        <div className="ve-grid">
+          <section className="ve-card ve-box" aria-labelledby="mem-h" id="membership">
+            <h2 id="mem-h">Membership</h2>
+            {!d.membership ? <p className="ve-meta">No membership yet.</p> : (
+              <>
+                <p><strong>{PROVISIONAL_PRICES[d.membership.plan_code]?.label ?? d.membership.plan_code}</strong> (provisional) ·{" "}
+                  <span className="ve-tag">{MEMBERSHIP_STATUS[d.membership.status] ?? d.membership.status}</span>
+                  {d.membership.cancel_at_period_end && <span className="ve-tag ve-tag--clay" style={{ marginLeft: 6 }}>Renewal stopped</span>}</p>
+                <p className="ve-meta">{d.membership.good ? "Family resources on." : "Family resources paused; records stay available."}
+                  {d.membership.grace_until ? ` Payment grace until ${shortDate(d.membership.grace_until)}.` : ""}</p>
+              </>
+            )}
+            <form action={recordTestBillingAction} className="ve-stack-sm">
+              <input type="hidden" name="family_id" value={id} />
+              <p className="ve-hint">Test mode: record what a payment provider would report. No money moves and nothing is charged.</p>
+              <div className="ve-form-grid">
+                <div className="ve-field"><label className="ve-label" htmlFor="tb-kind">Test event</label>
+                  <select id="tb-kind" name="kind" className="ve-select">
+                    <option value="payment_succeeded">Payment succeeded</option>
+                    <option value="payment_failed">Payment failed</option>
+                    <option value="payment_recovered">Payment recovered</option>
+                    <option value="plan_changed">Plan changed</option>
+                    <option value="subscription_started">Membership started</option>
+                    <option value="canceled">Membership ended</option>
+                  </select></div>
+                <div className="ve-field"><label className="ve-label" htmlFor="tb-plan">Plan (for a change or start)</label>
+                  <select id="tb-plan" name="plan" className="ve-select" defaultValue="">
+                    <option value="">Keep current</option>
+                    {Object.entries(PROVISIONAL_PRICES).map(([k, v]) => <option key={k} value={k}>{v.label}: {v.includes}</option>)}
+                  </select></div>
+              </div>
+              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Record test event</button></div>
+            </form>
+            {d.billing.length > 0 && (
+              <ul className="ve-list" data-testid="admin-billing">
+                {d.billing.map((b, i) => <li key={i}><p>{b.description || b.kind.replace(/_/g, " ")}{b.amount_cents != null ? ` · ${dollars(b.amount_cents)}` : ""}</p><p className="ve-meta">{shortDate(b.occurred_at)}</p></li>)}
+              </ul>
+            )}
+          </section>
+
+          <section className="ve-card ve-box" aria-labelledby="pt-h" id="planning-time">
+            <h2 id="pt-h">Personalized planning time</h2>
+            <p className="ve-meta">{d.minutes30} minutes in the last 30 days.</p>
+            <form action={logPlanningTimeAction} className="ve-stack-sm">
+              <input type="hidden" name="family_id" value={id} />
+              <div className="ve-form-grid">
+                <div className="ve-field"><label className="ve-label" htmlFor="pt-min">Minutes</label>
+                  <input id="pt-min" name="minutes" type="number" min={1} max={600} className="ve-input" required /></div>
+                <div className="ve-field"><label className="ve-label" htmlFor="pt-child">Child (optional)</label>
+                  <select id="pt-child" name="child_id" className="ve-select" defaultValue="">
+                    <option value="">Whole family</option>
+                    {d.children.map((c) => <option key={c.id} value={c.id}>{c.first_name}</option>)}
+                  </select></div>
+              </div>
+              <div className="ve-field"><label className="ve-label" htmlFor="pt-note">What it was for</label>
+                <input id="pt-note" name="note" className="ve-input" maxLength={300} placeholder="Adapting next week's plan" /></div>
+              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Log time</button></div>
+            </form>
+            {d.time.length > 0 && <ul className="ve-list">{d.time.map((t, i) => <li key={i}><p>{t.minutes} min{t.child ? ` · ${t.child}` : ""}{t.note ? ` · ${t.note}` : ""}</p><p className="ve-meta">{t.who} · {shortDate(t.worked_on)}</p></li>)}</ul>}
+          </section>
+
+          {(s.staffRole === "owner" || s.staffRole === "admin") && (
+            <section className="ve-card ve-box" aria-labelledby="rec-h" id="recovery">
+              <h2 id="rec-h">Account recovery</h2>
+              <p className="ve-muted">For a parent or guardian who lost access to their email. One admin opens it after confirming who they are another way; a different admin approves. Approval ends the old account&apos;s access to this family and invites the new address.</p>
+              {d.recoveries.map((r) => (
+                <div key={r.id} className="ve-panel ve-stack-sm" style={{ padding: "0.75rem 1rem" }} data-testid="recovery-case">
+                  <p><strong>{r.who}</strong> → {r.new_email}</p>
+                  <p className="ve-meta">Opened by {r.opener} · {shortDate(r.opened_at)} · {r.verification}</p>
+                  <div className="ve-row">
+                    {r.mine ? <span className="ve-meta">Waiting for a different admin to approve.</span> : (
+                      <form action={approveRecoveryAction}><input type="hidden" name="family_id" value={id} /><input type="hidden" name="id" value={r.id} />
+                        <button className="ve-btn ve-btn--small" type="submit">Approve</button></form>
+                    )}
+                    <form action={cancelRecoveryAction}><input type="hidden" name="family_id" value={id} /><input type="hidden" name="id" value={r.id} />
+                      <button className="ve-linkbtn" type="submit">Cancel</button></form>
+                  </div>
+                </div>
+              ))}
+              {d.members.length > 0 && (
+                <details>
+                  <summary className="ve-linkbtn">Open a recovery</summary>
+                  <form action={openRecoveryAction} className="ve-stack-sm" style={{ marginTop: "0.75rem" }}>
+                    <input type="hidden" name="family_id" value={id} />
+                    <div className="ve-field"><label className="ve-label" htmlFor="rc-who">Who</label>
+                      <select id="rc-who" name="user_id" className="ve-select">{d.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}</select></div>
+                    <div className="ve-field"><label className="ve-label" htmlFor="rc-email">Their new email address</label>
+                      <input id="rc-email" name="new_email" type="email" className="ve-input" required /></div>
+                    <div className="ve-field"><label className="ve-label" htmlFor="rc-ver">How you confirmed it&apos;s them</label>
+                      <textarea id="rc-ver" name="verification" className="ve-textarea" required minLength={20} maxLength={2000}
+                        placeholder="Called back on the phone number on file and confirmed details from enrollment." />
+                      <p className="ve-hint">Never record ID numbers here.</p></div>
+                    <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Open recovery</button></div>
+                  </form>
+                </details>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </>

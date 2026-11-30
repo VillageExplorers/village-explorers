@@ -84,11 +84,13 @@ export async function checkInAction(fd: FormData) {
   const child = uuid(fd.get("child_id"));
   await run(`/portal/children/${child}/check-in`, "Check-in sent. Thank you.", async (q, s) => {
     const mood = String(fd.get("mood") ?? "");
-    await q.query(
-      "insert into weekly_checkins (child_id, week_start, author_id, mood, highlights, tricky, next_week) values ($1, $2, $3, $4, $5, $6, $7)",
+    const ci = (await q.query<{ id: string }>(
+      "insert into weekly_checkins (child_id, week_start, author_id, mood, highlights, tricky, next_week) values ($1, $2, $3, $4, $5, $6, $7) returning id",
       [child, mondayOf(todayISO()), s.userId, ["sunny", "mixed", "cloudy"].includes(mood) ? mood : null,
        text(fd.get("highlights"), 1000) || null, text(fd.get("tricky"), 1000) || null, text(fd.get("next_week"), 1000) || null],
-    );
+    )).rows[0].id;
+    const picked = fd.getAll("highlight_ids").map(String).filter((v) => UUID.test(v)).slice(0, 10);
+    if (picked.length) await q.query("select attach_highlights($1, $2::uuid[])", [ci, picked]);
   });
 }
 

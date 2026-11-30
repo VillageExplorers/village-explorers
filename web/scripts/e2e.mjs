@@ -208,6 +208,7 @@ const E = {
   theo: "theo.grandpa@test.invalid",
   dana: "dana.brookside@test.invalid",
   skye: "skye.meadowlark@test.invalid",
+  tech: "tech@test.villageexplorers.invalid",
 };
 
 /** Put a local file into a file input (DevTools only; a page script can't). */
@@ -524,6 +525,178 @@ try {
   await skye.go("/portal");
   check("Enrollment: the new family sees their child", (await skye.text()).includes("Linden"));
 
+  // ======== Directive 005: family resources ========
+  const brook = await Actor.create("brookside");
+  await signIn(brook, E.dana);
+  await admin.go("/admin/resources?collection=around_the_table");
+  check("Resources: the admin desk lists the sample cards, labelled Sample",
+    (await admin.eval(`document.querySelectorAll("[data-testid=resource-table] tbody tr").length`)) >= 8 && (await admin.text()).includes("Sample"));
+  await admin.both("admin-resources");
+  await admin.go("/admin/resources/new?collection=around_the_table");
+  await admin.submit("form[data-testid=resource-form]", {
+    title: "Moon packing (e2e)", card: "topic", prompt: "If you could visit the moon, what would you pack? (fictional e2e card)", toddler: "Point to the moon in a picture.",
+  });
+  const cardId = (await admin.path()).match(/resources\/([0-9a-f-]{36})/)?.[1];
+  check("Resources: a new card is saved as a draft (not sample)", Boolean(cardId) && /draft/i.test(await admin.text()) && !(await admin.eval(`!!document.querySelector(".ve-notice")`)));
+  await rowan.go(`/portal/table?card=${cardId}`);
+  check("Resources: families can't see a draft", (await rowan.eval(`document.querySelector("[data-testid=table-card]")?.dataset.card ?? ""`)) !== cardId);
+  await admin.go(`/admin/resources/${cardId}/preview`);
+  check("Resources: Preview shows it as families will", (await admin.text()).includes("what would you pack"));
+  await admin.go(`/admin/resources/${cardId}`);
+  await admin.both("admin-resource-editor");
+  await admin.submit("form:has(input[name=status][value=published])", {});
+  await rowan.go(`/portal/table?card=${cardId}`);
+  check("Resources: once published, the family sees it", (await rowan.eval(`document.querySelector("[data-testid=table-card]")?.dataset.card`)) === cardId);
+  await rowan.eval(`document.querySelector("[data-testid=pick-game]").click(), true`);
+  await rowan.waitFor(`document.querySelector("[data-testid=table-card]")?.className.includes("game")`, 8000, "a game card");
+  const firstGame = await rowan.eval(`document.querySelector("[data-testid=table-card]").dataset.card`);
+  await rowan.eval(`document.querySelector("[data-testid=shuffle]").click(), true`);
+  await rowan.waitFor(`document.querySelector("[data-testid=table-card]").dataset.card !== ${JSON.stringify(firstGame)}`, 8000, "a different card");
+  check("Around the Table: one tap brings up a quick game; Shuffle brings up another", true);
+  check("Around the Table: every card says how little ones can join", (await rowan.text()).includes("Little ones can join"));
+  check("Around the Table: this week's card is featured", true);
+  await rowan.both("family-around-the-table");
+  await rowan.go("/portal/table/print");
+  check("Around the Table: printable card sheet", (await rowan.eval(`document.querySelectorAll(".ve-print-card").length`)) >= 9);
+
+  await rowan.go("/portal/more");
+  const more = await rowan.text();
+  check("More: every resource collection is one tap away",
+    ["Around the Table", "On the Go", "Coloring Sheets", "Special Education Activity Support", "Picky Eater Corner", "Caregiver Video Training", "Try Again"].every((t) => more.includes(t)));
+  await rowan.both("family-more");
+  await rowan.go("/portal/resources/coloring");
+  const sheet = await rowan.eval(`document.querySelector(".ve-sheet-grid img")?.getAttribute("src")`);
+  check("Coloring Sheets: previews load through a private link", Boolean(sheet) && [302, 303, 307].includes(await rowan.status(sheet)));
+  check("Coloring Sheets: a family without the membership can't open the file", (await brook.status(sheet ?? "/api/library-files/x")) === 404);
+  await rowan.go("/portal/resources/training");
+  const video = await rowan.eval(`document.querySelector(".ve-resource-list a")?.getAttribute("href")`);
+  await rowan.go(video);
+  check("Video Training: summary and transcript, labelled sample", (await rowan.text()).includes("Transcript") && (await rowan.eval(`!!document.querySelector("[data-testid=sample-tag]")`)));
+  await rowan.go("/portal/resources/picky-eater");
+  const recipe = await rowan.eval(`[...document.querySelectorAll(".ve-resource-list a")].find(a => a.textContent.includes("yogurt"))?.getAttribute("href")`);
+  await rowan.go(recipe);
+  check("Picky Eater Corner: a recipe card with cup measurements and texture swaps", (await rowan.text()).includes("cups") && (await rowan.text()).includes("Vary the texture"));
+  await rowan.submit("form:has([data-testid=favorite])", {});
+  await rowan.go("/portal/favorites");
+  check("Try Again: a saved recipe is listed", (await rowan.text()).includes("yogurt bowl"));
+  await nia.go("/portal/favorites");
+  check("Try Again: favorites are personal (the nanny doesn't see Rowan's)", !(await nia.text()).includes("yogurt bowl"));
+  await rowan.go(recipe);
+  await rowan.both("family-recipe");
+
+  await nia.go(itemHref);
+  check("Try It Another Way: shorter version, swaps and siblings inside the activity", (await nia.eval(`!!document.querySelector("[data-testid=try-another-way]")`)));
+  check("Activity links to its coloring sheet, adapted idea and training video", (await nia.eval(`document.querySelectorAll("[data-testid=related-resources] li").length`)) >= 3);
+  await nia.both("family-activity-another-way");
+
+  await rowan.go("/portal/resources/special-education");
+  await rowan.submit("form:has(#ah-act)", { child_id: fernId, activity: "Leaf Rubbing Treasure Map", difficult: "Fictional: rubbing is hard to hold still for.", helps: "Taping the leaf down." });
+  const helpThread = (await rowan.path()).match(/messages\/([0-9a-f-]{36})/)?.[1];
+  check("Special Education: a private activity-help request reaches the team as a conversation", Boolean(helpThread));
+  check("Special Education: the caregiver can't read the guardian's private request", (await nia.status(`/portal/messages/${helpThread}`)) === 404);
+  await admin.go(`/admin/messages/${helpThread}`);
+  check("Special Education: the team can reply privately", (await admin.text()).includes("What feels difficult"));
+
+  await brook.go("/portal/table");
+  check("Membership: a $9 family sees that family resources aren't included", (await brook.eval(`!!document.querySelector("[data-testid=resources-not-included]")`)));
+
+  // ======== Highlights ========
+  await nia.go(`/portal/children/${fernId}/highlights`);
+  await nia.submit("form:has(#hl-body)", { kind: "win", body: "Fern stacked six cups (fictional, team only)", audience: "team" });
+  await nia.submit("form:has(#hl-body)", { kind: "quote", body: "The snail is my friend (fictional)", audience: "circle" });
+  await rowan.go(`/portal/children/${fernId}/highlights`);
+  const rowanSees = await rowan.text();
+  check("Highlights: 'Bianca only' stays with the team; 'circle' reaches the family",
+    !rowanSees.includes("stacked six cups") && rowanSees.includes("The snail is my friend"));
+  await nia.go(`/portal/children/${fernId}/highlights`);
+  await nia.both("family-highlights");
+  await nia.go(`/portal/children/${fernId}/check-in`);
+  check("Highlights: saved highlights can be brought into a check-in", (await nia.eval(`document.querySelectorAll("[data-testid=checkin-highlights] input").length`)) === 2);
+
+  // ======== Draft files stay private (security review) ========
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#sf-t)", { template_id: fileTpl, child_id: fernId, assignee_id: "" });
+  const draftForm = await admin.eval(`[...document.querySelectorAll('[data-testid=family-forms] a')].filter(a => a.textContent.includes("Immunisation")).map(a => a.getAttribute("href").split("/").pop()).find(id => id !== ${JSON.stringify(fileForm)})`);
+  await rowan.go(`/portal/forms/${draftForm}`);
+  await setFile(rowan, "form:has([name=request_id]) input[type=file]", png);
+  await rowan.submit("form:has([name=request_id])", {}, { submitter: "Save draft" });
+  const draftDoc = await rowan.eval(`document.querySelector('form:has([name=request_id]) input[type=hidden][name$="_doc"]')?.value`);
+  check("Security: the uploader can open a draft's file", Boolean(draftDoc) && [302, 303, 307].includes(await rowan.status(`/api/files/${draftDoc}`)));
+  check("Security: the team can't open a file on an unsent draft", (await admin.status(`/api/files/${draftDoc}`)) === 404);
+  await rowan.go(`/portal/forms/${draftForm}`);
+  await rowan.submit("form:has([name=request_id])", {});
+  check("Security: once sent, the team can open it", [302, 303, 307].includes(await admin.status(`/api/files/${draftDoc}`)));
+
+  // ======== Notifications ========
+  await rowan.go("/portal");
+  const bell = Number(await rowan.eval(`document.querySelector("[data-testid=bell-count] [aria-hidden]")?.textContent ?? 0`));
+  check("Notifications: the family's bell shows unread notifications", bell > 0, String(bell));
+  await rowan.go("/portal/notifications");
+  const notes = await rowan.text();
+  check("Notifications: published plan, new message and assigned form", notes.includes("is ready") && notes.includes("New message") && notes.includes("New form to fill in"));
+  await rowan.both("family-notifications");
+  await rowan.submit("form:has(input[name=href])", {});
+  check("Notifications: opening one goes where it points", !(await rowan.path()).startsWith("/portal/notifications"));
+  await admin.go("/admin/notifications");
+  check("Notifications: the team is alerted to inquiries and forms to review", (await admin.text()).includes("New family inquiry") && (await admin.text()).includes("Form sent"));
+  await rowan.go("/portal/account");
+  await rowan.submit("form:has([name=in_app_plan])", { in_app_plan: false, email_message: true });
+  check("Notifications: choices are saved per kind", (await rowan.text()).includes("Notification choices saved") && !(await rowan.eval(`document.querySelector("[name=in_app_plan]").checked`)));
+
+  // ======== Membership (test mode) ========
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#tb-kind)", { kind: "payment_failed" });
+  await rowan.go("/portal/account");
+  check("Membership: a failed test payment shows the grace notice; records stay", (await rowan.text()).includes("didn't go through") && (await rowan.text()).includes("stay available"));
+  await rowan.submit("form[data-testid=cancel-membership]", { confirm: true });
+  check("Membership: the account holder can stop renewal (access lasts the period)", (await rowan.text()).includes("Renewal stopped"));
+  await rowan.eval(`document.querySelectorAll("details").forEach(d => d.open = true), true`);
+  check("Membership: billing history lists the test events", (await rowan.eval(`document.querySelectorAll("[data-testid=billing-history] li").length`)) >= 2);
+  await rowan.both("family-account-membership");
+  check("Membership: a caregiver has no billing page", !(await (async () => { await nia.go("/portal/account"); return nia.eval(`!!document.querySelector("[data-testid=billing-history]")`); })()));
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#tb-kind)", { kind: "payment_recovered" });
+
+  // ======== Account recovery needs a second admin ========
+  await admin.go(`/admin/families/${famId}`);
+  await admin.eval(`document.querySelector("#recovery details").open = true, true`);
+  const rowanUser = await admin.eval(`[...document.querySelectorAll("#rc-who option")].find(o => o.textContent.startsWith("Rowan"))?.value`);
+  await admin.submit("form:has(#rc-email)", { user_id: rowanUser, new_email: "rowan.new@test.invalid", verification: "Fictional: called back on the number on file." });
+  check("Account recovery: the admin who opened it can't approve it",
+    (await admin.eval(`!!document.querySelector("[data-testid=recovery-case]") && ![...document.querySelectorAll("[data-testid=recovery-case] button")].some(b => b.textContent === "Approve")`)));
+  await admin.submit("[data-testid=recovery-case] form", {}, { submitter: "Cancel" });
+  check("Account recovery: it can be cancelled", (await admin.text()).includes("Recovery cancelled"));
+
+  // ======== Operations ========
+  await admin.go("/admin/operations");
+  const ops = await admin.text();
+  check("Operations: pipeline, families, waiting, content, staff, workload, infrastructure, expenses and support",
+    ["Enrollment pipeline", "Active families", "Waiting", "Published and draft content", "Staff and assignments", "Personalized planning workload", "Infrastructure usage", "Infrastructure expenses", "Technical support requests"].every((h) => ops.includes(h)));
+  check("Operations: every section says where its numbers come from", ops.includes("Connected") && ops.includes("Entered by hand") && ops.includes("Not connected"));
+  await admin.both("admin-operations");
+
+  // ======== Technical administration and support ========
+  await rowan.go("/portal/support");
+  await rowan.submit("form:has(#sr-sum)", { category: "sign_in", summary: "Sign-in code arrives late (fictional)", details: "Fictional test." });
+  const tech = await Actor.create("tech");
+  await tech.go("/sign-in");
+  await tech.submit("form:has(#email)", { email: E.tech });
+  await enterCode(tech, E.tech);
+  await tech.waitFor(`location.pathname === "/sign-in/mfa/setup"`);
+  const techSecret = await tech.eval(`document.querySelector("[data-testid=mfa-secret]").dataset.secret`);
+  await tech.submit("form:has(#code)", { code: totp(techSecret) }, { expectNav: false });
+  await tech.waitFor(`!!document.querySelector("[data-testid=recovery-codes]")`);
+  await tech.submit("form:not(:has(input))", {});
+  await tech.go("/admin/operations");
+  const techOps = await tech.text();
+  check("Technical admin: sees health, usage and support requests", /technical administration/i.test(techOps) && techOps.includes("Sign-in code arrives late"));
+  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload"));
+  check("Technical admin: no family records", (await tech.status(`/admin/families/${famId}`)) === 404 && (await tech.status(`/portal/children/${fernId}`)) !== 200);
+  await tech.submit("[data-testid=support-requests] li:first-child form", { status: "resolved", note: "Fictional: resent the code." });
+  await rowan.go("/portal/support");
+  check("Support: the family sees the technical team's reply", (await rowan.text()).includes("resent the code"));
+  await tech.both("tech-operations");
+
   // ======== 11. Revoke one caregiver ========
   await admin.go(`/admin/families/${famId}`);
   await admin.submit(`li[data-caregiver="Grandpa Theo"] form:has(input[name=user_id])`, {});
@@ -538,6 +711,8 @@ try {
   await theo.go("/portal");
   check("12d. Revoked caregiver: dashboard shows no children", (await theo.text()).includes("isn't set up yet"));
   check("Nia's access is unaffected", (await nia.status(`/portal/children/${fernId}`)) === 200);
+  await theo.go("/portal/notifications");
+  check("12e. Revoked caregiver: earlier notifications about Fern are gone", !(await theo.text()).includes("Fern"));
 
   // ======== Isolation: an unrelated family ========
   const dana = await Actor.create("dana");

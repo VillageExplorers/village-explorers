@@ -7,6 +7,8 @@ import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import type { LessonBody } from "@/lib/lesson";
 import { duplicateMasterAction, saveAdaptationAction, setMasterStatusAction } from "../../actions";
+import { saveAnotherWayAction } from "../../resource-actions";
+import { COLLECTIONS, type Collection, type ResourceBody } from "@/lib/resources";
 
 export const metadata = { title: "Library item" };
 
@@ -16,15 +18,18 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
   const s = await requireStaff();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await asUser(asSessionUser(s), async (q) => {
-    const master = (await q.query<{ id: string; kind: string; title: string; theme: string | null; age_min: number; age_max: number; minutes: number | null; body: LessonBody; status: string; copy_of: string | null; copy_of_id: string | null }>(
-      `select m.id, m.kind::text, m.title, m.theme, m.age_min, m.age_max, m.minutes, m.body, m.status::text,
+    const master = (await q.query<{ id: string; kind: string; title: string; theme: string | null; age_min: number; age_max: number; minutes: number | null; body: LessonBody & ResourceBody; status: string; copy_of: string | null; copy_of_id: string | null; related: string[] }>(
+      `select m.id, m.kind::text, m.title, m.theme, m.age_min, m.age_max, m.minutes, m.body, m.status::text, m.related,
               o.title copy_of, o.id copy_of_id
        from master_resources m left join master_resources o on o.id = m.duplicated_from where m.id = $1`, [id])).rows[0];
     if (!master) return null;
     const versions = (await q.query<{ id: string; label: string; changes: LessonBody; status: string }>(
       "select id, label, changes, status::text from resource_adaptations where master_id = $1 and child_id is null order by label", [id])).rows;
     const personal = (await q.query<{ n: number }>("select count(*)::int n from resource_adaptations where master_id = $1 and child_id is not null", [id])).rows[0].n;
-    return { master, versions, personal };
+    const resources = (await q.query<{ id: string; title: string; collection: Collection; sample: boolean }>(
+      `select id, title, collection, sample from master_resources where collection in ('coloring', 'adapted', 'training', 'picky_eater', 'on_the_go')
+       and status = 'published' order by collection, position, title`)).rows;
+    return { master, versions, personal, resources };
   });
   if (!d) notFound();
   const m = d.master;
@@ -83,6 +88,30 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
                 <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Add version</button></div>
               </form>
             </details>
+          </section>
+
+          <section className="ve-card ve-box" aria-labelledby="aw-h">
+            <h2 id="aw-h">Try it another way</h2>
+            <p className="ve-muted">Shown inside the activity for families. Leave all three empty to hide it.</p>
+            <form action={saveAnotherWayAction} className="ve-stack-sm">
+              <input type="hidden" name="id" value={id} />
+              <div className="ve-field"><label className="ve-label" htmlFor="aw-short">A shorter version</label>
+                <textarea id="aw-short" name="shorter" className="ve-textarea" style={{ minHeight: "3.5rem" }} defaultValue={m.body.another_way?.shorter ?? ""} /></div>
+              <div className="ve-field"><label className="ve-label" htmlFor="aw-swap">Materials swaps</label>
+                <textarea id="aw-swap" name="swaps" className="ve-textarea" style={{ minHeight: "3.5rem" }} defaultValue={m.body.another_way?.swaps ?? ""} /></div>
+              <div className="ve-field"><label className="ve-label" htmlFor="aw-sib">When siblings join</label>
+                <textarea id="aw-sib" name="siblings" className="ve-textarea" style={{ minHeight: "3.5rem" }} defaultValue={m.body.another_way?.siblings ?? ""} /></div>
+              {d.resources.length > 0 && (
+                <fieldset className="ve-stack-sm">
+                  <legend className="ve-label">Related family resources (coloring sheets, adapted ideas, training videos, recipes)</legend>
+                  {d.resources.map((r) => (
+                    <label key={r.id} className="ve-check"><input type="checkbox" name="related" value={r.id} defaultChecked={m.related.includes(r.id)} />{" "}
+                      {COLLECTIONS[r.collection].short}: {r.title}{r.sample ? " (sample)" : ""}</label>
+                  ))}
+                </fieldset>
+              )}
+              <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Save</button></div>
+            </form>
           </section>
         </div>
       </div>

@@ -1,13 +1,20 @@
-import { requireStaff } from "@/lib/auth/session";
+import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { signOutAction, signOutEverywhereAction } from "@/app/(public)/sign-in/actions";
+import { asUser } from "@/lib/db/server";
+import { Flash } from "@/components/app/Flash";
+import { KINDS, preferences } from "@/lib/notifications";
+import { staffSavePreferencesAction } from "../resource-actions";
 
 export const metadata = { title: "Account" };
 
-export default async function AdminAccount() {
+export default async function AdminAccount({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await searchParams;
   const s = await requireStaff();
+  const prefs = await asUser(asSessionUser(s), (q) => preferences(q, "staff"));
   return (
     <>
       <div className="ve-page-head"><div><p className="ve-eyebrow">Account</p><h1>{s.displayName ?? s.email}</h1></div></div>
+      <Flash ok={sp.ok} error={sp.error} />
       <div className="ve-grid">
         <section className="ve-card ve-box">
           <h2>Sign-in</h2>
@@ -21,6 +28,19 @@ export default async function AdminAccount() {
             <form action={signOutAction}><button className="ve-btn ve-btn--secondary" type="submit">Sign out</button></form>
             <form action={signOutEverywhereAction}><button className="ve-btn ve-btn--secondary" type="submit">Sign out on every device</button></form>
           </div>
+        </section>
+        <section className="ve-card ve-box" id="notifications" aria-labelledby="np-h">
+          <h2 id="np-h">Notifications</h2>
+          <form action={staffSavePreferencesAction} className="ve-stack-sm">
+            {prefs.map((p) => (
+              <fieldset key={p.kind} className="ve-row">
+                <legend className="ve-label">{KINDS[p.kind].label}</legend>
+                <label className="ve-check"><input type="checkbox" name={`in_app_${p.kind}`} defaultChecked={p.in_app} /> In the portal</label>
+                <label className="ve-check"><input type="checkbox" name={`email_${p.kind}`} defaultChecked={p.email} /> Email (held until email is switched on)</label>
+              </fieldset>
+            ))}
+            <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save</button></div>
+          </form>
         </section>
         <section className="ve-card ve-box">
           <h2>What you can see</h2>

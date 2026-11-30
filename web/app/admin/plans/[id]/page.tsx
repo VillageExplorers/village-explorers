@@ -5,6 +5,7 @@ import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { addDays, shortDate, weekday } from "@/lib/lesson";
 import { addPlanItemAction, publishPlanAction, removePlanItemAction, unpublishPlanAction } from "../../actions";
+import { savePlanExtrasAction } from "../../resource-actions";
 
 export const metadata = { title: "Weekly plan" };
 
@@ -14,8 +15,8 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
   const s = await requireStaff();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await asUser(asSessionUser(s), async (q) => {
-    const plan = (await q.query<{ child_id: string; first_name: string; week_start: string; status: string; published_at: string | null }>(
-      `select p.child_id, c.first_name, p.week_start::text, p.status, p.published_at::text from weekly_plans p
+    const plan = (await q.query<{ child_id: string; first_name: string; week_start: string; status: string; published_at: string | null; featured_card: string | null; weekend_note: string | null }>(
+      `select p.child_id, c.first_name, p.week_start::text, p.status, p.published_at::text, p.featured_card, p.weekend_note from weekly_plans p
        join children c on c.id = p.child_id where p.id = $1`, [id])).rows[0];
     if (!plan) return null;
     const items = (await q.query<{ id: string; title: string; mstatus: string; label: string | null; personal: boolean; scheduled_on: string | null; personal_note: string | null; informed: string | null; done: number }>(
@@ -28,8 +29,12 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
     const options = (await q.query<{ master_id: string; title: string; mstatus: string; adaptation_id: string | null; label: string | null; personal: boolean }>(
       `select m.id master_id, m.title, m.status::text mstatus, a.id adaptation_id, a.label, a.child_id is not null personal
        from master_resources m left join resource_adaptations a on a.master_id = m.id and (a.child_id is null or a.child_id = $1)
-       where m.status <> 'archived' order by m.title, a.child_id nulls first, a.label`, [plan.child_id])).rows;
-    return { plan, items, options };
+       where m.status <> 'archived' and (m.collection is null or m.collection = 'adapted')
+       order by m.title, a.child_id nulls first, a.label`, [plan.child_id])).rows;
+    const cards = (await q.query<{ id: string; title: string; sample: boolean; card: string }>(
+      `select id, title, sample, body ->> 'card' card from master_resources where collection = 'around_the_table' and status = 'published'
+       order by position, title`)).rows;
+    return { plan, items, options, cards };
   });
   if (!d) notFound();
   const days = Array.from({ length: 7 }, (_, i) => addDays(d.plan.week_start, i));
@@ -116,6 +121,23 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
               <textarea id="note" name="personal_note" className="ve-textarea" style={{ minHeight: "4rem" }} />
             </div>
             <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Add to week</button></div>
+          </form>
+        </section>
+
+        <section className="ve-card ve-box" aria-labelledby="extras-h">
+          <h2 id="extras-h">Around the Table and Weekend Preview</h2>
+          <form action={savePlanExtrasAction} className="ve-stack-sm">
+            <input type="hidden" name="plan_id" value={id} />
+            <div className="ve-field"><label className="ve-label" htmlFor="pl-card">This week&apos;s featured card</label>
+              <select id="pl-card" name="featured_card" className="ve-select" defaultValue={d.plan.featured_card ?? ""}>
+                <option value="">None</option>
+                {d.cards.map((c) => <option key={c.id} value={c.id}>{c.card === "game" ? "Game: " : "Topic: "}{c.title}{c.sample ? " (sample)" : ""}</option>)}
+              </select></div>
+            <div className="ve-field"><label className="ve-label" htmlFor="pl-wk">Weekend Preview note (optional)</label>
+              <textarea id="pl-wk" name="weekend_note" className="ve-textarea" style={{ minHeight: "4rem" }} defaultValue={d.plan.weekend_note ?? ""}
+                placeholder="What to gather, borrow or buy for next week" /></div>
+            <p className="ve-hint">Families see the next published week&apos;s theme and materials automatically; this note adds to it.</p>
+            <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Save</button></div>
           </form>
         </section>
       </div>

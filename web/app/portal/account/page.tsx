@@ -5,6 +5,10 @@ import { myChildren } from "@/lib/family";
 import { longDate } from "@/lib/lesson";
 import { signOutAction, signOutEverywhereAction } from "@/app/(public)/sign-in/actions";
 import { cancelDeletionAction, recordConsentAction, requestDeletionAction, updateNameAction } from "@/app/portal/actions";
+import { cancelMembershipAction, resumeMembershipAction, savePreferencesAction } from "@/app/portal/resource-actions";
+import Link from "next/link";
+import { dollars, MEMBERSHIP_STATUS, NO_GUARANTEE, PROVISIONAL_PRICES } from "@/lib/billing";
+import { KINDS, preferences } from "@/lib/notifications";
 
 export const metadata = { title: "Account" };
 
@@ -31,7 +35,14 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       }
       consents.push({ family: f, storage, perChild });
     }
-    return { kids, families, consents };
+    const memberships = new Map((await q.query<{ family_id: string; plan_code: string; status: string; current_period_end: string | null;
+      cancel_at_period_end: boolean; grace_until: string | null; test_mode: boolean; good: boolean }>(
+      `select family_id, plan_code, status::text, current_period_end::text, cancel_at_period_end, grace_until::text, test_mode,
+              membership_in_good_standing(family_id) good from family_memberships`)).rows.map((m) => [m.family_id, m]));
+    const billing = (await q.query<{ family_id: string; kind: string; amount_cents: number | null; description: string; test_mode: boolean; occurred_at: string }>(
+      "select family_id, kind, amount_cents, description, test_mode, occurred_at::text from billing_events order by occurred_at desc limit 40")).rows;
+    const prefs = await preferences(q, "families");
+    return { kids, families, consents, memberships, billing, prefs };
   });
 
   return (
@@ -57,10 +68,86 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
+      <section className="ve-card ve-box" aria-labelledby="notif-h" id="notifications">
+        <h2 id="notif-h">Notifications</h2>
+        <p className="ve-muted">Choose what appears in your notifications. Email isn&apos;t switched on yet: if you tick email, we&apos;ll keep those ready and send nothing until it is.</p>
+        <form action={savePreferencesAction} className="ve-stack-sm">
+          <ul className="ve-pref-list">
+            {d.prefs.map((p) => (
+              <li key={p.kind}>
+                <p><strong>{KINDS[p.kind].label}</strong><span className="ve-meta" style={{ display: "block" }}>{KINDS[p.kind].help}</span></p>
+                <div className="ve-row" style={{ justifyContent: "flex-start" }}>
+                  <label className="ve-check"><input type="checkbox" name={`in_app_${p.kind}`} defaultChecked={p.in_app} /> In the portal</label>
+                  <label className="ve-check"><input type="checkbox" name={`email_${p.kind}`} defaultChecked={p.email} /> Email (later)</label>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Save notification choices</button></div>
+        </form>
+        <p className="ve-meta">Trouble signing in or something not working? <Link className="ve-textlink" href="/portal/support">Ask for technical help</Link>.</p>
+      </section>
+
       {d.consents.map(({ family: f, storage, perChild }) => (
         <section key={f.id} className="ve-card ve-box" aria-labelledby={`f-${f.id}`}>
           <h2 id={`f-${f.id}`}>{f.name}</h2>
           <p className="ve-meta">{f.role === "account_holder" ? "You're the account holder" : "You're a guardian on this account"}{f.plan ? ` · ${f.plan} (${f.status})` : ""}</p>
+
+          {(() => {
+            const m = d.memberships.get(f.id);
+            const price = m ? PROVISIONAL_PRICES[m.plan_code] : null;
+            const history = d.billing.filter((b) => b.family_id === f.id);
+            return (
+              <div className="ve-stack-sm" id="membership" data-testid="membership">
+                <h3 className="ve-label" style={{ margin: 0, fontFamily: "var(--ve-font-body)" }}>Membership</h3>
+                {!m ? <p className="ve-muted">No membership is set up yet.</p> : (
+                  <>
+                    <p>
+                      <strong>{price?.label ?? m.plan_code}</strong>{price ? ` · ${price.includes}` : ""} · <span className="ve-tag">{MEMBERSHIP_STATUS[m.status] ?? m.status}</span>
+                      {m.test_mode && <span className="ve-tag ve-tag--draft" style={{ marginLeft: 6 }}>Test mode: no real payments</span>}
+                    </p>
+                    <p className="ve-meta">Prices are provisional and not yet confirmed.{m.current_period_end ? ` Current period ends ${longDate(m.current_period_end)}.` : ""}</p>
+                    {m.status === "past_due" && (
+                      <p className="ve-notice" role="note">{m.good
+                        ? `A payment didn't go through. Weekly resources stay on until ${m.grace_until ? longDate(m.grace_until) : "the grace period ends"}.`
+                        : "The payment grace period has ended, so weekly resources are paused."} Your child&apos;s plans, forms, documents and messages stay available either way.</p>
+                    )}
+                    {f.role === "account_holder" && m.status !== "canceled" && (m.cancel_at_period_end ? (
+                      <form action={resumeMembershipAction} className="ve-stack-sm">
+                        <input type="hidden" name="family_id" value={f.id} />
+                        <p>Renewal is stopped. The membership ends when this period does.</p>
+                        <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Keep my membership</button></div>
+                      </form>
+                    ) : (
+                      <details>
+                        <summary className="ve-linkbtn">Cancel membership</summary>
+                        <form action={cancelMembershipAction} className="ve-stack-sm" style={{ marginTop: "0.75rem" }} data-testid="cancel-membership">
+                          <input type="hidden" name="family_id" value={f.id} />
+                          <p className="ve-muted">{NO_GUARANTEE}</p>
+                          <p>Cancelling stops the next renewal. You keep access until the end of this period, and your records stay available afterwards.</p>
+                          <label className="ve-check"><input type="checkbox" name="confirm" /> Stop renewing this membership</label>
+                          <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Cancel membership</button></div>
+                        </form>
+                      </details>
+                    ))}
+                    {f.role === "account_holder" && (
+                      <details>
+                        <summary className="ve-linkbtn">Billing history</summary>
+                        {history.length === 0 ? <p className="ve-meta">Nothing yet.</p> : (
+                          <ul className="ve-list" data-testid="billing-history">
+                            {history.map((b, i) => (
+                              <li key={i}><p>{b.description || b.kind.replace(/_/g, " ")}{b.amount_cents != null ? ` · ${dollars(b.amount_cents)}` : ""}</p>
+                                <p className="ve-meta">{longDate(b.occurred_at)}{b.test_mode ? " · test mode" : ""}</p></li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })()}
 
           <h3 className="ve-label" style={{ margin: 0, fontFamily: "var(--ve-font-body)" }}>Photo permissions</h3>
           <p className="ve-muted">Changes apply immediately and are kept in your consent history. Turning photos off hides every photo, even from you, until you turn it back on.</p>

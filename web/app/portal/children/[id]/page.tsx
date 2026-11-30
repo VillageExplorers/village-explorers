@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { childPerms, currentWeek } from "@/lib/family";
 import { dayOfMonth, shortDate, weekday, PARTICIPATION } from "@/lib/lesson";
+import { featuredCard, weekendPreview } from "@/lib/resources";
+import { SampleTag } from "@/components/app/Resources";
 
 export const metadata = { title: "This week" };
 
@@ -18,8 +21,12 @@ export default async function ChildHome({ params }: { params: Promise<{ id: stri
       `select m.title, ac.participation, ac.completed_at::text, p.display_name by
        from activity_completions ac join plan_items i on i.id = ac.plan_item_id join master_resources m on m.id = i.master_id
        join profiles p on p.id = ac.completed_by where ac.child_id = $1 order by ac.completed_at desc limit 3`, [id])).rows;
-    return { child, perms, week, profile, recent };
+    const preview = week ? await weekendPreview(q, id, week.plan.week_start) : null;
+    const card = week ? await featuredCard(q, week.plan.id) : null;
+    const weekNote = week ? (await q.query<{ n: string | null }>("select weekend_note n from weekly_plans where id = $1", [week.plan.id])).rows[0]?.n ?? null : null;
+    return { child, perms, week, profile, recent, preview, card, weekNote };
   });
+  if (!d.child) notFound();
   const t = d.week?.todays;
 
   return (
@@ -65,6 +72,31 @@ export default async function ChildHome({ params }: { params: Promise<{ id: stri
         </>
       )}
 
+      {(d.preview || d.weekNote) && (
+        <section className="ve-card ve-box" aria-labelledby="weekend-h" data-testid="weekend-preview">
+          <h2 id="weekend-h">Weekend Preview</h2>
+          {d.preview ? (
+            <>
+              <p>Next up{d.preview.themes.length ? <>: <strong>{d.preview.themes.join(", ")}</strong></> : ""}, the week of {shortDate(d.preview.week_start)}.</p>
+              {d.preview.materials.length > 0 && (
+                <><p className="ve-meta">What to gather, borrow or buy</p>
+                  <ul className="ve-checklist-plain">{d.preview.materials.map((m) => <li key={m}>{m}</li>)}</ul></>
+              )}
+              {d.preview.weekend_note && <p className="ve-muted">{d.preview.weekend_note}</p>}
+            </>
+          ) : <p className="ve-muted">{d.weekNote}</p>}
+        </section>
+      )}
+
+      {d.card && (
+        <section className="ve-card ve-box" aria-labelledby="card-h">
+          <header><h2 id="card-h">This week&apos;s Around the Table card</h2><SampleTag show={d.card.sample} /></header>
+          <p className="ve-lede" style={{ margin: 0 }}>{d.card.body.prompt}</p>
+          {d.card.body.toddler && <p><strong>Little ones can join: </strong>{d.card.body.toddler}</p>}
+          <p><Link className="ve-textlink" href="/portal/table">More cards and games</Link></p>
+        </section>
+      )}
+
       <div className="ve-grid">
         {d.profile && d.profile.interests.length > 0 && (
           <section className="ve-card ve-box" aria-labelledby="int-h">
@@ -88,6 +120,10 @@ export default async function ChildHome({ params }: { params: Promise<{ id: stri
             <p><Link className="ve-textlink" href={`/portal/children/${id}/photos`}>See {d.child.first_name}&apos;s photos</Link></p>
           </section>
         )}
+        <section className="ve-card ve-box">
+          <h2>Highlights</h2>
+          <p><Link className="ve-textlink" href={`/portal/children/${id}/highlights`}>Small wins, funny quotes and photos</Link></p>
+        </section>
       </div>
     </div>
   );

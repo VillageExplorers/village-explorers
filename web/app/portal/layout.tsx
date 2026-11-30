@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FamilyNav } from "@/components/app/Navs";
+import { Bell, FamilyNav } from "@/components/app/Navs";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { myChildren } from "@/lib/family";
 import { unreadTotal } from "@/lib/comms";
+import { unreadNotifications } from "@/lib/notifications";
 
 export const metadata: Metadata = { title: { default: "Family Portal", template: "%s · Village Explorers" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -13,10 +14,11 @@ export const dynamic = "force-dynamic";
    What they see inside is decided per child by the database. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const s = await requireFamilySession();
-  const { kids, unread } = await asUser(asSessionUser(s), async (q) => ({
-    kids: await myChildren(q, s.userId),
-    unread: await unreadTotal(q, s.userId),
-  }));
+  const { kids, unread, notes } = await asUser(asSessionUser(s), async (q) => {
+    // Tomorrow's activities and the Friday check-in nudge (idempotent).
+    await q.query("select refresh_my_reminders()");
+    return { kids: await myChildren(q, s.userId), unread: await unreadTotal(q, s.userId), notes: await unreadNotifications(q) };
+  });
   return (
     <div className="ve-family">
       <a href="#main" className="ve-skip">Skip to content</a>
@@ -25,6 +27,7 @@ export default async function PortalLayout({ children }: { children: React.React
           <Link href="/portal" aria-label="Village Explorers family home">
             <img src="/brand/ve-horizontal-color.svg" alt="" width={302} height={64} />
           </Link>
+          <Bell href="/portal/notifications" n={notes} />
           <FamilyNav defaultChildId={kids[0]?.id ?? null} unread={unread} />
         </div>
       </header>

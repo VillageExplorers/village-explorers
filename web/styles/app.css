@@ -201,3 +201,94 @@
 .ve-family-nav a .ve-badge { position: absolute; top: 0.15rem; left: calc(50% + 0.35rem); min-width: 1.15rem; height: 1.15rem; font-size: 0.68rem; }
 .ve-people summary { cursor: pointer; }
 .ve-people .ve-list { margin-top: 0.75rem; }
+
+/* ---------- Directive 005: notifications, resources, highlights, operations ---------- */
+.ve-bell { position: relative; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--ve-forest); }
+.ve-bell svg { width: 24px; height: 24px; }
+.ve-bell[aria-current="page"], .ve-bell:hover { background: var(--ve-sage-tint); }
+.ve-bell .ve-badge { position: absolute; top: -2px; right: -4px; min-width: 1.15rem; height: 1.15rem; font-size: 0.68rem; }
+.ve-family-bar-inner .ve-bell { margin-left: auto; }
+@media (min-width: 48rem) { .ve-family-bar-inner .ve-bell { order: 3; margin-left: 0; } }
+.ve-admin-brand .ve-bell { color: var(--ve-parchment); }
+.ve-admin-brand .ve-bell[aria-current="page"], .ve-admin-brand .ve-bell:hover { background: rgb(247 243 232 / 0.14); }
+
+.ve-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ve-notes button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 0.85rem 1rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-note, 12px); background: var(--ve-card); font: inherit; color: inherit; cursor: pointer; }
+.ve-notes li.unread button { border-left: 4px solid var(--ve-honey); }
+.ve-notes li.read button { opacity: 0.78; }
+.ve-notes button:hover { background: var(--ve-sage-tint); }
+
+.ve-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.ve-tiles a { display: grid; gap: 4px; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-card); background: var(--ve-card); text-decoration: none; color: var(--ve-forest); }
+.ve-tiles a span { color: var(--ve-text-muted); font-size: 0.9375rem; }
+.ve-tiles a:hover { border-color: var(--ve-sage); }
+
+.ve-resource-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ve-resource-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.85rem 1rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-note, 12px); background: var(--ve-card); }
+.ve-resource-list li > a { display: grid; gap: 2px; flex: 1 1 14rem; text-decoration: none; color: var(--ve-forest); }
+.ve-resource-list .title { font-weight: 800; }
+.ve-resource-list .summary { font-size: 0.9375rem; }
+
+.ve-fav { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border: 1.5px solid var(--ve-line-strong); border-radius: 999px; background: var(--ve-card); font: 800 0.875rem/1.2 var(--ve-font-body); color: var(--ve-forest); cursor: pointer; }
+.ve-fav svg { width: 18px; height: 18px; fill: none; stroke: var(--ve-clay); stroke-width: 2; }
+.ve-fav.is-on { background: var(--ve-clay-tint); border-color: var(--ve-clay); }
+.ve-fav.is-on svg { fill: var(--ve-clay); }
+
+.ve-table-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.ve-table-buttons .ve-btn { min-height: 3.5rem; font-size: 1.0625rem; }
+.ve-table-card { display: grid; gap: var(--ve-space-3); padding: clamp(1.5rem, 5vw, 2.5rem); border-radius: var(--ve-radius-card); background: var(--ve-forest); color: var(--ve-on-dark); }
+.ve-table-card h2 { margin: 0; color: var(--ve-on-dark); font-size: clamp(1.5rem, 5vw, 2.1rem); line-height: 1.15; }
+.ve-table-card .ve-eyebrow, .ve-table-card p { color: var(--ve-on-dark-muted); margin: 0; }
+.ve-table-card .toddler { color: var(--ve-on-dark); }
+.ve-table-card--game { background: var(--ve-forest-deep, var(--ve-forest)); }
+.ve-table-card .ve-btn--secondary { justify-self: start; }
+
+.ve-sheet-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
+.ve-sheet-grid a { display: grid; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-note, 12px); background: var(--ve-card); text-decoration: none; color: var(--ve-forest); font-weight: 800; }
+.ve-sheet-grid img, .ve-sheet-pdf { width: 100%; aspect-ratio: 600 / 780; object-fit: contain; background: #fff; border: 1px solid var(--ve-line); border-radius: 6px; }
+.ve-sheet-pdf { display: grid; place-items: center; color: var(--ve-text-muted); }
+.ve-sheet-preview { width: 100%; max-width: 34rem; background: #fff; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-note, 12px); }
+.ve-video { width: 100%; border-radius: var(--ve-radius-note, 12px); background: #000; }
+
+.ve-highlights { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.ve-highlights img { width: 100%; border-radius: 8px; }
+.ve-highlights .quote { font: 600 1.2rem/1.35 var(--ve-font-display); color: var(--ve-forest); }
+.ve-checklist-plain { margin: 0; padding-left: 1.2rem; }
+
+.ve-tabs { display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 0.25rem; margin-bottom: var(--ve-space-3); }
+.ve-tabs a { flex: none; padding: 0.45rem 0.85rem; border: 1px solid var(--ve-line); border-radius: 999px; text-decoration: none; color: var(--ve-forest); font-weight: 800; background: var(--ve-card); }
+.ve-tabs a[aria-current="page"] { background: var(--ve-forest); color: var(--ve-parchment); border-color: var(--ve-forest); }
+.ve-tabs a[aria-current="page"] .ve-meta { color: var(--ve-on-dark-muted); }
+.ve-phone-preview { max-width: 25rem; padding: 1rem; border: 10px solid var(--ve-forest); border-radius: 28px; background: var(--ve-parchment); }
+
+.ve-card > header, .ve-box > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ve-source { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font: 800 0.6875rem/1.6 var(--ve-font-body); letter-spacing: 0.02em; }
+.ve-source--connected { background: var(--ve-sage-tint); color: var(--ve-sage-ink); }
+.ve-source--manual { background: var(--ve-honey-tint); color: var(--ve-honey-ink); }
+.ve-source--unavailable { background: var(--ve-line); color: var(--ve-text-muted); }
+.ve-pipeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+.ve-pipeline li { display: grid; gap: 2px; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--ve-sage-tint); }
+.ve-pipeline b { font: 600 1.6rem/1 var(--ve-font-display); color: var(--ve-forest); }
+.ve-pipeline span { font-size: 0.8125rem; color: var(--ve-sage-ink); font-weight: 800; }
+.ve-prefs td { text-align: center; }
+
+.ve-print-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.ve-print-card { padding: 1.25rem; border: 2px dashed var(--ve-line-strong); border-radius: 14px; background: var(--ve-card); break-inside: avoid; }
+.ve-print-card h2 { font-size: 1.25rem; line-height: 1.25; margin: 0.25rem 0 0.5rem; }
+@media print {
+  .ve-family-bar, .ve-family-nav, .ve-no-print, .ve-flash, .ve-skip, .ve-fav, .ve-breadcrumb { display: none !important; }
+  .ve-family-main { padding: 0 !important; }
+  .ve-print-cards { grid-template-columns: 1fr 1fr; }
+  .ve-print-card { border-color: #999; }
+  .ve-recipe, .ve-card { box-shadow: none !important; border-color: #ccc !important; }
+  .ve-sheet-preview { max-width: 100%; border: 0; }
+}
+.ve-admin-brand .ve-bell .ve-badge, .ve-admin-brand .ve-bell .ve-badge span { color: var(--ve-forest-deep); letter-spacing: 0; text-transform: none; font: 800 0.68rem/1 var(--ve-font-body); }
+.ve-table-card .ve-btn--secondary { background: transparent; color: var(--ve-parchment); border-color: rgb(247 243 232 / 0.6); box-shadow: none; }
+.ve-table-card .ve-btn--secondary:hover { background: rgb(247 243 232 / 0.12); }
+fieldset.ve-stack-sm { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ve-pref-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ve-pref-list li { display: grid; gap: 0.35rem; padding: 0.75rem 0; border-top: 1px solid var(--ve-line); }
+.ve-pref-list p { margin: 0; }
+.ve-dl > div { display: contents; }
+@media (max-width: 30rem) { .ve-dl { grid-template-columns: 1fr; } .ve-dl dd { margin-bottom: 0.4rem; } }

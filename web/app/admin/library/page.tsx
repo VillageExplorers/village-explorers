@@ -15,7 +15,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
               (select count(*)::int from resource_adaptations a where a.master_id = m.id and a.child_id is null) versions,
               (select count(*)::int from plan_items i where i.master_id = m.id) uses,
               (select o.title from master_resources o where o.id = m.duplicated_from) copy_of
-       from master_resources m where ($1::text is null or m.status::text = $1) order by m.status, m.title`, [status])).rows);
+       from master_resources m where m.collection is null and ($1::text is null or m.status::text = $1) order by m.status, m.title`, [status])).rows);
   const tabs = [["All", null], ["Published", "published"], ["Drafts", "draft"], ["Archived", "archived"]] as const;
   return (
     <>
