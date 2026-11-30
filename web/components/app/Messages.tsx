@@ -1,6 +1,6 @@
 /* Shared message views for the family and admin portals (server components). */
 import Link from "next/link";
-import { AUDIENCE, type MessageRow, type ThreadRow } from "@/lib/comms";
+import { AUDIENCE, type MessageRow, type Person, type ThreadRow } from "@/lib/comms";
 import { shortDate } from "@/lib/lesson";
 
 const TIME = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" });
@@ -17,7 +17,7 @@ export function ThreadList({ threads, base, showFamily }: { threads: ThreadRow[]
               {t.unread > 0 && <span className="ve-badge" aria-label={`${t.unread} unread`}>{t.unread}</span>}
             </span>
             <span className="ve-meta">
-              {showFamily ? `${t.family} · ` : ""}{t.child ? `About ${t.child}` : "Whole family"} · {t.audience === "private" ? "Guardians and team" : "Everyone caring"}
+              {showFamily ? `${t.family} · ` : ""}{t.child ? `About ${t.child}` : "Whole family"} · {AUDIENCE[t.audience]?.short ?? "Everyone caring"}
               {t.last_author ? ` · last from ${t.last_author}` : ""} · {shortDate(t.last_message_at)}
               {t.closed_at ? " · closed" : ""}
             </span>
@@ -28,8 +28,8 @@ export function ThreadList({ threads, base, showFamily }: { threads: ThreadRow[]
   );
 }
 
-export function ThreadView({ thread, messages, me, replyAction, canReply }: {
-  thread: ThreadRow; messages: MessageRow[]; me: string; replyAction: (fd: FormData) => Promise<void>; canReply: boolean;
+export function ThreadView({ thread, messages, people, me, replyAction, canReply }: {
+  thread: ThreadRow; messages: MessageRow[]; people: Person[]; me: string; replyAction: (fd: FormData) => Promise<void>; canReply: boolean;
 }) {
   return (
     <div className="ve-stack">
@@ -37,9 +37,21 @@ export function ThreadView({ thread, messages, me, replyAction, canReply }: {
         <div>
           <p className="ve-eyebrow">{thread.child ? `About ${thread.child}` : thread.family}</p>
           <h1>{thread.subject}</h1>
-          <p className="ve-muted">Who can read this: {AUDIENCE[thread.audience].help}</p>
+          <p className="ve-muted">{AUDIENCE[thread.audience].label}. {AUDIENCE[thread.audience].help}</p>
         </div>
       </div>
+      <details className="ve-card ve-box ve-people" data-testid="thread-people">
+        <summary className="ve-textlink">Who can read this conversation ({people.length})</summary>
+        <ul className="ve-list">
+          {people.map((p, i) => (
+            <li key={`${p.name}-${i}`} className="ve-row">
+              <span>{p.is_me ? `${p.name} (you)` : p.name}</span>
+              <span className="ve-meta">{p.role}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="ve-hint">This list updates by itself: if someone&apos;s access changes, they stop seeing the conversation straight away.</p>
+      </details>
       <ol className="ve-messages" aria-label="Messages">
         {messages.map((m) => (
           <li key={m.id} className={m.author_id === me ? "is-mine" : m.staff ? "is-team" : undefined}>

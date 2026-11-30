@@ -4,7 +4,7 @@ import { Flash } from "@/components/app/Flash";
 import { FormAnswers } from "@/components/app/FormFields";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
-import { latestResponse, listFormRequests, STAFF_FORM_STATUS } from "@/lib/comms";
+import { formFiles, latestResponse, listFormRequests, STAFF_FORM_STATUS } from "@/lib/comms";
 import { shortDate } from "@/lib/lesson";
 import { reviewFormAction } from "../../../comms-actions";
 
@@ -17,10 +17,10 @@ export default async function FormRequestPage({ params, searchParams }: { params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await asUser(asSessionUser(s), async (q) => {
     const r = (await listFormRequests(q)).find((x) => x.id === id);
-    return r ? { r, last: await latestResponse(q, id) } : null;
+    return r ? { r, last: await latestResponse(q, id), files: await formFiles(q, id) } : null;
   });
   if (!d) notFound();
-  const { r, last } = d;
+  const { r, last, files } = d;
 
   return (
     <div className="ve-stack" style={{ maxWidth: "46rem" }}>
@@ -29,7 +29,7 @@ export default async function FormRequestPage({ params, searchParams }: { params
         <div>
           <p className="ve-eyebrow">{r.family}{r.child ? ` · ${r.child}` : ""}</p>
           <h1>{r.title}</h1>
-          <p className="ve-muted">Sent {shortDate(r.requested_at)}{r.due_on ? ` · due ${shortDate(r.due_on)}` : ""}</p>
+          <p className="ve-muted">Sent {shortDate(r.requested_at)}{r.due_on ? ` · due ${shortDate(r.due_on)}` : ""} · {r.assignee ? `answered by ${r.assignee} only` : "any guardian can answer"}</p>
         </div>
         <span className="ve-tag">{STAFF_FORM_STATUS[r.status]}</span>
       </div>
@@ -38,9 +38,9 @@ export default async function FormRequestPage({ params, searchParams }: { params
         <section className="ve-card ve-box">
           <h2>Answers</h2>
           <p className="ve-hint">Restricted: visible only to this child&apos;s guardians and the team assigned to the family.</p>
-          <FormAnswers fields={r.fields} answers={last.answers} signedName={last.signed_name} submittedAt={last.submitted_at} by={last.by} />
+          <FormAnswers fields={r.fields} answers={last.answers} files={files} signedName={last.signed_name} submittedAt={last.submitted_at} by={last.by} />
         </section>
-      ) : <p className="ve-empty">The family hasn&apos;t answered yet.</p>}
+      ) : <p className="ve-empty">{r.status === "draft" ? "The family has started this form. You'll see the answers once they send it." : "The family hasn't answered yet."}</p>}
       {r.review_note && <p className="ve-staff-reply">Your note: {r.review_note}</p>}
       {r.status === "submitted" && (
         <form action={reviewFormAction} className="ve-card ve-box ve-form">
@@ -53,7 +53,7 @@ export default async function FormRequestPage({ params, searchParams }: { params
           </div>
         </form>
       )}
-      {(r.status === "open" || r.status === "returned") && (
+      {(r.status === "open" || r.status === "draft" || r.status === "returned") && (
         <form action={reviewFormAction}>
           <input type="hidden" name="request_id" value={r.id} />
           <button className="ve-linkbtn" name="decision" value="cancelled" type="submit">Cancel this form</button>

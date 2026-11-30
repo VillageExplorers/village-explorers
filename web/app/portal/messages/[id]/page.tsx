@@ -20,7 +20,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
     <>
       <p className="ve-breadcrumb"><Link href="/portal/messages">Messages</Link></p>
       <Flash ok={sp.ok} error={sp.error} />
-      <ThreadView thread={d.thread} messages={d.messages} me={s.userId} replyAction={replyAction} canReply />
+      <ThreadView thread={d.thread} messages={d.messages} people={d.people} me={s.userId} replyAction={replyAction} canReply />
     </>
   );
 }

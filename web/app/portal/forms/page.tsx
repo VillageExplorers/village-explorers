@@ -8,8 +8,9 @@ import { uploadFamilyDocumentAction } from "@/app/portal/actions";
 
 export const metadata = { title: "Forms & documents" };
 
-/* Forms are for guardians only; caregivers see the documents the family
-   shared with them. Files open through /api/files, never a public link. */
+/* Guardians answer their family's forms; a caregiver sees only the forms the
+   team assigned to them, and the documents shared with them. Files open
+   through /api/files, never a public link. */
 export default async function Forms({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const s = await requireFamilySession();
@@ -18,8 +19,9 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
     docs: await listDocuments(q),
     families: (await q.query<{ id: string; name: string }>("select id, name from families where is_guardian(id) order by name")).rows,
   }));
-  const todo = d.forms.filter((f) => f.status === "open" || f.status === "returned");
-  const done = d.forms.filter((f) => !(f.status === "open" || f.status === "returned"));
+  const waiting = (st: string) => st === "open" || st === "draft" || st === "returned";
+  const todo = d.forms.filter((f) => waiting(f.status));
+  const done = d.forms.filter((f) => !waiting(f.status));
 
   return (
     <div className="ve-stack">
@@ -40,7 +42,7 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
               <li key={f.id} className="ve-row">
                 <div>
                   <Link className="ve-textlink" href={`/portal/forms/${f.id}`}><strong>{f.title}</strong></Link>
-                  <p className="ve-meta">{f.child ? `For ${f.child}` : "Whole family"}{f.due_on ? ` · please return by ${shortDate(f.due_on)}` : ""}</p>
+                  <p className="ve-meta">{f.child ? `For ${f.child}` : "Whole family"}{f.assignee ? (f.assignee_id === s.userId ? " · assigned to you" : ` · assigned to ${f.assignee}`) : ""}{f.due_on ? ` · please return by ${shortDate(f.due_on)}` : ""}</p>
                 </div>
                 <span className={`ve-tag${f.status === "returned" ? " ve-tag--clay" : ""}`}>{FORM_STATUS[f.status]}</span>
               </li>
@@ -74,7 +76,7 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
               <li key={doc.id} className="ve-row">
                 <div>
                   <a className="ve-textlink" href={`/api/files/${doc.id}`}>{doc.filename}</a>
-                  <p className="ve-meta">{DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""} · {doc.uploaded_by ?? "Village Explorers"} · {shortDate(doc.created_at)}</p>
+                  <p className="ve-meta">{doc.form ? `Answer to "${doc.form}"` : DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""}{doc.shared_with ? ` · shared with ${doc.shared_with}` : ""} · {doc.uploaded_by ?? "Village Explorers"} · {shortDate(doc.created_at)}</p>
                 </div>
               </li>
             ))}

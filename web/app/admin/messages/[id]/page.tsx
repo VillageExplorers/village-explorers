@@ -20,7 +20,7 @@ export default async function AdminThread({ params, searchParams }: { params: Pr
     <>
       <p className="ve-breadcrumb"><Link href="/admin/messages">Messages</Link> · <Link href={`/admin/families/${d.thread.family_id}`}>{d.thread.family}</Link></p>
       <Flash ok={sp.ok} error={sp.error} />
-      <ThreadView thread={d.thread} messages={d.messages} me={s.userId} replyAction={staffReplyAction} canReply />
+      <ThreadView thread={d.thread} messages={d.messages} people={d.people} me={s.userId} replyAction={staffReplyAction} canReply />
       <form action={closeThreadAction} style={{ marginTop: "1rem" }}>
         <input type="hidden" name="thread_id" value={id} />
         {d.thread.closed_at && <input type="hidden" name="reopen" value="1" />}

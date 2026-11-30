@@ -81,7 +81,7 @@ export async function closeThreadAction(fd: FormData) {
 }
 
 // ---------- Forms ----------
-const FIELD_TYPES = ["text", "long_text", "yes_no", "date"] as const;
+const FIELD_TYPES: FormField["type"][] = ["text", "long_text", "yes_no", "date", "file"];
 
 /** The builder posts rows label_N / type_N / required_N; blank labels are skipped. */
 function fieldsFrom(fd: FormData): FormField[] {
@@ -140,9 +140,10 @@ export async function setFormTemplateStatusAction(fd: FormData) {
 
 export async function sendFormAction(fd: FormData) {
   const fam = uuid(fd.get("family_id"));
-  await run(`/admin/families/${fam}`, "Form sent. The family will see it under Forms.", async (q) => {
+  const assignee = optUuid(fd.get("assignee_id"));
+  await run(`/admin/families/${fam}`, assignee ? "Form sent to the person you chose. They'll see it under Forms." : "Form sent. The family will see it under Forms.", async (q) => {
     const due = /^\d{4}-\d{2}-\d{2}$/.test(String(fd.get("due_on") ?? "")) ? String(fd.get("due_on")) : null;
-    await q.query("select send_form($1, $2, $3, $4::date)", [uuid(fd.get("template_id")), fam, optUuid(fd.get("child_id")), due]);
+    await q.query("select send_form($1, $2, $3, $4::date, $5)", [uuid(fd.get("template_id")), fam, optUuid(fd.get("child_id")), due, assignee]);
   });
 }
 
@@ -161,7 +162,16 @@ export async function staffUploadDocumentAction(fd: FormData) {
   await run(`/admin/families/${fam}`, "Document uploaded.", async (q, s) => {
     const kind = String(fd.get("kind"));
     if (!["learning_packet", "consent_form", "family_document"].includes(kind)) throw new Error("Choose a document type.");
-    const child = optUuid(fd.get("child_id"));
+    let child = optUuid(fd.get("child_id"));
+    // "childId:userId": share with one caregiver of that child.
+    const [swChild, swUser] = String(fd.get("shared_with") ?? "").split(":");
+    const sharedWith = optUuid(swUser ?? null);
+    if (sharedWith) {
+      if (child && child !== swChild) throw new Error("That caregiver looks after a different child. Choose the same child in For.");
+      child = optUuid(swChild);
+      const ok = await q.query("select 1 from child_caregivers where child_id = $1 and user_id = $2 and status = 'active'", [child, sharedWith]);
+      if (!ok.rows.length) throw new Error("That caregiver no longer has access to this child.");
+    }
     const file = fd.get("file");
     if (!(file instanceof File) || file.size === 0) throw new Error("Choose a file.");
     if (file.size > MAX_UPLOAD_BYTES) throw new Error("Files can be up to 5 MB.");
@@ -171,9 +181,10 @@ export async function staffUploadDocumentAction(fd: FormData) {
     const id = randomUUID();
     const path = `${fam}/${child ?? "family"}/${id}.${ext}`;
     await q.query(
-      `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers)
-       values ($1, $2, $3, $4::document_kind, $5, $6, $7, $8, $9)`,
-      [id, fam, child, kind, path, text(file.name, 120) || `document.${ext}`, CONTENT_TYPES[ext], s.userId, fd.get("share") === "caregivers"]);
+      `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers, shared_with_user)
+       values ($1, $2, $3, $4::document_kind, $5, $6, $7, $8, $9, $10)`,
+      [id, fam, child, kind, path, text(file.name, 120) || `document.${ext}`, CONTENT_TYPES[ext], s.userId,
+       !sharedWith && fd.get("share") === "caregivers", sharedWith]);
     await putFile(path, bytes);
   });
 }
@@ -183,6 +194,20 @@ export async function updateInquiryAction(fd: FormData) {
   const id = uuid(fd.get("id"));
   await run(`/admin/inquiries/${id}`, "Inquiry updated.", async (q) => {
     await q.query("select update_inquiry($1, $2, $3)", [id, String(fd.get("status")), text(fd.get("notes"), 5000)]);
+  });
+}
+
+export async function approveInquiryAction(fd: FormData) {
+  const id = uuid(fd.get("id"));
+  await run(`/admin/inquiries/${id}`, "Approved. You can now create their family account.", async (q) => {
+    await q.query("select approve_inquiry($1)", [id]);
+  });
+}
+
+export async function completeEnrollmentAction(fd: FormData) {
+  const id = uuid(fd.get("id"));
+  await run(`/admin/inquiries/${id}`, "Enrollment complete. Welcome to the family!", async (q) => {
+    await q.query("select complete_enrollment($1)", [id]);
   });
 }
 

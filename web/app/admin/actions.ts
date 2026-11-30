@@ -71,7 +71,7 @@ export async function addHouseholdAction(fd: FormData) {
 
 export async function addChildAction(fd: FormData) {
   const fam = uuid(fd.get("family_id"));
-  await run(`/admin/families/${fam}`, "Child added.", async (q) => {
+  await run(`/admin/families/${fam}`, "Child added with a first learning profile.", async (q, s) => {
     const first = text(fd.get("first_name"), 40);
     if (first.length < 1) throw new Error("A first name is needed.");
     const month = String(fd.get("birth_month") ?? "");
@@ -80,7 +80,17 @@ export async function addChildAction(fd: FormData) {
     // before the new child is visible to it.
     const childId = randomUUID();
     await q.query("insert into children (id, family_id, first_name, birth_month) values ($1, $2, $3, $4)", [childId, fam, first, birth]);
-    await q.query("insert into learning_profiles (child_id) values ($1)", [childId]);
+    // A first learning profile from enrollment, if the team noted one.
+    const items = (k: string) => String(fd.get(k) ?? "").split(",").map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 12);
+    await q.query("insert into learning_profiles (child_id, interests, goals, preferences, updated_by) values ($1, $2, $3, $4, $5)",
+      [childId, items("interests"), items("goals"), items("preferences"), s.userId]);
+    // Link the chosen parents (the database checks each is on this family account).
+    for (const g of fd.getAll("guardian_ids").map(String).filter((v) => UUID.test(v))) {
+      await q.query(
+        `insert into child_guardians (child_id, user_id, relationship, can_manage_caregivers)
+         select $1, $2, 'parent', fm.role = 'account_holder' from family_members fm where fm.family_id = $3 and fm.user_id = $2`,
+        [childId, g, fam]);
+    }
   });
 }
 

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/app/Navs";
-import { requireStaff } from "@/lib/auth/session";
+import { asSessionUser, requireStaff } from "@/lib/auth/session";
+import { asUser } from "@/lib/db/server";
+import { unreadTotal } from "@/lib/comms";
 import { signOutAction } from "@/app/(public)/sign-in/actions";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin · Village Explorers" }, robots: { index: false, follow: false } };
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
    Each page and action checks again, and the database checks assignments. */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const s = await requireStaff();
+  const unread = await asUser(asSessionUser(s), (q) => unreadTotal(q, s.userId));
   return (
     <div className="ve-admin">
       <a href="#main" className="ve-skip">Skip to content</a>
@@ -21,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
           <span>Team</span>
         </div>
-        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} />
+        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} unread={unread} />
         <div className="ve-admin-who">
           <span>Signed in as <strong>{s.displayName ?? s.email}</strong> ({s.staffRole})</span>
           <form action={signOutAction}><button type="submit" className="ve-linkbtn">Sign out</button></form>

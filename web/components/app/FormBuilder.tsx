@@ -6,6 +6,7 @@ const TYPES: { v: FormField["type"]; label: string }[] = [
   { v: "long_text", label: "Paragraph" },
   { v: "yes_no", label: "Yes or no" },
   { v: "date", label: "Date" },
+  { v: "file", label: "File upload (PDF or image)" },
 ];
 
 export function FormBuilder({ action, template, disabled }: {

@@ -4,10 +4,11 @@ import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { shortDate } from "@/lib/lesson";
+import { INQUIRY_STATUS } from "@/lib/inquiry";
 
 export const metadata = { title: "Inquiries" };
 
-const INQUIRY_STATUS: Record<string, string> = { new: "New", contacted: "Contacted", invited: "Invited", closed: "Closed" };
+
 
 /* Inquiries from the website. Owners and admins only (the database enforces it). */
 export default async function Inquiries({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; status?: string }> }) {

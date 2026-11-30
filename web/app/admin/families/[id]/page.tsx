@@ -29,8 +29,8 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
     const households = (await q.query<{ id: string; name: string }>("select id, name from households where family_id = $1 order by name", [id])).rows;
     const children = (await q.query<{ id: string; first_name: string; birth_month: string | null }>(
       "select id, first_name, birth_month::text from children where family_id = $1 order by created_at", [id])).rows;
-    const guardians = (await q.query<{ child_id: string; display_name: string; relationship: string; can_manage_caregivers: boolean; role: string; household: string | null }>(
-      `select g.child_id, p.display_name, g.relationship, g.can_manage_caregivers, fm.role::text, h.name household
+    const guardians = (await q.query<{ child_id: string; user_id: string; display_name: string; relationship: string; can_manage_caregivers: boolean; role: string; household: string | null }>(
+      `select g.child_id, g.user_id, p.display_name, g.relationship, g.can_manage_caregivers, fm.role::text, h.name household
        from child_guardians g join profiles p on p.id = g.user_id
        join family_members fm on fm.user_id = g.user_id and fm.family_id = $1
        left join households h on h.id = fm.household_id
@@ -49,7 +49,10 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
     const docs = await listDocuments(q, { familyId: id });
     const templates = (await q.query<{ id: string; title: string; scope: string }>(
       "select id, title, scope from form_templates where status = 'published' order by title")).rows;
-    return { fam, households, children, guardians, caregivers, invitations, threads, forms, docs, templates };
+    const members = (await q.query<{ user_id: string; display_name: string; role: string }>(
+      `select fm.user_id, p.display_name, fm.role::text from family_members fm join profiles p on p.id = fm.user_id
+       where fm.family_id = $1 order by fm.role = 'account_holder' desc, p.display_name`, [id])).rows;
+    return { fam, households, children, guardians, caregivers, invitations, threads, forms, docs, templates, members };
   });
   if (!d) notFound();
 
@@ -207,6 +210,29 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                 <p className="ve-hint">Month only. We never store a full date of birth.</p>
                 <input id="ch-month" name="birth_month" type="month" className="ve-input" />
               </div>
+              {d.members.length > 0 ? (
+                <fieldset className="ve-stack-sm">
+                  <legend className="ve-label">Parents or guardians of this child</legend>
+                  {d.members.map((m) => (
+                    <label key={m.user_id} className="ve-check">
+                      <input type="checkbox" name="guardian_ids" value={m.user_id} defaultChecked={m.role === "account_holder"} />{" "}
+                      {m.display_name}{m.role === "account_holder" ? " (account holder)" : ""}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <p className="ve-hint">No one has joined this family account yet. Add children once the account holder accepts, so they can be linked as a parent.</p>
+              )}
+              <fieldset className="ve-stack-sm">
+                <legend className="ve-label">First learning profile (optional)</legend>
+                <p className="ve-hint">Separate items with commas. The family can add to these in My Explorer.</p>
+                <div className="ve-field"><label className="ve-label" htmlFor="ch-int">Interests</label>
+                  <input id="ch-int" name="interests" className="ve-input" maxLength={300} placeholder="e.g. bugs, puddles, drawing" /></div>
+                <div className="ve-field"><label className="ve-label" htmlFor="ch-goal">Goals for the first weeks</label>
+                  <input id="ch-goal" name="goals" className="ve-input" maxLength={300} placeholder="e.g. counting to ten, taking turns" /></div>
+                <div className="ve-field"><label className="ve-label" htmlFor="ch-pref">What helps them learn</label>
+                  <input id="ch-pref" name="preferences" className="ve-input" maxLength={300} placeholder="e.g. short sessions, moving around" /></div>
+              </fieldset>
               <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Add child</button></div>
             </form>
           </section>
@@ -262,7 +288,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               <ul className="ve-list" data-testid="family-forms">
                 {d.forms.map((f) => (
                   <li key={f.id} className="ve-row">
-                    <Link className="ve-textlink" href={`/admin/forms/requests/${f.id}`}>{f.title}{f.child ? ` · ${f.child}` : ""}</Link>
+                    <Link className="ve-textlink" href={`/admin/forms/requests/${f.id}`}>{f.title}{f.child ? ` · ${f.child}` : ""}{f.assignee ? ` · for ${f.assignee}` : ""}</Link>
                     <span className={`ve-tag${f.status === "submitted" ? " ve-tag--draft" : f.status === "accepted" ? " ve-tag--forest" : ""}`}>{STAFF_FORM_STATUS[f.status]}</span>
                   </li>
                 ))}
@@ -287,6 +313,20 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   </div>
                   <div className="ve-field"><label className="ve-label" htmlFor="sf-d">Return by (optional)</label><input id="sf-d" name="due_on" type="date" className="ve-input" /></div>
                 </div>
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="sf-a">Who answers it</label>
+                  <select id="sf-a" name="assignee_id" className="ve-input" defaultValue="">
+                    <option value="">The guardians (any of them)</option>
+                    <optgroup label="Guardians (any form)">
+                      {d.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+                    </optgroup>
+                    <optgroup label="Caregivers (that child's forms only)">
+                      {[...new Map(d.caregivers.map((c) => [c.user_id, c])).values()].map((c) => (
+                        <option key={c.user_id} value={c.user_id}>{c.display_name} ({c.relationship})</option>))}
+                    </optgroup>
+                  </select>
+                  <p className="ve-hint">An assigned person is the only one who can fill it in. Guardians can always see their child&apos;s forms.</p>
+                </div>
                 <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Send form</button></div>
               </form>
             )}
@@ -299,7 +339,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                 {d.docs.map((doc) => (
                   <li key={doc.id} className="ve-row">
                     <a className="ve-textlink" href={`/api/files/${doc.id}`}>{doc.filename}</a>
-                    <span className="ve-meta">{DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""} · {shortDate(doc.created_at)}</span>
+                    <span className="ve-meta">{doc.form ? `Answer to "${doc.form}"` : DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""}{doc.shared_with ? ` · shared with ${doc.shared_with}` : ""} · {shortDate(doc.created_at)}</span>
                   </li>
                 ))}
               </ul>
@@ -326,6 +366,16 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               <div className="ve-field"><label className="ve-label" htmlFor="ud-f">File (PDF or image, up to 5 MB, fictional test files only)</label>
                 <input id="ud-f" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required /></div>
               <label className="ve-check"><input type="checkbox" name="share" value="caregivers" /> Caregivers with document access can see it too</label>
+              {d.caregivers.length > 0 && (
+                <div className="ve-field">
+                  <label className="ve-label" htmlFor="ud-w">Or share it with one caregiver</label>
+                  <select id="ud-w" name="shared_with" className="ve-input" defaultValue="">
+                    <option value="">No one else</option>
+                    {d.caregivers.map((c) => <option key={c.id} value={`${c.child_id}:${c.user_id}`}>{c.display_name} ({c.relationship}, {d.children.find((k) => k.id === c.child_id)?.first_name})</option>)}
+                  </select>
+                  <p className="ve-hint">Only that caregiver, the child&apos;s guardians and the team will see it.</p>
+                </div>
+              )}
               <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Upload</button></div>
             </form>
           </section>

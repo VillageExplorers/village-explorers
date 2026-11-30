@@ -194,3 +194,10 @@
 .ve-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; align-items: end; height: 6rem; padding-top: 0.5rem; }
 .ve-bars span { display: block; background: var(--ve-sage); border-radius: 3px 3px 0 0; min-height: 2px; }
 .ve-table-wrap { overflow-x: auto; }
+
+/* Unread counts in the navs, and the who-can-read list. */
+.ve-admin-nav a .ve-badge { margin-left: 0.5rem; vertical-align: 0.05em; }
+.ve-family-nav a { position: relative; }
+.ve-family-nav a .ve-badge { position: absolute; top: 0.15rem; left: calc(50% + 0.35rem); min-width: 1.15rem; height: 1.15rem; font-size: 0.68rem; }
+.ve-people summary { cursor: pointer; }
+.ve-people .ve-list { margin-top: 0.75rem; }

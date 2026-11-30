@@ -161,7 +161,8 @@ export async function startThreadAction(fd: FormData) {
     const body = text(fd.get("body"), 5000);
     if (subject.length < 2) throw new Error("Add a short subject.");
     if (!body) throw new Error("Write your message.");
-    const audience = fd.get("audience") === "private" ? "private" : "circle";
+    const chosen = String(fd.get("audience") ?? "");
+    const audience = chosen === "private" || chosen === "admins" ? chosen : "circle";
     let fam: string;
     let child: string | null = null;
     if (target.startsWith("family:")) {
@@ -175,7 +176,7 @@ export async function startThreadAction(fd: FormData) {
     // Row-level security decides whether this person may start a thread here.
     await q.query(
       "insert into message_threads (id, family_id, child_id, subject, created_by, audience) values ($1, $2, $3, $4, $5, $6)",
-      [threadId, fam, child, subject, s.userId, child ? audience : "private"]);
+      [threadId, fam, child, subject, s.userId, child || audience === "admins" ? audience : "private"]);
     await q.query("insert into messages (thread_id, author_id, body) values ($1, $2, $3)", [threadId, s.userId, body]);
     return `/portal/messages/${threadId}`;
   }, (s) => notifyNewMessage(threadId, s.userId, s.displayName ?? "A family member"));
@@ -191,13 +192,45 @@ export async function replyAction(fd: FormData) {
 }
 
 // ---------- Forms & Documents ----------
+/**
+ * The answers on a submitted form, with any newly chosen files stored
+ * privately and attached to the form first (the database checks this
+ * person may answer it). A file question's answer is the file's id.
+ */
+async function collectAnswers(q: Queryable, req: string, fd: FormData) {
+  const r = (await q.query<{ fields: FormField[]; family_id: string; child_id: string | null }>(
+    "select fields, family_id, child_id from form_requests where id = $1", [req])).rows[0];
+  if (!r) throw new Error("Form not found.");
+  const answers = answersFrom(fd, r.fields);
+  for (const f of r.fields.filter((x) => x.type === "file")) {
+    const file = fd.get(`f_${f.key}`);
+    if (!(file instanceof File) || file.size === 0) continue;
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error(`"${f.label}": files can be up to 5 MB.`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = sniff(bytes);
+    if (!kind) throw new Error(`"${f.label}": please upload a PDF, JPEG, PNG or WebP file.`);
+    const id = randomUUID();
+    // Same private layout as every other family file; the database links it to this form.
+    const path = `${r.family_id}/${r.child_id ?? "family"}/${id}.${kind}`;
+    await q.query("select attach_form_file($1, $2, $3, $4, $5)", [req, id, path, text(file.name, 120) || `file.${kind}`, CONTENT_TYPES[kind]]);
+    await putFile(path, bytes);
+    answers[f.key] = id;
+  }
+  return answers;
+}
+
 export async function submitFormAction(fd: FormData) {
   const req = uuid(fd.get("request_id"));
   await run(`/portal/forms/${req}`, "Form sent to the Village Explorers team. Thank you.", async (q) => {
-    const r = (await q.query<{ fields: FormField[] }>("select fields from form_requests where id = $1", [req])).rows[0];
-    if (!r) throw new Error("Form not found.");
-    await q.query("select submit_form($1, $2, $3)", [req, answersFrom(fd, r.fields), text(fd.get("signed_name"), 120)]);
+    await q.query("select submit_form($1, $2, $3)", [req, await collectAnswers(q, req, fd), text(fd.get("signed_name"), 120)]);
     return "/portal/forms";
+  });
+}
+
+export async function saveFormDraftAction(fd: FormData) {
+  const req = uuid(fd.get("request_id"));
+  await run(`/portal/forms/${req}`, "Draft saved. Only the people who can fill in this form can see it; the team sees it once you send it.", async (q) => {
+    await q.query("select save_form_draft($1, $2)", [req, await collectAnswers(q, req, fd)]);
   });
 }
 

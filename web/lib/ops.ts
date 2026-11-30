@@ -77,7 +77,7 @@ const THING: Record<string, string> = {
 const VERB: Record<string, string> = {
   insert: "added", update: "changed", delete: "removed", send: "sent", submit: "submitted", accepted: "accepted",
   returned: "returned", cancelled: "cancelled", download: "downloaded", convert: "turned into a family account",
-  recover: "used a recovery code for", purge: "permanently deleted",
+  recover: "used a recovery code for", purge: "permanently deleted", approve: "approved", enroll: "completed enrollment for",
 };
 
 /** "Test Admin changed a caregiver's access (Fernhollow family)". Details are never shown. */

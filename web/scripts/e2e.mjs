@@ -104,7 +104,7 @@ class Actor {
     return r.status;
   }
   /** Fill a form (name -> value; true/false for a checkbox; array for several checkboxes) and submit it. */
-  async submit(formSel, values = {}, { expectNav = true } = {}) {
+  async submit(formSel, values = {}, { expectNav = true, submitter = null } = {}) {
     // Drop a previous ?ok=/?error= so a redirect back to the same page still counts as navigation.
     const clean = await this.eval(`(() => { const u = new URL(location.href); u.searchParams.delete("ok"); u.searchParams.delete("error"); return u.pathname + u.search; })()`);
     if (clean !== (await this.path())) await this.go(clean);
@@ -122,7 +122,12 @@ class Actor {
           else { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
         }
       }
-      f.requestSubmit();
+      const sub = ${JSON.stringify(submitter)};
+      if (sub) {
+        const b = [...f.querySelectorAll("button")].find((x) => x.matches(sub) || x.textContent.trim() === sub);
+        if (!b) return "no button " + sub;
+        f.requestSubmit(b);
+      } else f.requestSubmit();
       return "ok";
     })()`);
     if (ok !== "ok") throw new Error(`${this.name}: ${ok} in ${formSel}`);
@@ -202,7 +207,16 @@ const E = {
   nia: "nia.nanny@test.invalid",
   theo: "theo.grandpa@test.invalid",
   dana: "dana.brookside@test.invalid",
+  skye: "skye.meadowlark@test.invalid",
 };
+
+/** Put a local file into a file input (DevTools only; a page script can't). */
+async function setFile(actor, selector, file) {
+  const { root } = await actor.cmd("DOM.getDocument", {});
+  const { nodeId } = await actor.cmd("DOM.querySelector", { nodeId: root.nodeId, selector });
+  if (!nodeId) throw new Error(`${actor.name}: no file input ${selector}`);
+  await actor.cmd("DOM.setFileInputFiles", { nodeId, files: [file] });
+}
 
 async function acceptInvite(actor, email, name) {
   const body = await latestMail(email, "/invite/");
@@ -416,6 +430,100 @@ try {
   await rowan.go(`/portal/children/${fernId}/explorer`);
   await rowan.both("family-explorer");
 
+  // ======== Communication Center ========
+  await admin.go("/admin");
+  const unreadBefore = await admin.eval(`Number(document.querySelector(".ve-admin-nav [data-testid=nav-unread] [aria-hidden]")?.textContent ?? 0)`);
+  await nia.go("/portal/messages/new");
+  check("Comms: a caregiver without messaging permission can't start a conversation", (await nia.text()).includes("hasn't been switched on"));
+  await rowan.go(`/portal/messages/new?child=${fernId}`);
+  await rowan.submit("form:has(#subject)", { target: `child:${fernId}`, audience: "admins", subject: "A private question for the founders", body: "Fictional test: could we talk about a calmer start time?" });
+  const adminThread = (await rowan.path()).match(/messages\/([0-9a-f-]{36})/)?.[1];
+  const people = await rowan.eval(`[...document.querySelectorAll("[data-testid=thread-people] li")].map(li => li.textContent)`);
+  check("Comms: an owners-and-admins thread lists exactly who can read it",
+    people.length === 2 && people.some((p) => p.includes("Rowan Thistlewood (you)")) && people.some((p) => p.includes("Test Admin") && p.includes("owner or admin")), people.join(" | "));
+  check("Comms: the nanny can't open the private thread by URL", (await nia.status(`/portal/messages/${adminThread}`)) === 404);
+  await admin.go("/admin");
+  const unreadAfter = await admin.eval(`Number(document.querySelector(".ve-admin-nav [data-testid=nav-unread] [aria-hidden]")?.textContent ?? 0)`);
+  check("Comms: the admin's nav shows one more unread message", unreadAfter === unreadBefore + 1, `${unreadBefore} -> ${unreadAfter}`);
+  await admin.go(`/admin/messages/${adminThread}`);
+  await admin.submit("form:has(#reply)", { body: "Of course. Fictional reply from the team." });
+  await rowan.go("/portal");
+  check("Comms: the family's nav shows the unread reply", (await rowan.eval(`document.querySelector(".ve-family-nav [data-testid=nav-unread] [aria-hidden]")?.textContent`)) === "1");
+  await rowan.go(`/portal/messages/${adminThread}`);
+  await rowan.go("/portal");
+  check("Comms: opening the conversation clears the unread count", !(await rowan.eval(`!!document.querySelector(".ve-family-nav [data-testid=nav-unread]")`)));
+  await rowan.go(`/portal/messages/${adminThread}`);
+  await rowan.both("family-thread-people");
+
+  // ======== Forms: assigned to one caregiver, drafts, revision required ========
+  await admin.go(`/admin/families/${famId}`);
+  const niaUser = await admin.eval(`[...document.querySelectorAll("#sf-a option")].find(o => o.textContent.startsWith("Nia (nanny)"))?.value`);
+  await admin.submit("form:has(#sf-t)", { template_id: "00000000-0000-4000-8000-000000000602", child_id: fernId, assignee_id: niaUser });
+  const niaForm = await admin.eval(`[...document.querySelectorAll('[data-testid=family-forms] a')].find(a => a.textContent.includes("for Nia"))?.getAttribute("href")?.split("/").pop()`);
+  check("Forms: admin assigned a form to the nanny alone", Boolean(niaForm));
+  await nia.go(`/portal/forms/${niaForm}`);
+  await nia.submit("form:has([name=request_id])", { f_allergies: "None known (fictional draft)" }, { submitter: "Save draft" });
+  check("Forms: the nanny saved a draft", (await nia.text()).includes("Draft saved") && Boolean(await nia.eval(`document.querySelector("#f_allergies")?.value === "None known (fictional draft)"`)));
+  await admin.go(`/admin/forms/requests/${niaForm}`);
+  check("Forms: the team can't read a draft", (await admin.text()).includes("You'll see the answers once they send it") && !(await admin.text()).includes("fictional draft"));
+  await rowan.go(`/portal/forms/${niaForm}`);
+  check("Forms: the guardian can see the assigned form but not fill it in",
+    (await rowan.text()).includes("only they can fill it in") && !(await rowan.eval(`!!document.querySelector("#f_allergies")`)));
+  await nia.go(`/portal/forms/${niaForm}`);
+  await nia.submit("form:has([name=request_id])", { f_allergies: "None known (fictional)", f_medication: "no", signed_name: "Nia Test" });
+  await admin.go(`/admin/forms/requests/${niaForm}`);
+  await admin.submit("form:has(#rv-note)", { note: "Please add when a doctor last reviewed this." }, { submitter: "Send back for changes" });
+  await nia.go(`/portal/forms/${niaForm}`);
+  check("Forms: the returned form shows Revision required with the team's note",
+    (await nia.text()).includes("Revision required") && (await nia.text()).includes("last reviewed"));
+  await nia.both("family-form-revision");
+
+  // ======== Forms: a file question, private to the form ========
+  await admin.go("/admin/forms/templates/new");
+  await admin.submit("form:has(#ft-title)", { title: "Immunisation record (test)", scope: "child", requires_signature: false, label_0: "Upload the record", type_0: "file", required_0: true });
+  await admin.submit("form:has(button[value=published])", {}, { submitter: "button[value=published]" });
+  const fileTpl = (await admin.path()).match(/templates\/([0-9a-f-]{36})/)?.[1];
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#sf-t)", { template_id: fileTpl, child_id: fernId, assignee_id: "" });
+  const fileForm = await admin.eval(`[...document.querySelectorAll('[data-testid=family-forms] a')].find(a => a.textContent.includes("Immunisation"))?.getAttribute("href")?.split("/").pop()`);
+  await rowan.go(`/portal/forms/${fileForm}`);
+  await setFile(rowan, "form:has([name=request_id]) input[type=file]", png);
+  await rowan.submit("form:has([name=request_id])", {});
+  await admin.go(`/admin/forms/requests/${fileForm}`);
+  const fileHref = await admin.eval(`document.querySelector('[data-testid=form-answers] a[href^="/api/files/"]')?.getAttribute("href")`);
+  check("Forms: a guardian answered a file question; the team sees the file", Boolean(fileHref));
+  check("Forms: the file opens for the team through a signed link", [302, 303, 307].includes(await admin.status(fileHref)));
+  check("Forms: the nanny (not answering this form) can't open the file", (await nia.status(fileHref)) === 404);
+  await admin.both("admin-form-file-answer");
+
+  // ======== Family Enrollment: public inquiry to enrolled family ========
+  const visitor = await Actor.create("visitor");
+  await visitor.go("/inquiry");
+  await sleep(3500); // the form must be open a few seconds (anti-spam stamp)
+  await visitor.submit("form:has(#inq-name)", { name: "Skye", email: E.skye, ages: ["3"], time: "Mostly weekends", hopes: "Fictional: outdoor ideas.", consent: true }, { expectNav: false });
+  await visitor.waitFor(`!!document.querySelector("[data-testid=inquiry-sent]")`, 20000, "inquiry confirmation");
+  check("Enrollment: the public inquiry form stores an inquiry", true);
+  await admin.go("/admin/inquiries");
+  const inqHref = await admin.eval(`[...document.querySelectorAll("a")].find(a => a.textContent.includes("Skye"))?.getAttribute("href")`);
+  await admin.go(inqHref);
+  check("Enrollment: the account can't be created before approval", !(await admin.eval(`!!document.querySelector("form[data-step=convert]")`)));
+  await admin.submit("form[data-step=approve]", {});
+  await admin.submit("form[data-step=convert]", { family_name: "Meadowlark family", plan: "tier_9" });
+  const skyeFam = (await admin.path()).match(/families\/([0-9a-f-]{36})/)?.[1];
+  const skye = await Actor.create("skye");
+  await acceptInvite(skye, E.skye, "Skye Meadowlark");
+  await admin.go(`/admin/families/${skyeFam}`);
+  await admin.submit("form:has(#ch-first)", { first_name: "Linden", birth_month: "2023-04", interests: "bugs, music", goals: "naming colours", preferences: "short sessions" });
+  await admin.go(inqHref);
+  const steps = await admin.eval(`[...document.querySelectorAll("[data-testid=enrollment-steps] li")].map(li => li.className)`);
+  check("Enrollment: approval, account, accepted invitation, child and first profile are all done",
+    steps.slice(0, 5).every((c) => c === "ok"), steps.join(","));
+  await admin.submit("form[data-step=enroll]", {});
+  check("Enrollment: the inquiry is marked enrolled", (await admin.text()).includes("Enrolled. This family is set up."));
+  await admin.both("admin-enrollment");
+  await skye.go("/portal");
+  check("Enrollment: the new family sees their child", (await skye.text()).includes("Linden"));
+
   // ======== 11. Revoke one caregiver ========
   await admin.go(`/admin/families/${famId}`);
   await admin.submit(`li[data-caregiver="Grandpa Theo"] form:has(input[name=user_id])`, {});
@@ -440,6 +548,9 @@ try {
   check("Unrelated family: export API is 404", (await dana.status(`/api/families/${famId}/export`)) === 404);
   check("Unrelated family: private file link is 404", (await dana.status(`/api/files/${photoId}`)) === 404);
   check("Unrelated family: admin pages are not available", (await dana.status("/admin")) === 404);
+  check("Unrelated family: another family's conversation is 404", (await dana.status(`/portal/messages/${adminThread}`)) === 404);
+  check("Unrelated family: another family's form and its file are 404",
+    (await dana.status(`/portal/forms/${fileForm}`)) === 404 && (await dana.status(fileHref)) === 404);
   const signed = await nia.eval(`fetch("/api/files/${photoId}", { redirect: "manual" }).then(r => r.headers.get("location") ?? r.status)`);
   // A manual redirect hides the Location header from scripts; fetch it through redirect "follow" instead.
   const signedUrl = typeof signed === "string" ? signed : await nia.eval(`fetch("/api/files/${photoId}").then(r => r.url)`);

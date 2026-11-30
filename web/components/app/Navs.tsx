@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation";
 
 const isOn = (path: string, href: string, exact?: boolean) => (exact ? path === href : path === href || path.startsWith(href + "/"));
 
-export function AdminNav({ admin }: { admin: boolean }) {
+const Unread = ({ n }: { n: number }) =>
+  n > 0 ? <span className="ve-badge" data-testid="nav-unread"><span aria-hidden="true">{n > 99 ? "99+" : n}</span><span className="ve-sr-only">{`, ${n} unread`}</span></span> : null;
+
+export function AdminNav({ admin, unread = 0 }: { admin: boolean; unread?: number }) {
   const path = usePathname();
   const items = [
     { href: "/admin", label: "Today", exact: true },
@@ -22,7 +25,10 @@ export function AdminNav({ admin }: { admin: boolean }) {
       <ul>
         {items.map((i) => (
           <li key={i.href}>
-            <Link href={i.href} aria-current={isOn(path, i.href, i.exact) ? "page" : undefined}>{i.label}</Link>
+            <Link href={i.href} aria-current={isOn(path, i.href, i.exact) ? "page" : undefined}>
+              {i.label}
+              {i.href === "/admin/messages" && <Unread n={unread} />}
+            </Link>
           </li>
         ))}
       </ul>
@@ -36,7 +42,7 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-export function FamilyNav({ defaultChildId }: { defaultChildId: string | null }) {
+export function FamilyNav({ defaultChildId, unread = 0 }: { defaultChildId: string | null; unread?: number }) {
   const path = usePathname();
   const childId = path.match(/^\/portal\/children\/([0-9a-f-]{36})/)?.[1] ?? defaultChildId;
   const base = childId ? `/portal/children/${childId}` : "/portal";
@@ -56,6 +62,7 @@ export function FamilyNav({ defaultChildId }: { defaultChildId: string | null })
             <Link href={i.href} aria-current={isOn(path, i.href, i.exact) ? "page" : undefined}>
               <Icon d={i.d} />
               {i.label}
+              {i.href === "/portal/messages" && <Unread n={unread} />}
             </Link>
           </li>
         ))}

@@ -163,7 +163,7 @@ test("forms: guardians answer, caregivers never see forms, the assigned team rev
 test("forms: template fields are validated", async () => {
   await as(U.admin, async (q) => {
     assert.ok(await fails(q, `insert into form_templates (title, scope, fields, created_by) values ('Bad', 'family', '[{"key": "Bad Key", "label": "x", "type": "text"}]', $1)`, [U.admin]));
-    assert.ok(await fails(q, `insert into form_templates (title, scope, fields, created_by) values ('Bad', 'family', '[{"key": "a", "label": "Aa", "type": "file"}]', $1)`, [U.admin]));
+    assert.ok(await fails(q, `insert into form_templates (title, scope, fields, created_by) values ('Bad', 'family', '[{"key": "a", "label": "Aa", "type": "drawing"}]', $1)`, [U.admin]));
     assert.ok(await fails(q, `insert into form_templates (title, scope, fields, created_by) values ('Dup', 'family', '[{"key": "a", "label": "Aa", "type": "text"}, {"key": "a", "label": "Bb", "type": "text"}]', $1)`, [U.admin]));
     await q.query(`insert into form_templates (title, scope, fields, created_by) values ('Good form', 'family', '[{"key": "a", "label": "Aa", "type": "text"}]', $1)`, [U.admin]);
   });
@@ -186,6 +186,8 @@ test("inquiries: owners and admins only; the website stores them through one nar
   await as(U.admin, async (q) => {
     const inq = (await q.query<{ id: string }>("select id from inquiries where parent_name = 'Quinn'")).rows[0].id;
     await q.query("select update_inquiry($1, 'contacted', 'Called on Tuesday')", [inq]);
+    await refuses(q, "select convert_inquiry($1, 'Meadowbank family', 'tier_29')", [inq], /approve the inquiry/);
+    await q.query("select approve_inquiry($1)", [inq]);
     const fam = (await q.query<{ id: string }>("select convert_inquiry($1, 'Meadowbank family', 'tier_29') id", [inq])).rows[0].id;
     assert.deepEqual(await vals(q, "select status v from inquiries where id = $1", [inq]), ["invited"]);
     assert.equal((await q.query("select 1 from staff_assignments where family_id = $1 and staff_id = $2", [fam, U.admin])).rows.length, 1);

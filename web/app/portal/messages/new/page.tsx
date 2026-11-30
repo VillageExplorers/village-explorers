@@ -44,7 +44,11 @@ export default async function NewMessage({ searchParams }: { searchParams: Promi
             {Object.entries(AUDIENCE).map(([k, a]) => (
               <label key={k} className="ve-chip"><input type="radio" name="audience" value={k} defaultChecked={k === "circle"} /><span>{a.label}</span></label>
             ))}
-            <p className="ve-hint" style={{ width: "100%" }}>{AUDIENCE.circle.help} Family-wide messages are always guardians and the team only.</p>
+            <ul className="ve-hint" style={{ width: "100%", margin: 0, paddingLeft: "1.1rem" }}>
+              {Object.values(AUDIENCE).map((a) => <li key={a.label}><strong>{a.label}:</strong> {a.help}</li>)}
+              <li>Messages about the whole family go to the guardians and the team, unless you choose owners and admins only.</li>
+            </ul>
+            <p className="ve-hint" style={{ width: "100%" }}>You&apos;ll see the full list of people on the conversation once it&apos;s sent.</p>
           </fieldset>
           <div className="ve-field">
             <label className="ve-label" htmlFor="subject">Subject</label>
