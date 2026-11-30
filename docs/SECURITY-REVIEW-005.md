@@ -47,10 +47,12 @@ This review covers the communication, forms, documents and enrollment features, 
 
 ## Known limitations
 
-1. **File links already issued stay valid for up to 60 seconds.** If access or consent is withdrawn after someone opened a file, the signed URL they already received works until it expires. Neither Supabase Storage signed URLs nor the local equivalent can be revoked early. Every *new* request is checked against current access, and after revocation the app returns 404. Shortening the window further would break slow mobile downloads.
+Status updated in Directive 006 (see `OPERATIONAL-READINESS-REPORT.md`). Items 1, 3 and 4 are resolved.
+
+1. **Resolved (006):** files are now streamed by the app after an access check on every request; no signed link is handed out. *Original note:* **File links already issued stay valid for up to 60 seconds.** If access or consent is withdrawn after someone opened a file, the signed URL they already received works until it expires. Neither Supabase Storage signed URLs nor the local equivalent can be revoked early. Every *new* request is checked against current access, and after revocation the app returns 404. Shortening the window further would break slow mobile downloads.
 2. **A file already downloaded can't be taken back.** No web system can do this; consent wording should say so.
-3. **Rate limiting by IP address trusts `x-forwarded-for`.** That is correct behind Vercel, which sets the header, but spoofable on other hosts. The database-wide hourly ceiling is the backstop.
-4. **Unused draft files stay in storage.** If someone replaces a file before sending, the old one stays in storage, invisible to everyone else. A clean-up job is still to do.
+3. **Resolved (006):** the address is trusted only through `VE_TRUSTED_PROXY`; without it, per-address limits are skipped and the per-email and database-wide limits apply. A burst of inquiries is now flagged rather than refused. *Original note:* **Rate limiting by IP address trusts `x-forwarded-for`.** That is correct behind Vercel, which sets the header, but spoofable on other hosts. The database-wide hourly ceiling is the backstop.
+4. **Resolved (006):** replaced files are deleted when the draft is saved, and a daily clean-up removes abandoned ones. *Original note:* **Unused draft files stay in storage.** If someone replaces a file before sending, the old one stays in storage, invisible to everyone else. A clean-up job is still to do.
 5. **Account recovery is a process, not a guarantee.** It relies on the two admins really verifying the person. The verification note must never contain ID numbers.
 6. **Hosted behaviour isn't proven yet.** Supabase Auth, Storage, network settings and email sending can only be confirmed on the real project (SUPABASE-INTEGRATION.md, section 11).
 7. **Emails for notifications are held, not sent.** Sending needs approval, provider setup and wording review.

@@ -19,7 +19,10 @@
     "hosted:check": "node --env-file-if-exists=.env.hosted scripts/hosted/check.mjs",
     "test:db:hosted": "node --env-file-if-exists=.env.hosted scripts/hosted/test-db.mjs",
     "hosted:rehearse": "node scripts/hosted/rehearse.mjs",
-    "predev:hosted": "node scripts/sync-brand.mjs"
+    "predev:hosted": "node scripts/sync-brand.mjs",
+    "hosted:validate": "node scripts/hosted/validate.mjs",
+    "hosted:cleanup-files": "node --env-file-if-exists=.env.hosted scripts/hosted/cleanup-files.mjs",
+    "founder:demo": "npm run db:reset && npm run dev"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

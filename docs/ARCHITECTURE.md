@@ -278,6 +278,26 @@ To move to a hosted test environment:
 
 See `docs/SUPABASE-INTEGRATION.md` for the hosted switch-over process and `docs/SECURITY-REVIEW-005.md` for this cycle's review.
 
+## Directive 006: operational readiness (feature freeze)
+
+### D23. Reliability, separation and launch guards
+
+- **Private files are streamed by the app** after a row-level-security check on every request. No signed link leaves the server, and nothing is cached.
+- **Unsent form files:** replaced ones are deleted on save, and abandoned ones are cleaned up daily (`cleanup_abandoned_form_files`).
+- **Rate limits** trust a client address only through `VE_TRUSTED_PROXY`. An inquiry burst is flagged, not refused, below a hard ceiling of 300 an hour.
+- **A database marked `production`** refuses sample content and `.invalid` accounts. `production_readiness()` feeds Health and support and `hosted:check`.
+- **Family records stay whole:** library items in a family's published plans stay readable whatever their library status.
+- **The admin menu is grouped:**
+  - Families;
+  - Learning content;
+  - Business;
+  - Technical;
+  - You.
+- **Operations** is the business view. **Health and support** is the technical view.
+- **Content review** lists every sample item. **Help and tour** holds the optional founder tour, with progress kept in `staff_onboarding`.
+- **Release and recovery:** `docs/RUNBOOK-DEPLOY.md`.
+- **Launch status:** `docs/LAUNCH-CHECKLIST.md` and `docs/OPERATIONAL-READINESS-REPORT.md`.
+
 ## Children's data
 
 No information about children is collected anywhere in this build. Before any form or portal stores family or child information, the following must be in place and reviewed: authentication, role-based access (per child, not only per family), encrypted storage, parental consent records (including photos), a privacy policy and retention rules, account deletion, backups and an admin audit log. A legal review of the consent and privacy terms is recommended because the platform will hold information about young children.
@@ -288,7 +308,7 @@ No information about children is collected anywhere in this build. Before any fo
 cd village-explorers/web
 npm install
 npm run dev        # http://localhost:4500, local Postgres with fictional families
-npm run test:db    # 64 database, authorization and billing tests
+npm run test:db    # 75 database, authorization, billing and address tests
 npm run db:reset   # fresh database; then start dev and run:
 npm run test:e2e   # end-to-end workflow in headless Chrome (111 checks)
 npm run hosted:rehearse  # the hosted path offline: migrations, seed, every DB test in hosted mode

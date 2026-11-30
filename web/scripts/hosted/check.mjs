@@ -87,6 +87,19 @@ if (client) {
   const real = await q("select count(*)::int n from auth.users where email not like '%.invalid'");
   if (env !== "production") check(real[0].n === 0, "Only fictional (.invalid) accounts exist", `${real[0].n} other account(s); keep real people out until the privacy review is done`, "WARN");
   pass(`Accounts in Supabase Auth: ${people[0].n}`);
+  // Directive 006: nothing fictional or unapproved may reach production.
+  const r = (await q("select production_readiness() r"))[0]?.r;
+  if (r) {
+    if (env === "production") {
+      check(Number(r.fictional_accounts) === 0, "No fictional (.invalid) accounts in production", `${r.fictional_accounts} found`);
+      check(Number(r.sample_resources) + Number(r.sample_forms) === 0, "No sample content in production", `${r.sample_resources} resources, ${r.sample_forms} forms`);
+      check(Number(r.unconfirmed_plans) === 0, "Membership plans approved by the founders", `${r.unconfirmed_plans} not confirmed`, "WARN");
+      check(Number(r.owners) > 0, "At least one owner account", "Give Bianca's and Alex's accounts the owner role");
+    } else {
+      pass(`Sample items awaiting founder review: ${Number(r.sample_resources) + Number(r.sample_forms)}`);
+    }
+    check(Number(r.staff_without_mfa) === 0, "Every team member has two-step sign-in", `${r.staff_without_mfa} without`, env === "production" ? "FAIL" : "WARN");
+  }
   await client.end();
 }
 

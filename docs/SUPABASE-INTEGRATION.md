@@ -41,6 +41,7 @@ Settings live in `web/.env.hosted`, which git ignores, or in the hosting provide
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | server | Test mode only (section 9) |
 | `VE_EMAIL_MODE`, `RESEND_API_KEY`, `VE_EMAIL_FROM` | server | Sign-in codes and invitations |
 | `NOTIFICATION_EMAIL` | server | Leave unset. Notification email stays held |
+| `VE_TRUSTED_PROXY` | server | `vercel` in production on Vercel; `hops:N` behind your own proxies; unset locally. Decides which client address rate limits may trust |
 
 The Operations page reports *whether* each setting is present. It never displays a value.
 
@@ -117,7 +118,8 @@ Accounts exist only through invitations:
 - Every download goes through the app, which asks the database (as the signed-in person, under row-level security) whether they may see that row:
   - `/api/files/[id]` for family documents;
   - `/api/library-files/[id]` for library files.
-  - Only then does it redirect to a **60-second** signed URL.
+  - Only then does the app download the object with the service role and **stream it itself**, with `Cache-Control: no-store`. No signed link ever leaves the server, so withdrawing access or consent takes effect on the next request (Directive 006).
+- Unsent form files: a replaced file is deleted when the draft is saved. A daily job, `npm run hosted:cleanup-files`, removes unsent files older than two days that no draft uses.
 - File types are checked by their bytes (`sniff()`), not by the name or browser-reported type.
 
 ## 8. Row-level security and function permissions
@@ -160,6 +162,14 @@ The full list of regression tests is in `docs/SECURITY-REVIEW-005.md`.
 ```powershell
 npm run hosted:rehearse          # offline: migrations, seed and every DB test in hosted mode
 ```
+
+With credentials in `.env.hosted`, a single command runs the readiness check and every database test against the real project, then lists the manual steps left:
+
+```powershell
+npm run hosted:validate
+```
+
+The steps it runs, one by one, are below.
 
 Then, once `ve-dev` exists:
 

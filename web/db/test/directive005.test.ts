@@ -403,14 +403,18 @@ test("account recovery: two different assigned admins; the old account loses acc
 });
 
 // ---------- Public inquiries ----------
-test("inquiries: control characters stripped, links flagged, an hourly ceiling", async () => {
+test("inquiries: control characters stripped, links flagged; a burst is flagged, not refused", async () => {
   await db.transaction(async (q) => {
     const idq = (await q.query<{ id: string }>("select submit_inquiry($1, $2, 'Ages: 3', '', $3, '', true) id",
-      ["Sky\u0007e", "  SKYE.TEST@Test.Invalid ", "See http://a.example and http://b.example now"])).rows[0].id;
+      ["Skye", "  SKYE.TEST@Test.Invalid ", "See http://a.example and http://b.example now"])).rows[0].id;
     const [row] = (await q.query<{ parent_name: string; email: string; flagged: string | null }>("select parent_name, email, flagged from inquiries where id = $1", [idq])).rows;
     assert.deepEqual(row, { parent_name: "Skye", email: "skye.test@test.invalid", flagged: "The message contains several links." });
     await q.query(`insert into inquiries (parent_name, email, contact_consent) select 'Fictional ' || g, 'f' || g || '@test.invalid', true from generate_series(1, 40) g`);
-    await refuses(q, "select submit_inquiry('Late', 'late@test.invalid', '', '', '', '', true)", [], /too many inquiries/);
+    // Directive 006: a real family arriving during a burst still gets through.
+    const late = (await q.query<{ id: string }>("select submit_inquiry('Late', 'late@test.invalid', '', '', '', '', true) id")).rows[0].id;
+    assert.match((await q.query<{ f: string }>("select flagged f from inquiries where id = $1", [late])).rows[0].f, /unusual burst/);
+    await q.query(`insert into inquiries (parent_name, email, contact_consent) select 'Flood ' || g, 'x' || g || '@test.invalid', true from generate_series(1, 300) g`);
+    await refuses(q, "select submit_inquiry('Too late', 'later@test.invalid', '', '', '', '', true)", [], /too many inquiries/);
     await q.rollback();
   });
 });

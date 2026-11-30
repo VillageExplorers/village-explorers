@@ -240,3 +240,9 @@ where id = '00000000-0000-4000-8000-000000000101';
 update weekly_plans set featured_card = '00000000-0000-4000-8000-000000000802',
   weekend_note = 'Sample note: next week is about water. Gather a tray, two cups and a towel.'
 where id = '00000000-0000-4000-8000-000000000301';
+
+-- Everything above that a family would read (library activities and form
+-- templates) was written for testing: mark it sample so Content review lists
+-- it for Bianca and Alex, and production refuses it.
+update master_resources set sample = true where id in ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000102');
+update form_templates set sample = true;
