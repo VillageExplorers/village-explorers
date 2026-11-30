@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -76,61 +76,11 @@ export default async function Operations({ searchParams }: { searchParams: Promi
     return { health, latency, support, summary, costs, audit, center };
   });
   if (!d) notFound();
+  // Technical staff who aren't owners or admins work from Health and support.
+  if (!d.summary || !d.center) redirect("/admin/technical");
   const checks = [...settingsChecks(), ...databaseChecks(d.health, d.latency)];
   const problems = checks.filter((c) => c.level === "bad").length;
   const email = emailReadiness();
-  const infra = (
-    <section className="ve-card ve-box ve-stack-sm" aria-labelledby="infra-h" id="infrastructure">
-      <header><h2 id="infra-h">Infrastructure usage</h2><Source kind="connected" /></header>
-      <dl className="ve-dl">
-        <div><dt>Database size</dt><dd>{d.health.database_bytes != null ? mb(Number(d.health.database_bytes)) : "unknown"}</dd></div>
-        <div><dt>Stored files</dt><dd>{d.health.stored_files ?? 0}</dd></div>
-        <div><dt>Database response</dt><dd>{d.latency} ms</dd></div>
-        <div><dt>Notification emails held</dt><dd>{d.health.held_notification_emails ?? 0} · {email.reason}</dd></div>
-      </dl>
-      <p className="ve-meta"><Source kind="unavailable" /> Hosting bandwidth, function usage and Supabase plan limits appear here once the hosted accounts exist and a read-only usage key is approved. No keys are ever shown on this page.</p>
-    </section>
-  );
-  const supportSection = (
-    <section className="ve-card ve-box ve-stack-sm" aria-labelledby="sup-h" id="support">
-      <header><h2 id="sup-h">Technical support requests</h2><Source kind="connected" /></header>
-      <p className="ve-muted">Sent from the family portal. They describe a problem, not a child; the technical team doesn&apos;t see family records.</p>
-      {d.support.length === 0 ? <p className="ve-empty">No requests.</p> : (
-        <ul className="ve-list" data-testid="support-requests">
-          {d.support.map((r) => (
-            <li key={r.id}>
-              <p><strong>{r.summary}</strong> <span className={`ve-tag${r.status === "resolved" ? " ve-tag--forest" : ""}`}>{SUPPORT_STATUS[r.status]}</span></p>
-              <p className="ve-meta">{SUPPORT_CATEGORY[r.category]} · {r.who} · {shortDate(r.created_at)}</p>
-              {r.details && <p className="ve-muted">{r.details}</p>}
-              <form action={updateSupportAction} className="ve-inline-form">
-                <input type="hidden" name="id" value={r.id} />
-                <div className="ve-field"><label className="ve-label" htmlFor={`ss-${r.id}`}>Status</label>
-                  <select id={`ss-${r.id}`} name="status" className="ve-select" defaultValue={r.status}>{Object.entries(SUPPORT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                <div className="ve-field" style={{ flex: 1 }}><label className="ve-label" htmlFor={`sn-${r.id}`}>Reply</label>
-                  <input id={`sn-${r.id}`} name="note" className="ve-input" defaultValue={r.staff_note} maxLength={2000} /></div>
-                <button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save</button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-
-  if (!d.summary || !d.center) {
-    return (
-      <>
-        <div className="ve-page-head"><div><p className="ve-eyebrow">Technical administration</p><h1>Operations</h1>
-          <p className="ve-muted">Platform health, usage and support. Business figures and family records are for the owners and admins.</p></div></div>
-        <Flash ok={sp.ok} error={sp.error} />
-        <div className="ve-stack">
-          <section className="ve-card ve-box ve-stack-sm" aria-labelledby="health-h"><header><h2 id="health-h">Health</h2><Source kind="connected" /></header><Checks items={checks} /></section>
-          {infra}
-          {supportSection}
-        </div>
-      </>
-    );
-  }
   const c = d.center;
   const monthly = d.costs.reduce((n, c) => n + c.monthly_cents, 0);
   const launch = d.costs.reduce((n, c) => n + c.launch_estimate_cents, 0);
@@ -144,7 +94,7 @@ export default async function Operations({ searchParams }: { searchParams: Promi
         <div>
           <p className="ve-eyebrow">For Bianca and Alex</p>
           <h1>Operations</h1>
-          <p className="ve-muted">The business at a glance: enrollment, families, what&apos;s waiting, content, the team, planning workload, platform health and costs. Counts and family names only; no children&apos;s records.</p>
+          <p className="ve-muted">The business at a glance: enrollment, families, what&apos;s waiting, content, the team, planning workload, running costs and recent changes. Counts and family names only; no children&apos;s records.</p>
         </div>
       </div>
       <Flash ok={sp.ok} error={sp.error} />
@@ -195,7 +145,6 @@ export default async function Operations({ searchParams }: { searchParams: Promi
               <div><dt>Forms to review</dt><dd>{c.forms.submitted ?? 0}</dd></div>
               <div><dt>Oldest outstanding form</dt><dd>{c.forms_oldest_waiting_days} days</dd></div>
               <div><dt>Feedback to review</dt><dd>{c.feedback.observations} notes · {c.feedback.checkins} check-ins{c.feedback.oldest_days ? ` (oldest ${c.feedback.oldest_days} days)` : ""}</dd></div>
-              <div><dt>Support requests open</dt><dd>{c.support_open}</dd></div>
             </dl>
             <p><Link className="ve-textlink" href="/admin/forms">Forms</Link> · <Link className="ve-textlink" href="/admin/feedback">Caregiver feedback</Link></p>
           </section>
@@ -243,8 +192,10 @@ export default async function Operations({ searchParams }: { searchParams: Promi
 
         <div className="ve-grid">
           <section className="ve-card ve-box ve-stack-sm" aria-labelledby="health-h">
-            <header><h2 id="health-h">Health</h2><Source kind="connected" /></header>
-            <Checks items={checks} />
+            <header><h2 id="health-h">Platform</h2><Source kind="connected" /></header>
+            <p>{problems === 0 ? "Everything is working." : `${problems} problem${problems === 1 ? "" : "s"} need${problems === 1 ? "s" : ""} technical attention.`} {c.support_open ? `${c.support_open} technical help request${c.support_open === 1 ? " is" : "s are"} open.` : ""}</p>
+            <p className="ve-meta">Health, usage, launch readiness and support requests are on the technical side, kept apart from family work.</p>
+            <p><Link className="ve-btn ve-btn--small ve-btn--secondary" href="/admin/technical">Open Health and support</Link></p>
           </section>
 
           <section className="ve-card ve-box ve-stack-sm" aria-labelledby="use-h">
@@ -268,8 +219,6 @@ export default async function Operations({ searchParams }: { searchParams: Promi
             </figure>
           </section>
         </div>
-
-        <div className="ve-grid">{infra}{supportSection}</div>
 
         <section className="ve-card ve-box ve-stack-sm" aria-labelledby="costs" id="costs">
           <header><h2>Infrastructure expenses</h2><Source kind="manual" /></header>

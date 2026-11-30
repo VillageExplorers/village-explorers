@@ -22,38 +22,58 @@ export function Bell({ href, n }: { href: string; n: number }) {
   );
 }
 
+type NavItem = { href: string; label: string; exact?: boolean };
+
+/*
+  Grouped for a founder, not a developer: the day-to-day work with families,
+  the content families see, the business, then the technical side, which is
+  kept apart and never opens family records by itself.
+*/
 export function AdminNav({ admin, technical = false, unread = 0 }: { admin: boolean; technical?: boolean; unread?: number }) {
   const path = usePathname();
-  // Technical administration without family work: Operations and Account only.
   const techOnly = technical && !admin;
-  const items = techOnly ? [
-    { href: "/admin/operations", label: "Operations" },
-    { href: "/admin/notifications", label: "Notifications" },
-    { href: "/admin/account", label: "Account" },
+  const groups: { label: string; items: NavItem[] }[] = techOnly ? [
+    { label: "Technical", items: [{ href: "/admin/technical", label: "Health and support" }] },
+    { label: "You", items: [{ href: "/admin/notifications", label: "Notifications" }, { href: "/admin/help", label: "Help" }, { href: "/admin/account", label: "Account" }] },
   ] : [
-    { href: "/admin", label: "Today", exact: true },
-    { href: "/admin/families", label: "Families" },
-    { href: "/admin/messages", label: "Messages" },
-    { href: "/admin/forms", label: "Forms & documents" },
-    { href: "/admin/library", label: "Learning library" },
-    { href: "/admin/resources", label: "Family resources" },
-    { href: "/admin/feedback", label: "Caregiver feedback" },
-    ...(admin ? [{ href: "/admin/inquiries", label: "Inquiries" }, { href: "/admin/operations", label: "Operations" }] : []),
-    { href: "/admin/notifications", label: "Notifications" },
-    { href: "/admin/account", label: "Account" },
+    { label: "Families", items: [
+      { href: "/admin", label: "Today", exact: true },
+      { href: "/admin/families", label: "Families" },
+      { href: "/admin/messages", label: "Messages" },
+      { href: "/admin/forms", label: "Forms & documents" },
+      { href: "/admin/feedback", label: "Caregiver feedback" },
+      ...(admin ? [{ href: "/admin/inquiries", label: "Inquiries" }] : []),
+    ] },
+    { label: "Learning content", items: [
+      { href: "/admin/library", label: "Learning library" },
+      { href: "/admin/resources", label: "Family resources" },
+      ...(admin ? [{ href: "/admin/content", label: "Content review" }] : []),
+    ] },
+    ...(admin ? [{ label: "Business", items: [{ href: "/admin/operations", label: "Operations" }] }] : []),
+    ...(admin || technical ? [{ label: "Technical", items: [{ href: "/admin/technical", label: "Health and support" }] }] : []),
+    { label: "You", items: [
+      { href: "/admin/notifications", label: "Notifications" },
+      { href: "/admin/help", label: "Help and tour" },
+      { href: "/admin/account", label: "Account" },
+    ] },
   ];
   return (
     <nav className="ve-admin-nav" aria-label="Admin">
-      <ul>
-        {items.map((i) => (
-          <li key={i.href}>
-            <Link href={i.href} aria-current={isOn(path, i.href, i.exact) ? "page" : undefined}>
-              {i.label}
-              {i.href === "/admin/messages" && <Unread n={unread} />}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {groups.map((g) => (
+        <div key={g.label} className="ve-admin-nav-group">
+          <p className="ve-admin-nav-label" aria-hidden="true">{g.label}</p>
+          <ul aria-label={g.label}>
+            {g.items.map((i) => (
+              <li key={i.href}>
+                <Link href={i.href} aria-current={isOn(path, i.href, i.exact) ? "page" : undefined}>
+                  {i.label}
+                  {i.href === "/admin/messages" && <Unread n={unread} />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }

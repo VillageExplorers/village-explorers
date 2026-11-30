@@ -41,7 +41,8 @@ async function run(
     redirect(withMsg(back, "error", friendly(e)));
   }
   revalidatePath(who === "staff" ? "/admin" : "/portal", "layout");
-  redirect(withMsg(dest, "ok", ok));
+  // An action may build its own message into the destination (counts, for example).
+  redirect(!ok || /[?&]ok=/.test(dest) ? dest : withMsg(dest, "ok", ok));
 }
 
 export const runFamily = (back: string, ok: string, fn: (q: Queryable, s: Session) => Promise<string | void>, after?: (s: Session) => Promise<void>) =>

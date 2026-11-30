@@ -122,9 +122,27 @@ export const PERMISSIONS: { key: string; label: string }[] = [
 ];
 
 /** Postgres raises friendly messages; strip driver noise before showing them. */
+/*
+  What a person sees when something can't be done: what happened and what to
+  do next, in plain words. Database messages that are already written for
+  people pass through; the common technical ones are translated here.
+*/
+const FRIENDLY: [RegExp, string][] = [
+  [/not assigned to this family|only an assigned admin/i, "You're not assigned to this family yet. An owner or admin can assign you from Families (with a short reason), then try again."],
+  [/row-level security|permission denied/i, "You don't have permission to do that. If you think you should, ask an owner or admin to check your access."],
+  [/duplicate key/i, "That already exists, so nothing new was added."],
+  [/violates check constraint|invalid input syntax|out of range/i, "Something in the form wasn't in the expected format. Check the highlighted fields and try again."],
+  [/violates foreign key/i, "That item no longer exists (it may have been removed). Reload the page and try again."],
+  [/membership required to add a child/i, "This family needs an active or trial membership before children can be added. Set it on the family's page."],
+  [/membership allows (\d+) (children|caregivers)/i, "This family's membership doesn't allow more. Change the plan on the family's page first."],
+  [/publish the library activities in this plan first/i, "Some activities in this week are still drafts. Publish them in the Learning library, then publish the week."],
+  [/sample content can't be added to the production/i, "Sample content can't go live. Edit it into your own words and mark it as yours first."],
+  [/fetch failed|ECONNREFUSED|timeout/i, "We couldn't reach the database just now. Wait a moment and try again; if it keeps happening, send a technical help request."],
+];
+
 export function friendly(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
-  if (/row-level security|permission denied/i.test(m)) return "You don't have permission to do that.";
-  if (/duplicate key/i.test(m)) return "That already exists.";
-  return m.replace(/^error:\s*/i, "").slice(0, 200);
+  for (const [re, msg] of FRIENDLY) if (re.test(m)) return msg;
+  const out = m.replace(/^error:\s*/i, "").slice(0, 200);
+  return out ? out.charAt(0).toUpperCase() + out.slice(1) + (/[.!?]$/.test(out) ? "" : ".") : "Something went wrong. Please try again.";
 }

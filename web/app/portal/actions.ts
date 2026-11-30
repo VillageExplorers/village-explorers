@@ -14,7 +14,7 @@ import { asUser } from "@/lib/db/server";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import type { Session } from "@/lib/auth/service";
 import { friendly, list, mondayOf, PARTICIPATION, text, todayISO } from "@/lib/lesson";
-import { MAX_UPLOAD_BYTES, putFile, sniff, CONTENT_TYPES } from "@/lib/storage";
+import { MAX_UPLOAD_BYTES, putFile, removeFile, sniff, CONTENT_TYPES } from "@/lib/storage";
 import { answersFrom, notifyNewMessage, type FormField } from "@/lib/comms";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -221,19 +221,29 @@ async function collectAnswers(q: Queryable, req: string, fd: FormData) {
   return answers;
 }
 
+/** Files this person uploaded to the form that their answers no longer use (replaced before sending). */
+async function discardReplaced(q: Queryable, req: string) {
+  return (await q.query<{ p: string }>("select discard_replaced_form_files($1) p", [req])).rows.map((r) => r.p);
+}
+const removeAll = async (paths: string[]) => { for (const p of paths) await removeFile(p).catch((e) => console.error("file removal failed", e)); };
+
 export async function submitFormAction(fd: FormData) {
   const req = uuid(fd.get("request_id"));
+  let stale: string[] = [];
   await run(`/portal/forms/${req}`, "Form sent to the Village Explorers team. Thank you.", async (q) => {
     await q.query("select submit_form($1, $2, $3)", [req, await collectAnswers(q, req, fd), text(fd.get("signed_name"), 120)]);
+    stale = await discardReplaced(q, req);
     return "/portal/forms";
-  });
+  }, () => removeAll(stale));
 }
 
 export async function saveFormDraftAction(fd: FormData) {
   const req = uuid(fd.get("request_id"));
+  let stale: string[] = [];
   await run(`/portal/forms/${req}`, "Draft saved. Only the people who can fill in this form can see it; the team sees it once you send it.", async (q) => {
     await q.query("select save_form_draft($1, $2)", [req, await collectAnswers(q, req, fd)]);
-  });
+    stale = await discardReplaced(q, req);
+  }, () => removeAll(stale));
 }
 
 export async function uploadFamilyDocumentAction(fd: FormData) {

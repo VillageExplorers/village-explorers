@@ -384,7 +384,7 @@ try {
   const photoId = await nia.eval(`document.querySelector(".ve-photo-grid img")?.getAttribute("src")?.split("/").pop()`);
   check("Nia uploaded a fictional image to private storage", Boolean(photoId));
   await nia.waitFor(`[...document.querySelectorAll(".ve-photo-grid img")].every(i => i.complete && i.naturalWidth > 0)`, 20000, "photo to load");
-  check("The photo loads for Nia through a short-lived signed link", true);
+  check("The photo loads for Nia through the app, checked on every request", true);
 
   // ======== 8. A caregiver completes the activity with an observation ========
   await nia.go(itemHref);
@@ -493,7 +493,7 @@ try {
   await admin.go(`/admin/forms/requests/${fileForm}`);
   const fileHref = await admin.eval(`document.querySelector('[data-testid=form-answers] a[href^="/api/files/"]')?.getAttribute("href")`);
   check("Forms: a guardian answered a file question; the team sees the file", Boolean(fileHref));
-  check("Forms: the file opens for the team through a signed link", [302, 303, 307].includes(await admin.status(fileHref)));
+  check("Forms: the file opens for the team through the app", (await admin.status(fileHref)) === 200);
   check("Forms: the nanny (not answering this form) can't open the file", (await nia.status(fileHref)) === 404);
   await admin.both("admin-form-file-answer");
 
@@ -566,7 +566,7 @@ try {
   await rowan.both("family-more");
   await rowan.go("/portal/resources/coloring");
   const sheet = await rowan.eval(`document.querySelector(".ve-sheet-grid img")?.getAttribute("src")`);
-  check("Coloring Sheets: previews load through a private link", Boolean(sheet) && [302, 303, 307].includes(await rowan.status(sheet)));
+  check("Coloring Sheets: previews load through a private link", Boolean(sheet) && (await rowan.status(sheet)) === 200);
   check("Coloring Sheets: a family without the membership can't open the file", (await brook.status(sheet ?? "/api/library-files/x")) === 404);
   await rowan.go("/portal/resources/training");
   const video = await rowan.eval(`document.querySelector(".ve-resource-list a")?.getAttribute("href")`);
@@ -621,11 +621,11 @@ try {
   await setFile(rowan, "form:has([name=request_id]) input[type=file]", png);
   await rowan.submit("form:has([name=request_id])", {}, { submitter: "Save draft" });
   const draftDoc = await rowan.eval(`document.querySelector('form:has([name=request_id]) input[type=hidden][name$="_doc"]')?.value`);
-  check("Security: the uploader can open a draft's file", Boolean(draftDoc) && [302, 303, 307].includes(await rowan.status(`/api/files/${draftDoc}`)));
+  check("Security: the uploader can open a draft's file", Boolean(draftDoc) && (await rowan.status(`/api/files/${draftDoc}`)) === 200);
   check("Security: the team can't open a file on an unsent draft", (await admin.status(`/api/files/${draftDoc}`)) === 404);
   await rowan.go(`/portal/forms/${draftForm}`);
   await rowan.submit("form:has([name=request_id])", {});
-  check("Security: once sent, the team can open it", [302, 303, 307].includes(await admin.status(`/api/files/${draftDoc}`)));
+  check("Security: once sent, the team can open it", (await admin.status(`/api/files/${draftDoc}`)) === 200);
 
   // ======== Notifications ========
   await rowan.go("/portal");
@@ -667,12 +667,66 @@ try {
   await admin.submit("[data-testid=recovery-case] form", {}, { submitter: "Cancel" });
   check("Account recovery: it can be cancelled", (await admin.text()).includes("Recovery cancelled"));
 
+
+  // ======== Directive 006: founder experience ========
+  await admin.go("/admin");
+  check("Founder: Today offers the optional tour and points to content waiting for review",
+    (await admin.eval(`!!document.querySelector("[data-testid=tour-prompt]")`)) && (await admin.text()).includes("Content review"));
+  const navGroups = await admin.eval(`[...document.querySelectorAll(".ve-admin-nav ul")].map(u => u.getAttribute("aria-label"))`);
+  check("Founder: the menu is grouped (families, content, business, technical, you)",
+    ["Families", "Learning content", "Business", "Technical", "You"].every((g) => navGroups.includes(g)), navGroups.join(","));
+  await admin.go("/admin/help");
+  check("Founder: Help lists the tour, everyday tasks and when to ask the developer",
+    (await admin.eval(`document.querySelectorAll("[data-testid=tour] li").length`)) === 10 && (await admin.text()).includes("When to ask the developer"));
+  await admin.submit("[data-testid=tour] li:first-child form", {});
+  check("Founder: a tour step can be ticked off", (await admin.eval(`document.querySelector("[data-testid=tour] li:first-child").className`)) === "done");
+  await admin.both("admin-help");
+  await admin.go("/admin");
+  check("Founder: the tour prompt goes away once started", !(await admin.eval(`!!document.querySelector("[data-testid=tour-prompt]")`)));
+  await admin.go("/admin/content");
+  const before006 = await admin.eval(`document.querySelectorAll("[data-testid=content-review] tbody tr").length`);
+  check("Content review: every sample item is listed in one place", before006 >= 20, String(before006));
+  await admin.both("admin-content-review");
+  await admin.submit("[data-testid=content-review] tbody tr:first-child form:has(input[name=kind])", {});
+  check("Content review: archiving one says what happens to families", (await admin.text()).includes("Families no longer see it"));
+  await admin.submit("[data-testid=content-review] tbody tr:first-child form:not(:has(input[name=kind]))", {});
+  check("Content review: 'Mark as ours' removes the Sample label", (await admin.text()).includes("The Sample label is gone"));
+  check("Content review: the list shrinks as decisions are made", (await admin.eval(`document.querySelectorAll("[data-testid=content-review] tbody tr").length`)) === before006 - 2);
+  await admin.eval(`document.querySelector("details:has([name=confirm])").open = true, true`);
+  await admin.submit("form:has([name=confirm])", {});
+  check("Content review: archiving everything at once needs a confirmation", /tick the box/i.test(await admin.text()));
+
+  // Draft files: replacing a file before sending deletes the old one at once.
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#sf-t)", { template_id: fileTpl, child_id: fernId, assignee_id: "" });
+  const replForm = await admin.eval(`[...document.querySelectorAll('[data-testid=family-forms] a')].filter(a => a.textContent.includes("Immunisation")).map(a => a.getAttribute("href").split("/").pop()).find(id => id !== ${JSON.stringify(fileForm)} && id !== ${JSON.stringify(draftForm)})`);
+  await rowan.go(`/portal/forms/${replForm}`);
+  await setFile(rowan, "form:has([name=request_id]) input[type=file]", png);
+  await rowan.submit("form:has([name=request_id])", {}, { submitter: "Save draft" });
+  const oldDoc = await rowan.eval(`document.querySelector('form:has([name=request_id]) input[type=hidden][name$="_doc"]')?.value`);
+  await rowan.go(`/portal/forms/${replForm}`); // a fresh page, so the next file choice isn't lost to a reload
+  await setFile(rowan, "form:has([name=request_id]) input[type=file]", png);
+  await rowan.submit("form:has([name=request_id])", {}, { submitter: "Save draft" });
+  const newDoc = await rowan.eval(`document.querySelector('form:has([name=request_id]) input[type=hidden][name$="_doc"]')?.value`);
+  const replaced = { oldDoc, newDoc, old: await rowan.status(`/api/files/${oldDoc}`), now: await rowan.status(`/api/files/${newDoc}`) };
+  check("Draft files: a replaced file is deleted straight away", Boolean(oldDoc) && newDoc !== oldDoc && replaced.old === 404 && replaced.now === 200, JSON.stringify(replaced));
+  await admin.go("/admin/technical");
+  await admin.submit("#cleanup form", {});
+  check("Health and support: the file clean-up can be run by hand", /Removed|Nothing to clean up/.test(await admin.text()));
+
   // ======== Operations ========
   await admin.go("/admin/operations");
   const ops = await admin.text();
-  check("Operations: pipeline, families, waiting, content, staff, workload, infrastructure, expenses and support",
-    ["Enrollment pipeline", "Active families", "Waiting", "Published and draft content", "Staff and assignments", "Personalized planning workload", "Infrastructure usage", "Infrastructure expenses", "Technical support requests"].every((h) => ops.includes(h)));
-  check("Operations: every section says where its numbers come from", ops.includes("Connected") && ops.includes("Entered by hand") && ops.includes("Not connected"));
+  check("Operations: pipeline, families, waiting, content, staff, workload and expenses",
+    ["Enrollment pipeline", "Active families", "Waiting", "Published and draft content", "Staff and assignments", "Personalized planning workload", "Infrastructure expenses"].every((h) => ops.includes(h)));
+  check("Operations: technical detail is kept on its own page", !ops.includes("Technical support requests") && !ops.includes("Infrastructure usage"));
+  await admin.go("/admin/technical");
+  const techPage = await admin.text();
+  check("Health and support: health, launch readiness, usage, file clean-up and support requests",
+    ["Health", "Launch readiness", "Infrastructure usage", "Unsent form files", "Technical support requests"].every((h) => techPage.includes(h)));
+  check("Every number says where it comes from", ops.includes("Connected") && ops.includes("Entered by hand") && techPage.includes("Not connected"));
+  await admin.both("admin-technical");
+  await admin.go("/admin/operations");
   await admin.both("admin-operations");
 
   // ======== Technical administration and support ========
@@ -687,10 +741,11 @@ try {
   await tech.submit("form:has(#code)", { code: totp(techSecret) }, { expectNav: false });
   await tech.waitFor(`!!document.querySelector("[data-testid=recovery-codes]")`);
   await tech.submit("form:not(:has(input))", {});
-  await tech.go("/admin/operations");
+  check("Technical admin: Operations sends them to Health and support", (await tech.status("/admin/operations")) === 307 || (await (async () => { await tech.go("/admin/operations"); return (await tech.path()).startsWith("/admin/technical"); })()));
+  await tech.go("/admin/technical");
   const techOps = await tech.text();
   check("Technical admin: sees health, usage and support requests", /technical administration/i.test(techOps) && techOps.includes("Sign-in code arrives late"));
-  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload"));
+  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload") && (await tech.status("/admin/content")) === 404);
   check("Technical admin: no family records", (await tech.status(`/admin/families/${famId}`)) === 404 && (await tech.status(`/portal/children/${fernId}`)) !== 200);
   await tech.submit("[data-testid=support-requests] li:first-child form", { status: "resolved", note: "Fictional: resent the code." });
   await rowan.go("/portal/support");
@@ -726,31 +781,18 @@ try {
   check("Unrelated family: another family's conversation is 404", (await dana.status(`/portal/messages/${adminThread}`)) === 404);
   check("Unrelated family: another family's form and its file are 404",
     (await dana.status(`/portal/forms/${fileForm}`)) === 404 && (await dana.status(fileHref)) === 404);
-  const signed = await nia.eval(`fetch("/api/files/${photoId}", { redirect: "manual" }).then(r => r.headers.get("location") ?? r.status)`);
-  // A manual redirect hides the Location header from scripts; fetch it through redirect "follow" instead.
-  const signedUrl = typeof signed === "string" ? signed : await nia.eval(`fetch("/api/files/${photoId}").then(r => r.url)`);
-  const u = new URL(signedUrl, BASE);
-  if (u.origin === new URL(BASE).origin) {
-    // Local storage: the app signs links itself.
-    const tampered = `${u.pathname}?exp=${u.searchParams.get("exp")}&sig=${"0".repeat(64)}`;
-    check("Signed file links: a tampered signature is refused (403)", (await dana.status(tampered)) === 403);
-    const expired = `${u.pathname}?exp=${Math.floor(Date.now() / 1000) - 5}&sig=${u.searchParams.get("sig")}`;
-    check("Signed file links: an altered expiry is refused (403)", (await dana.status(expired)) === 403);
-    check("Signed file links expire after 60 seconds", Number(u.searchParams.get("exp")) - Date.now() / 1000 <= 61);
-  } else {
-    // Hosted: Supabase Storage signs the link; its token carries the expiry.
-    const token = u.searchParams.get("token") ?? "";
-    const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString() || "{}");
-    const status = async (href) => (await fetch(href, { redirect: "manual" })).status;
-    check("Signed file links: the real link works", (await status(u.href)) === 200);
-    const bad = new URL(u.href);
-    bad.searchParams.set("token", token.slice(0, -4) + "AAAA");
-    check("Signed file links: a tampered signature is refused", [400, 401, 403].includes(await status(bad.href)));
-    const bare = new URL(u.href.replace("/object/sign/", "/object/public/"));
-    bare.search = "";
-    check("Signed file links: the bucket can't be read without a signature", [400, 401, 403, 404].includes(await status(bare.href)));
-    check("Signed file links expire after 60 seconds", Number(claims.exp) - Number(claims.iat) <= 60);
-  }
+  // Directive 006: files are streamed by the app after an access check on every
+  // request; no link that outlives the check is ever handed out.
+  const fileHead = await nia.eval(`fetch("/api/files/${photoId}", { redirect: "manual" }).then(r => ({ status: r.status, location: r.headers.get("location"), cache: r.headers.get("cache-control"), sniff: r.headers.get("x-content-type-options") }))`);
+  check("Private files: the app streams the file itself, never a reusable link", fileHead.status === 200 && !fileHead.location, JSON.stringify(fileHead));
+  check("Private files: never cached by the browser or a proxy", /no-store/.test(fileHead.cache ?? "") && fileHead.sniff === "nosniff");
+  check("Private files: raw storage can't be read around the app", [403, 404].includes(await dana.status(`/api/storage/${famId}/${fernId}/${photoId}.png?exp=9999999999&sig=${"0".repeat(64)}`)));
+  await rowan.go("/portal/account");
+  await rowan.submit("form:has(input[name=type][value=photo_sharing_with_caregivers])", {});
+  check("Private files: withdrawing photo consent blocks the very next request", (await nia.status(`/api/files/${photoId}`)) === 404);
+  await rowan.go("/portal/account");
+  await rowan.submit("form:has(input[name=type][value=photo_sharing_with_caregivers])", {});
+  check("Private files: restoring consent restores access", (await nia.status(`/api/files/${photoId}`)) === 200);
   check("Theo (no photo permission) cannot fetch the photo", (await theo.status(`/api/files/${photoId}`)) === 404);
 
   // Sign-out ends the session on the server too.

@@ -1,3 +1,4 @@
+import { clientAddress } from "@/lib/server/clientAddress";
 /*
   Request-level session helpers for server components and server actions.
   The proxy (proxy.ts) only checks that a cookie exists; every page and
@@ -60,8 +61,8 @@ export async function clearSessionCookie() {
 
 export async function requestMeta() {
   const h = await headers();
-  // On Vercel the platform sets x-forwarded-for; locally it may be absent.
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
+  // Only a proxy we control is trusted for the address (see lib/server/clientAddress.ts).
+  const ip = clientAddress(h);
   return { ip, userAgent: h.get("user-agent") ?? "" };
 }
 

@@ -247,3 +247,53 @@ export async function updateSupportAction(fd: FormData) {
     await q.query("select update_support_request($1, $2, $3)", [uuid(fd.get("id")), String(fd.get("status") ?? ""), text(fd.get("note"), 2000)]);
   });
 }
+
+// ---------- Technical: unsent form files ----------
+export async function cleanupFilesAction() {
+  let paths: string[] = [];
+  await runStaff("/admin/technical#cleanup", "Clean-up finished.", async (q) => {
+    paths = (await q.query<{ p: string }>("select cleanup_abandoned_form_files() p")).rows.map((r) => r.p);
+    return `/admin/technical?ok=${encodeURIComponent(paths.length ? `Removed ${paths.length} unsent file${paths.length === 1 ? "" : "s"}.` : "Nothing to clean up.")}#cleanup`;
+  }, async () => { for (const p of paths) await removeFile(p).catch((e) => console.error("file removal failed", e)); });
+}
+
+// ---------- Content review ----------
+export async function approveFormTemplateAction(fd: FormData) {
+  await runStaff("/admin/content", "Marked as your own. The Sample label is gone.", async (q) => {
+    await q.query("select approve_form_template($1)", [uuid(fd.get("id"))]);
+  });
+}
+
+export async function approveResourceFromReviewAction(fd: FormData) {
+  await runStaff("/admin/content", "Marked as your own. The Sample label is gone.", async (q) => {
+    await q.query("select approve_resource($1)", [uuid(fd.get("id"))]);
+  });
+}
+
+export async function archiveFromReviewAction(fd: FormData) {
+  const kind = String(fd.get("kind") ?? "");
+  await runStaff("/admin/content", "Archived. Families no longer see it; plans already sent keep it.", async (q) => {
+    const id = uuid(fd.get("id"));
+    if (kind === "form") await q.query("update form_templates set status = 'archived' where id = $1", [id]);
+    else await q.query("select publish_resource($1, 'archived')", [id]);
+  });
+}
+
+export async function archiveAllSamplesAction(fd: FormData) {
+  await runStaff("/admin/content", "", async (q) => {
+    if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm you want to archive every remaining sample.");
+    const n = (await q.query<{ n: number }>("select archive_remaining_samples() n")).rows[0].n;
+    return `/admin/content?ok=${encodeURIComponent(`Archived ${n} sample item${n === 1 ? "" : "s"}. Plans already sent to families keep theirs.`)}`;
+  });
+}
+
+// ---------- Founder tour ----------
+export async function tourStepAction(fd: FormData) {
+  const step = String(fd.get("step") ?? "");
+  const done = fd.get("done") === "1";
+  await runStaff("/admin/help#tour", done ? "Step ticked off." : "Step reopened.", async (q) => {
+    if (!/^[a-z_]{2,40}$/.test(step)) throw new Error("Unknown step.");
+    if (done) await q.query("insert into staff_onboarding (step) values ($1) on conflict do nothing", [step]);
+    else await q.query("delete from staff_onboarding where user_id = auth.uid() and step = $1", [step]);
+  });
+}

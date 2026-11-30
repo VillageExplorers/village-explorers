@@ -78,7 +78,7 @@ export async function requestSignIn(rawEmail: string, ip: string, next: string |
   const email = normalizeEmail(rawEmail);
   if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false, reason: "invalid_email" };
   const q = await serviceDb();
-  if (!(await allow(q, "code_ip", ip, LIMITS.codeRequestPerIp))) return { ok: false, reason: "rate_limited" };
+  if (ip !== "direct" && !(await allow(q, "code_ip", ip, LIMITS.codeRequestPerIp))) return { ok: false, reason: "rate_limited" };
   if (!(await allow(q, "code_email", email, LIMITS.codeRequestPerEmail))) return { ok: false, reason: "rate_limited" };
 
   const user = (await q.query<{ id: string }>("select id from auth.users where lower(email) = $1", [email])).rows[0];
@@ -139,7 +139,7 @@ async function completeOtp(
 export async function verifyCode(rawEmail: string, code: string, ip: string): Promise<VerifyResult> {
   const email = normalizeEmail(rawEmail);
   const q = await serviceDb();
-  if (!(await allow(q, "verify_ip", ip, LIMITS.verifyPerIp))) return { ok: false, reason: "rate_limited" };
+  if (ip !== "direct" && !(await allow(q, "verify_ip", ip, LIMITS.verifyPerIp))) return { ok: false, reason: "rate_limited" };
   if (!(await allow(q, "verify_email", email, LIMITS.verifyPerEmail))) return { ok: false, reason: "rate_limited" };
   const otp = (
     await q.query<{ id: string; code_hash: string; attempts: number; next_path: string | null }>(
@@ -162,7 +162,7 @@ export async function verifyCode(rawEmail: string, code: string, ip: string): Pr
 
 export async function verifyLink(linkToken: string, ip: string): Promise<VerifyResult> {
   const q = await serviceDb();
-  if (!(await allow(q, "verify_ip", ip, LIMITS.verifyPerIp))) return { ok: false, reason: "rate_limited" };
+  if (ip !== "direct" && !(await allow(q, "verify_ip", ip, LIMITS.verifyPerIp))) return { ok: false, reason: "rate_limited" };
   const otp = (
     await q.query<{ id: string; email: string; next_path: string | null }>(
       "select id, email, next_path from ve_auth.otp_requests where link_hash = $1 and used_at is null and expires_at > now()",

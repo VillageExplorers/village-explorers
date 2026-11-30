@@ -21,7 +21,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Master content</p>
+          <p className="ve-eyebrow">Write once, reuse every week</p>
           <h1>Learning library</h1>
           <p className="ve-muted">Write an activity once, add versions by age or way of taking part, then reuse it in any child&apos;s week.</p>
         </div>

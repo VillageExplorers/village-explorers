@@ -25,9 +25,9 @@ export default async function MasterPreview({ params, searchParams }: { params: 
   return (
     <>
       <p className="ve-breadcrumb"><Link href={`/admin/library/${id}`}>Back to the builder</Link></p>
-      <p className="ve-notice" role="note">Preview: how families will see this {chosen ? `version (${chosen.label})` : "master version"}.</p>
+      <p className="ve-notice" role="note">Preview: how families will see this {chosen ? `version (${chosen.label})` : "main version"}.</p>
       <nav aria-label="Versions" className="ve-child-switch" style={{ marginTop: "1rem" }}>
-        <Link href={`/admin/library/${id}/preview`} aria-current={!chosen ? "page" : undefined}>Master</Link>
+        <Link href={`/admin/library/${id}/preview`} aria-current={!chosen ? "page" : undefined}>Main version</Link>
         {d.versions.map((x) => <Link key={x.id} href={`/admin/library/${id}/preview?v=${x.id}`} aria-current={chosen?.id === x.id ? "page" : undefined}>{x.label}</Link>)}
       </nav>
       <article className="ve-card ve-box" style={{ maxWidth: "48rem" }}>

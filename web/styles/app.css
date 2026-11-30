@@ -292,3 +292,24 @@ fieldset.ve-stack-sm { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ve-pref-list p { margin: 0; }
 .ve-dl > div { display: contents; }
 @media (max-width: 30rem) { .ve-dl { grid-template-columns: 1fr; } .ve-dl dd { margin-bottom: 0.4rem; } }
+
+/* ---------- Directive 006: grouped admin navigation, help, tour, content review ---------- */
+.ve-admin-nav { display: flex; overflow-x: auto; }
+.ve-admin-nav-group { flex: none; }
+.ve-admin-nav-group ul { overflow: visible; }
+.ve-admin-nav-label { display: none; }
+@media (min-width: 64rem) {
+  .ve-admin-nav { display: block; overflow: visible; }
+  .ve-admin-nav-label { display: block; margin: 0.9rem 0 0.25rem; padding: 0 1.6rem; font: 800 0.6875rem/1 var(--ve-font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ve-honey); }
+  .ve-admin-nav-group:first-child .ve-admin-nav-label { margin-top: 0; }
+}
+.ve-tour { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; counter-reset: tour; }
+.ve-tour li { counter-increment: tour; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.25rem 0.85rem; padding: 1rem 1.1rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-card); background: var(--ve-card); }
+.ve-tour li::before { content: counter(tour); grid-row: span 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--ve-sage-tint); color: var(--ve-forest); font: 600 1.1rem/1 var(--ve-font-display); }
+.ve-tour li.done::before { content: "✓"; background: var(--ve-forest); color: var(--ve-parchment); }
+.ve-tour h2 { margin: 0; font-size: 1.15rem; }
+.ve-tour p { margin: 0; }
+.ve-help h2 { margin-top: 0; }
+.ve-help dl dt { font-weight: 800; color: var(--ve-forest); margin-top: 0.75rem; }
+.ve-help dl dd { margin: 0.15rem 0 0; }
+@media (min-width: 64rem) { .ve-admin-side { overflow-y: auto; } }

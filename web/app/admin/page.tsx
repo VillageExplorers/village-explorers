@@ -26,7 +26,10 @@ export default async function AdminHome() {
       [s.userId])).rows[0].n;
     const formsToReview = (await q.query<{ n: number }>("select count(*)::int n from form_requests where status = 'submitted'")).rows[0].n;
     const inquiries = (await q.query<{ n: number }>("select count(*)::int n from inquiries where status = 'new'")).rows[0].n;
-    return { families, toReview, plans, drafts, unread, formsToReview, inquiries };
+    const samples = (await q.query<{ n: number }>(
+      "select ((select count(*) from master_resources where sample and status <> 'archived') + (select count(*) from form_templates where sample and status <> 'archived'))::int n")).rows[0].n;
+    const tourDone = (await q.query<{ n: number }>("select count(*)::int n from staff_onboarding where user_id = auth.uid()")).rows[0].n;
+    return { families, toReview, plans, drafts, unread, formsToReview, inquiries, samples, tourDone };
   });
 
   return (
@@ -37,6 +40,16 @@ export default async function AdminHome() {
           <h1>Hello, {s.displayName?.split(" ")[0] ?? "there"}</h1>
         </div>
       </div>
+      {data.tourDone === 0 && (
+        <div className="ve-notice" role="note" style={{ marginBottom: "1rem" }} data-testid="tour-prompt">
+          <p><strong>New here?</strong> A ten-step tour with fictional families shows where everything is. <Link className="ve-textlink" href="/admin/help#tour">Take the tour</Link></p>
+        </div>
+      )}
+      {(s.staffRole === "owner" || s.staffRole === "admin") && data.samples > 0 && (
+        <div className="ve-notice" role="note" style={{ marginBottom: "1rem" }}>
+          <p>{data.samples} sample item{data.samples === 1 ? " is" : "s are"} waiting for your decision before launch. <Link className="ve-textlink" href="/admin/content">Open Content review</Link></p>
+        </div>
+      )}
       <div className="ve-stats" style={{ marginBottom: "1.5rem" }}>
         <div className="ve-stat"><b>{data.families.length}</b><span>Families you&apos;re assigned to</span></div>
         <Link className="ve-stat" href="/admin/feedback" style={{ textDecoration: "none", color: "inherit" }}><b>{data.toReview}</b><span>Notes from caregivers to review</span></Link>
@@ -51,7 +64,7 @@ export default async function AdminHome() {
       <div className="ve-grid">
         <section className="ve-card ve-box" aria-labelledby="fam-h">
           <header><h2 id="fam-h">Your families</h2><Link className="ve-textlink" href="/admin/families">Directory</Link></header>
-          {data.families.length === 0 ? <p className="ve-empty">You aren&apos;t assigned to any families yet.</p> : (
+          {data.families.length === 0 ? <p className="ve-empty">You aren&apos;t assigned to any families yet. {s.staffRole === "educator" ? "Ask an owner or admin to assign you." : "Open Families and choose Assign me, with a short reason."}</p> : (
             <ul className="ve-list">
               {data.families.map((f) => (
                 <li key={f.id} className="ve-row">

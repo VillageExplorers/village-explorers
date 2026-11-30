@@ -3,22 +3,23 @@ import { cookies } from "next/headers";
 import { readSession } from "@/lib/auth/service";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
-import { signedUrl } from "@/lib/storage";
+import { fileResponseHeaders, readFileBytes } from "@/lib/storage";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-/** Coloring sheets and printables: the database decides (via the resource's own rules), then a 60-second signed link. */
-export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+/** Coloring sheets and printables: the resource's own rules decide, checked on every request, then the app streams the file. */
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const s = token ? await readSession(token) : null;
   if (!s) return NextResponse.json({ error: "sign in required" }, { status: 401 });
   if (!UUID.test(id)) return NextResponse.json({ error: "not found" }, { status: 404 });
   const f = await asUser({ id: s.userId, aal: s.aal }, async (q) =>
-    (await q.query<{ storage_path: string }>("select storage_path from library_files where id = $1", [id])).rows[0]);
-  if (!f) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const res = NextResponse.redirect(new URL(await signedUrl(f.storage_path), req.url), 302);
-  res.headers.set("Cache-Control", "private, no-store");
-  res.headers.set("Referrer-Policy", "no-referrer");
-  return res;
+    (await q.query<{ storage_path: string; filename: string }>("select storage_path, filename from library_files where id = $1", [id])).rows[0]);
+  if (!f) return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  try {
+    return new NextResponse(Buffer.from(await readFileBytes(f.storage_path)), { headers: fileResponseHeaders(f.storage_path, f.filename) });
+  } catch {
+    return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
 }

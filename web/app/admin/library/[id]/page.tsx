@@ -56,7 +56,7 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
       <Flash {...sp} />
       <div className="ve-grid">
         <section className="ve-card ve-box" aria-labelledby="mf-h">
-          <h2 id="mf-h">Master version</h2>
+          <h2 id="mf-h">Main version</h2>
           <MasterForm master={m} />
         </section>
         <div className="ve-stack">

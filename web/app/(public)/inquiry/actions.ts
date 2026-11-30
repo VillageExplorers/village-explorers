@@ -14,6 +14,7 @@ import { headers } from "next/headers";
 import { serviceDb } from "@/lib/db/server";
 import { hmac, safeEqual } from "@/lib/auth/crypto";
 import { authSecret } from "@/lib/server/env";
+import { clientAddress } from "@/lib/server/clientAddress";
 
 export type InquiryState = { ok?: boolean; error?: string; fields?: Partial<Record<"name" | "email" | "ages" | "consent", string>> } | undefined;
 
@@ -53,8 +54,10 @@ export async function submitInquiryAction(_prev: InquiryState, fd: FormData): Pr
   if (!(await allow("inquiry_stamp", `${t}.${sig}`, 1, 86_400))) return { ok: true };
 
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
-  if (!(await allow("inquiry_ip", ip, 5, 3600)) || !(await allow("inquiry_email", email, 2, 86_400))) {
+  const ip = clientAddress(h);
+  // Per-address limits only when the address can be trusted; otherwise every
+  // visitor would share one bucket and block each other.
+  if ((ip !== "direct" && !(await allow("inquiry_ip", ip, 5, 3600))) || !(await allow("inquiry_email", email, 2, 86_400))) {
     return { error: "We've already received a few inquiries from you today. We'll be in touch soon." };
   }
   try {
@@ -64,7 +67,7 @@ export async function submitInquiryAction(_prev: InquiryState, fd: FormData): Pr
     ]);
   } catch (e) {
     if (/too many inquiries/.test(String((e as Error)?.message))) {
-      return { error: "We're receiving a lot of inquiries right now. Please try again in an hour." };
+      return { error: "We couldn't save your inquiry just now because the site is unusually busy. Please try again later today. Nothing you typed has been stored." };
     }
     return { error: "Something went wrong saving your inquiry. Please try again in a moment." };
   }

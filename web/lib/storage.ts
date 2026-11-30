@@ -66,6 +66,36 @@ export async function putFile(path: string, bytes: Uint8Array) {
   await writeFile(full, bytes);
 }
 
+/**
+ * The stored bytes, for the app to stream after it has checked access under
+ * row-level security. Hosted, the server downloads from the private bucket
+ * with the service role, so no link that outlives the check ever leaves the
+ * server.
+ */
+export async function readFileBytes(path: string): Promise<Uint8Array> {
+  if (!SAFE_PATH.test(path)) throw new Error("bad storage path");
+  if (isHosted()) {
+    const { data, error } = await bucket().download(path);
+    if (error || !data) throw new Error(`Storage download failed: ${error?.message ?? "no data"}`);
+    return new Uint8Array(await data.arrayBuffer());
+  }
+  return new Uint8Array(await readFile(resolve(path)));
+}
+
+/** Private-file response: no caching anywhere, no sniffing, no scripts. */
+export function fileResponseHeaders(path: string, filename: string): Record<string, string> {
+  const ext = path.split(".").pop() ?? "";
+  const safeName = filename.replace(/[^\w.\- ]+/g, "_").slice(0, 100) || `file.${ext}`;
+  return {
+    "Content-Type": CONTENT_TYPES[ext] ?? "application/octet-stream",
+    "Content-Disposition": `${ext === "pdf" ? "attachment" : "inline"}; filename="${safeName}"`,
+    "Cache-Control": "private, no-store, max-age=0",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox",
+    "Referrer-Policy": "no-referrer",
+  };
+}
+
 /** Local only: hosted files are served by Supabase Storage through signed URLs. */
 export async function readStoredFile(path: string) {
   if (isHosted()) throw new Error("readStoredFile is local only");
