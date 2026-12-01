@@ -499,7 +499,12 @@ try {
 
   // ======== Family Enrollment: public inquiry to enrolled family ========
   const visitor = await Actor.create("visitor");
-  await visitor.go("/inquiry");
+  await visitor.go("/sign-in");
+  check("Sign up: the header and the sign-in page both link to sign up",
+    await visitor.eval(`!!document.querySelector("header a[href='/sign-up']") && !!document.querySelector(".ve-auth-foot a[href='/sign-up']")`));
+  await visitor.go("/sign-up"); // signing up is the family inquiry; accounts stay invitation-only
+  check("Sign up: the page explains the steps and links back to sign in",
+    await visitor.eval(`document.querySelectorAll(".ve-signup-steps li").length === 4 && !!document.querySelector("main a[href='/sign-in']")`));
   await sleep(3500); // the form must be open a few seconds (anti-spam stamp)
   await visitor.submit("form:has(#inq-name)", { name: "Skye", email: E.skye, ages: ["3"], time: "Mostly weekends", hopes: "Fictional: outdoor ideas.", consent: true }, { expectNav: false });
   await visitor.waitFor(`!!document.querySelector("[data-testid=inquiry-sent]")`, 20000, "inquiry confirmation");

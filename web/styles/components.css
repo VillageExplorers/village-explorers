@@ -381,3 +381,34 @@
   font-weight: 800;
 }
 .ve-skip:focus { top: 1rem; }
+
+/* ---------- Sign-up steps (app/(public)/sign-up) ---------- */
+.ve-signup-steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: var(--ve-space-4);
+  margin: 0;
+  padding: 0;
+}
+.ve-signup-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  column-gap: var(--ve-space-3);
+  align-items: start;
+}
+.ve-signup-steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--ve-sage-tint);
+  color: var(--ve-forest);
+  font: 600 1.05rem/1 var(--ve-font-display);
+}
+.ve-signup-steps strong { font-weight: 800; }
+.ve-signup-steps span { color: var(--ve-text-muted); }

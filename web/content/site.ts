@@ -16,8 +16,9 @@ export const publicNav = [
 ] as const;
 
 export const familyLinks = [
-  { href: "/inquiry", label: "Family Inquiry" },
+  { href: "/sign-up", label: "Sign Up" },
   { href: "/sign-in", label: "Sign In" },
+  { href: "/inquiry", label: "Family Inquiry" },
 ] as const;
 
 export const hero = {

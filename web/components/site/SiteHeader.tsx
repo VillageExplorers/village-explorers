@@ -190,8 +190,8 @@ export function SiteHeader() {
           <Link href="/sign-in" className={styles.signIn} aria-current={pathname === "/sign-in" ? "page" : undefined}>
             Sign In
           </Link>
-          <Link href="/inquiry" className={`ve-btn ve-btn--small ${styles.headerCta}`}>
-            Family Inquiry
+          <Link href="/sign-up" className={`ve-btn ve-btn--small ${styles.headerCta}`} aria-current={pathname === "/sign-up" ? "page" : undefined}>
+            Sign Up
           </Link>
           <button
             ref={toggleRef}
@@ -221,8 +221,8 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className={styles.mobileActions}>
-            <Link href="/inquiry" className="ve-btn">
-              Tell Me About Your Family
+            <Link href="/sign-up" className="ve-btn">
+              Sign Up
             </Link>
             <Link href="/sign-in" className="ve-btn ve-btn--secondary">
               Sign In

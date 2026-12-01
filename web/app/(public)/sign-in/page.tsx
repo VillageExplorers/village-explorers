@@ -18,7 +18,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       lede={<p>No password to remember. We&apos;ll email you a 6-digit code and a one-time link.</p>}
       footer={
         <>
-          <p>New to Village Explorers? Accounts are created by invitation. <Link className="ve-textlink" href="/inquiry">Tell us about your family</Link>.</p>
+          <p>New to Village Explorers? <Link className="ve-textlink" href="/sign-up">Sign up</Link>. Accounts are created by invitation once your family is approved.</p>
           <p>Can&apos;t reach your email any more? Contact the Village Explorers team and we&apos;ll verify you another way before changing it.</p>
         </>
       }
