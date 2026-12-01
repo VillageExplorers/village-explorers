@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaf hover: review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+  /* ---- Site tokens and button styles, copied from web/styles (unchanged) ---- */
+  :root {
+    --ve-forest: #304d3b; --ve-sage: #91ad80; --ve-honey: #eac66b; --ve-parchment: #f7f3e8;
+    --ve-forest-deep: #24392c; --ve-sage-tint: #e6eddf; --ve-text-muted: #55665b;
+    --ve-radius-button: 14px; --ve-radius-note: 10px;
+    --ve-shadow-step: 0 3px 0 var(--ve-forest-deep);
+    --ve-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ve-font-body: "Nunito Sans", system-ui, sans-serif; --ve-font-display: "Fraunces", Georgia, serif;
+  }
+  .ve-btn {
+    --btn-bg: var(--ve-forest); --btn-fg: var(--ve-parchment); --btn-border: var(--ve-forest); --btn-shadow: var(--ve-shadow-step);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0.75rem 1.35rem;
+    border: 2px solid var(--btn-border); border-radius: var(--ve-radius-button); background: var(--btn-bg); color: var(--btn-fg);
+    box-shadow: var(--btn-shadow); font: 800 1rem / 1.2 var(--ve-font-body); text-decoration: none; cursor: pointer;
+    transition: transform 0.15s var(--ve-ease), box-shadow 0.15s var(--ve-ease), background 0.15s;
+  }
+  .ve-btn:hover { transform: translateY(-1px); --btn-bg: var(--ve-forest-deep); }
+  .ve-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ve-forest-deep); }
+  .ve-btn--secondary { --btn-bg: transparent; --btn-fg: var(--ve-forest); --btn-shadow: none; }
+  .ve-btn--secondary:hover { --btn-bg: var(--ve-sage-tint); }
+  .ve-btn--honey { --btn-bg: var(--ve-honey); --btn-fg: var(--ve-forest-deep); --btn-border: var(--ve-honey); --btn-shadow: 0 3px 0 #c9a443; }
+  .ve-btn--honey:hover { --btn-bg: #f0d17f; }
+  .ve-btn--small { min-height: 40px; padding: 0.5rem 1rem; border-radius: var(--ve-radius-note); font-size: 0.9375rem; }
+  .ve-ground-forest .ve-btn--secondary { --btn-fg: var(--ve-parchment); --btn-border: var(--ve-parchment); }
+  .ve-ground-forest .ve-btn--secondary:hover { --btn-bg: rgb(247 243 232 / 0.12); }
+  .ve-btn:focus-visible { outline: 3px solid var(--ve-honey); outline-offset: 3px; }
+
+  /* ================= The leaf hover (the part under review) ================= */
+  /*
+    Markup: <span class="ve-leafy ve-leafy--a"> <a class="ve-btn">…</a> <span class="ve-leaves" aria-hidden="true">4 × <svg class="ve-leaf">…</svg></span> </span>
+    - The wrapper takes the button's size, so the layout doesn't change.
+    - Leaves sit in a layer 40px larger than the button on every side, clipped so
+      nothing shows over the button itself: they appear to grow from behind its
+      edge, even on the outlined (transparent) button, and never cover the text.
+    - Each leaf grows from its stem at the edge: scale and a small turn, staggered.
+  */
+  .ve-leafy { --pad: 40px; position: relative; display: inline-flex; isolation: isolate; vertical-align: middle;
+    --leaf-forest: var(--ve-forest); --leaf-sage: var(--ve-sage); --leaf-honey: var(--ve-honey);
+    --vein-forest: rgb(247 243 232 / 0.55); --vein-sage: rgb(36 57 44 / 0.5); --vein-honey: rgb(36 57 44 / 0.45); }
+  .ve-leafy > .ve-btn { position: relative; z-index: 1; }
+  .ve-leaves { position: absolute; inset: calc(-1 * var(--pad)); z-index: 0; pointer-events: none;
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+      var(--pad) var(--pad), var(--pad) calc(100% - var(--pad)), calc(100% - var(--pad)) calc(100% - var(--pad)), calc(100% - var(--pad)) var(--pad), var(--pad) var(--pad)); }
+  .ve-leaf { --sink: 5px; position: absolute; overflow: visible;
+    left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--fx)); top: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--fy));
+    width: var(--w); height: calc(var(--w) * 1.8); color: var(--c); --v: var(--vc);
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) rotate(calc(var(--r) - 14deg)) translateY(var(--sink)) scale(0.15);
+    opacity: 0;
+    /* leaving: a quick, gentle retraction, all together */
+    transition: transform 240ms cubic-bezier(0.4, 0, 0.7, 0.4), opacity 180ms ease-in 60ms; }
+  /* These style the shared drawing itself (selectors through .ve-leaf can't reach inside <use>); colours inherit per leaf. */
+  #leaf .vein { fill: none; stroke: var(--v); stroke-width: 1.15; stroke-linecap: round; }
+  #leaf .stem { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+  .ve-leafy.is-shown .ve-leaf,
+  .ve-leafy:has(.ve-btn:focus-visible) .ve-leaf {
+    transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1); opacity: 1;
+    /* arriving: unhurried growth, staggered per leaf, no overshoot */
+    transition: transform var(--t, 400ms) cubic-bezier(0.22, 0.75, 0.3, 1) var(--d), opacity 160ms ease-out var(--d); }
+  /* Mouse and trackpad only: a touchscreen never gets a "stuck" hover. */
+  @media (hover: hover) and (pointer: fine) {
+    .ve-leafy:hover .ve-leaf {
+      transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1); opacity: 1;
+      transition: transform var(--t, 400ms) cubic-bezier(0.22, 0.75, 0.3, 1) var(--d), opacity 160ms ease-out var(--d); }
+  }
+  /* Reduced motion: no growth or turning; the leaves simply fade in place. */
+  @media (prefers-reduced-motion: reduce) {
+    .ve-leaf, .ve-leafy:hover .ve-leaf, .ve-leafy.is-shown .ve-leaf { transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1) !important; transition: opacity 150ms linear !important; }
+  }
+  .simulate-reduced .ve-leaf { transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1) !important; transition: opacity 150ms linear !important; }
+
+  /* Leaf colours: forest and sage mostly, honey now and then. On the dark forest ground, forest leaves become sage. */
+  .ve-leaf.f { --c: var(--leaf-forest); --vc: var(--vein-forest); }
+  .ve-leaf.s { --c: var(--leaf-sage); --vc: var(--vein-sage); }
+  .ve-leaf.h { --c: var(--leaf-honey); --vc: var(--vein-honey); }
+  .ve-ground-forest .ve-leafy { --leaf-forest: #b9cbae; --vein-forest: rgb(36 57 44 / 0.5); }
+
+  /* Three arrangements so neighbouring buttons don't match. --fx/--fy: where on the edge (0–1), --r: direction, --w: size, --d: delay. */
+  .ve-leafy--a .ve-leaf:nth-of-type(1) { --fx: 0.16; --fy: 0;    --r: -26deg; --w: 15px; --d: 0ms;   --t: 420ms; }
+  .ve-leafy--a .ve-leaf:nth-of-type(2) { --fx: 0.31; --fy: 0;    --r: 14deg;  --w: 11px;  --d: 70ms;  --t: 360ms; }
+  .ve-leafy--a .ve-leaf:nth-of-type(3) { --fx: 1;    --fy: 0.42; --r: 74deg;  --w: 17px; --d: 30ms;  --t: 440ms; }
+  .ve-leafy--a .ve-leaf:nth-of-type(4) { --fx: 0.8;  --fy: 1;    --r: 156deg; --w: 12px; --d: 120ms; --t: 380ms; }
+
+  .ve-leafy--b .ve-leaf:nth-of-type(1) { --fx: 0;    --fy: 0.58; --r: -78deg; --w: 16px; --d: 0ms;   --t: 430ms; }
+  .ve-leafy--b .ve-leaf:nth-of-type(2) { --fx: 0.66; --fy: 0;    --r: 20deg;  --w: 14px; --d: 60ms;  --t: 400ms; }
+  .ve-leafy--b .ve-leaf:nth-of-type(3) { --fx: 0.86; --fy: 0;    --r: 46deg;  --w: 11px;  --d: 130ms; --t: 340ms; }
+
+  .ve-leafy--c .ve-leaf:nth-of-type(1) { --fx: 0.1;  --fy: 0;    --r: -38deg; --w: 14px; --d: 0ms;   --t: 410ms; }
+  .ve-leafy--c .ve-leaf:nth-of-type(2) { --fx: 0.52; --fy: 0;    --r: -6deg;  --w: 11px;  --d: 90ms;  --t: 350ms; }
+  .ve-leafy--c .ve-leaf:nth-of-type(3) { --fx: 1;    --fy: 0.3;  --r: 64deg;  --w: 15px; --d: 25ms;  --t: 430ms; }
+  .ve-leafy--c .ve-leaf:nth-of-type(4) { --fx: 0.24; --fy: 1;    --r: -156deg;--w: 13px; --d: 50ms;  --t: 400ms; }
+  .ve-leafy--c .ve-leaf:nth-of-type(5) { --fx: 0.9;  --fy: 1;    --r: 138deg; --w: 11px;  --d: 140ms; --t: 330ms; }
+
+  /* ---- Review page layout (not part of the effect) ---- */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ve-parchment); color: var(--ve-forest); font: 400 1rem/1.6 var(--ve-font-body); }
+  main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+  h1, h2 { font-family: var(--ve-font-display); font-weight: 600; margin: 0 0 0.5rem; line-height: 1.15; }
+  h1 { font-size: clamp(2rem, 5vw, 2.8rem); } h2 { font-size: 1.45rem; }
+  p { margin: 0 0 1rem; } .muted { color: var(--ve-text-muted); }
+  .panel { margin: 2rem 0; padding: 2.25rem clamp(1rem, 4vw, 2.5rem); border-radius: 22px; background: #fffdf7; border: 1px solid rgb(48 77 59 / 0.14); }
+  .row { display: flex; flex-wrap: wrap; gap: 2.25rem 2.5rem; align-items: center; padding: 1.5rem 0.5rem; }
+  .ve-ground-forest { background: var(--ve-forest); color: var(--ve-parchment); border: 0; }
+  .ve-ground-forest .muted { color: rgb(247 243 232 / 0.75); }
+  .label { display: block; margin-top: 0.75rem; font: 800 0.75rem/1 var(--ve-font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ve-text-muted); }
+  .ve-ground-forest .label { color: rgb(247 243 232 / 0.7); }
+  .tools { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; padding: 1rem 1.25rem; border-radius: 14px; background: var(--ve-sage-tint); font-weight: 700; }
+  .tools label { display: inline-flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+  ul.notes { padding-left: 1.2rem; } ul.notes li { margin-bottom: 0.35rem; }
+  .hero { display: grid; gap: 1rem; }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<!-- One leaf, drawn once: blade, midrib, three pairs of veins and a short stem. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="leaf" viewBox="0 0 20 36">
+    <path d="M10 33 C3.2 26.5 1.6 14.5 10 1.5 C18.4 14.5 16.8 26.5 10 33 Z" fill="currentColor"/>
+    <path class="stem" d="M10 32 V36"/>
+    <path class="vein" d="M10 31 V6 M10 25 L5.4 20.6 M10 25 L14.6 20.6 M10 18.6 L6.2 14.8 M10 18.6 L13.8 14.8 M10 12.4 L7.6 9.8 M10 12.4 L12.4 9.8"/>
+  </symbol>
+</svg>
+
+<main>
+  <h1>Leaf hover for buttons</h1>
+  <p class="muted">For review before it goes onto the site. Hover each button (or tab to it with the keyboard). Nothing on the live site has changed.</p>
+  <div class="tools">
+    <label><input type="checkbox" id="show"> Hold all leaves open (to inspect)</label>
+    <label><input type="checkbox" id="reduced"> Preview reduced motion</label>
+  </div>
+
+  <section class="panel" aria-labelledby="p1">
+    <h2 id="p1">On parchment</h2>
+    <div class="row">
+      <div><span class="ve-leafy ve-leafy--a"><a class="ve-btn" href="#">Start your inquiry</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf h"><use href="#leaf"/></svg></span></span><span class="label">Filled</span></div>
+      <div><span class="ve-leafy ve-leafy--b"><a class="ve-btn ve-btn--secondary" href="#">How it works</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg></span></span><span class="label">Outlined</span></div>
+      <div><span class="ve-leafy ve-leafy--c"><a class="ve-btn ve-btn--honey" href="#">See memberships</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg></span></span><span class="label">Honey</span></div>
+      <div><span class="ve-leafy ve-leafy--b"><a class="ve-btn ve-btn--small" href="#">Meet the founders</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf h"><use href="#leaf"/></svg></span></span><span class="label">Small</span></div>
+    </div>
+  </section>
+
+  <section class="panel ve-ground-forest" aria-labelledby="p2">
+    <h2 id="p2">On the forest ground</h2>
+    <p class="muted">Forest-green leaves would vanish here, so they turn a pale sage.</p>
+    <div class="row">
+      <div><span class="ve-leafy ve-leafy--c"><a class="ve-btn ve-btn--honey" href="#">Send an inquiry</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg></span></span><span class="label">Honey</span></div>
+      <div><span class="ve-leafy ve-leafy--a"><a class="ve-btn ve-btn--secondary" href="#">Read the philosophy</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf h"><use href="#leaf"/></svg></span></span><span class="label">Outlined</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="p3">
+    <div class="hero">
+      <h2 id="p3">In context: a call-to-action pair</h2>
+      <p class="muted">Two buttons side by side use different leaf arrangements, so the effect doesn't look stamped.</p>
+      <div class="actions">
+        <span class="ve-leafy ve-leafy--a"><a class="ve-btn" href="#">Start your inquiry</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf h"><use href="#leaf"/></svg></span></span>
+        <span class="ve-leafy ve-leafy--b"><a class="ve-btn ve-btn--secondary" href="#">See sample activities</a><span class="ve-leaves" aria-hidden="true"><svg class="ve-leaf s"><use href="#leaf"/></svg><svg class="ve-leaf f"><use href="#leaf"/></svg><svg class="ve-leaf s"><use href="#leaf"/></svg></span></span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="p4">
+    <h2 id="p4">How it behaves</h2>
+    <ul class="notes muted">
+      <li>3–5 leaves per button, from three arrangements; sizes 11–17px; 330–440ms growth, staggered up to 140ms; no overshoot, glow or spin.</li>
+      <li>Leaves grow from behind the edge and are clipped so they never cross the button: text stays clear, and the button doesn't move beyond its existing 1px hover lift.</li>
+      <li>Leaving the button retracts them together in about 240ms.</li>
+      <li>Keyboard focus shows the leaves too. Touchscreens never show them (no sticky hover). Reduced motion: they fade in place without growing.</li>
+      <li>Pure SVG and CSS, one shared leaf drawing: no scripts or libraries on the site. (The two checkboxes above are for this review page only.)</li>
+      <li>Planned for prominent public calls to action only: hero, inquiry, memberships, founders, and the footer inquiry button. Not on portal or admin controls, or navigation.</li>
+    </ul>
+  </section>
+</main>
+<script>
+  // Review-page helpers only; the effect itself needs no JavaScript.
+  document.getElementById("show").addEventListener("change", (e) => document.querySelectorAll(".ve-leafy").forEach((l) => l.classList.toggle("is-shown", e.target.checked)));
+  document.getElementById("reduced").addEventListener("change", (e) => document.body.classList.toggle("simulate-reduced", e.target.checked));
+  document.querySelectorAll("a[href='#']").forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
+</script>
+</body>
+</html>

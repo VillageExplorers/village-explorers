@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { submitInquiryAction, type InquiryState } from "@/app/(public)/inquiry/actions";
+import { Leafy } from "@/components/ui/Leafy";
 
 /*
   Family inquiry. Submits to a server action that stores it for Bianca and
@@ -17,9 +18,11 @@ const timeOptions = ["A few minutes most days", "A couple of longer sessions", "
 function Submit() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="ve-btn" disabled={pending} aria-busy={pending}>
-      {pending ? "Sending…" : "Send to Village Explorers"}
-    </button>
+    <Leafy arrangement="c">
+      <button type="submit" className="ve-btn" disabled={pending} aria-busy={pending}>
+        {pending ? "Sending…" : "Send to Village Explorers"}
+      </button>
+    </Leafy>
   );
 }
 

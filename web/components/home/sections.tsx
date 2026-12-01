@@ -3,6 +3,7 @@ import { Section, SectionHead, Placeholder } from "@/components/ui/Section";
 import { WoodlandScene, Vignette, Sprig, Trail } from "@/components/illustrations/Woodland";
 import { faqs, founders, hero, membershipIncludes, philosophy, sampleActivity, steps } from "@/content/site";
 import styles from "./home.module.css";
+import { Leafy } from "@/components/ui/Leafy";
 
 /* ---------- Hero ---------- */
 export function Hero() {
@@ -18,12 +19,16 @@ export function Hero() {
           </h1>
           <p className="ve-lede">{hero.lede}</p>
           <div className="ve-actions">
-            <Link href={hero.primary.href} className="ve-btn">
-              {hero.primary.label}
-            </Link>
-            <Link href={hero.secondary.href} className="ve-btn ve-btn--secondary">
-              {hero.secondary.label}
-            </Link>
+            <Leafy arrangement="a">
+              <Link href={hero.primary.href} className="ve-btn">
+                {hero.primary.label}
+              </Link>
+            </Leafy>
+            <Leafy arrangement="b">
+              <Link href={hero.secondary.href} className="ve-btn ve-btn--secondary">
+                {hero.secondary.label}
+              </Link>
+            </Leafy>
           </div>
         </div>
 
@@ -215,13 +220,17 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
           </ul>
           <Placeholder>Plans, names and pricing are being finalised. Nothing can be purchased yet.</Placeholder>
           <div className="ve-actions">
-            <Link href="/inquiry" className="ve-btn">
-              Tell Me About Your Family
-            </Link>
-            {!asPage ? (
-              <Link href="/memberships" className="ve-btn ve-btn--secondary">
-                About memberships
+            <Leafy arrangement="c">
+              <Link href="/inquiry" className="ve-btn">
+                Tell Me About Your Family
               </Link>
+            </Leafy>
+            {!asPage ? (
+              <Leafy arrangement="b">
+                <Link href="/memberships" className="ve-btn ve-btn--secondary">
+                  About memberships
+                </Link>
+              </Leafy>
             ) : null}
           </div>
         </div>
@@ -281,12 +290,16 @@ export function InquiryCta() {
           A few questions about your family&apos;s week, and we&apos;ll be in touch when memberships open.
         </p>
         <div className="ve-actions">
-          <Link href="/inquiry" className="ve-btn ve-btn--honey">
-            Tell Me About Your Family
-          </Link>
-          <Link href="/sample-activities" className="ve-btn ve-btn--secondary">
-            More sample activities
-          </Link>
+          <Leafy arrangement="c" tones={["s", "f", "s", "f", "s"]}>
+            <Link href="/inquiry" className="ve-btn ve-btn--honey">
+              Tell Me About Your Family
+            </Link>
+          </Leafy>
+          <Leafy arrangement="a">
+            <Link href="/sample-activities" className="ve-btn ve-btn--secondary">
+              More sample activities
+            </Link>
+          </Leafy>
         </div>
       </div>
     </Section>

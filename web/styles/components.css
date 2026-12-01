@@ -167,7 +167,96 @@
 }
 @media (max-width: 25rem) {
   .ve-actions .ve-btn { width: 100%; }
+  .ve-actions .ve-leafy { width: 100%; }
 }
+
+/* ---------- Leaf hover (public calls to action only; components/ui/Leafy.tsx) ----------
+   The wrapper takes the button's size, so layout is unchanged. Leaves sit in a
+   layer 40px larger than the button, clipped so nothing shows over the button
+   itself: they grow from behind its edge and never cover the label. */
+.ve-leafy {
+  --pad: 40px;
+  --leaf-forest: var(--ve-forest);
+  --leaf-sage: var(--ve-sage);
+  --leaf-honey: var(--ve-honey);
+  --vein-forest: rgb(247 243 232 / 0.55);
+  --vein-sage: rgb(36 57 44 / 0.5);
+  --vein-honey: rgb(36 57 44 / 0.45);
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  vertical-align: middle;
+}
+.ve-leafy > .ve-btn { position: relative; z-index: 1; flex: 1 1 auto; }
+.ve-leaves {
+  position: absolute;
+  inset: calc(-1 * var(--pad));
+  z-index: 0;
+  pointer-events: none;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--pad) var(--pad), var(--pad) calc(100% - var(--pad)), calc(100% - var(--pad)) calc(100% - var(--pad)), calc(100% - var(--pad)) var(--pad), var(--pad) var(--pad));
+}
+.ve-leaf {
+  --sink: 5px;
+  position: absolute;
+  overflow: visible;
+  left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--fx));
+  top: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--fy));
+  width: var(--w);
+  height: calc(var(--w) * 1.8);
+  color: var(--c);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(calc(var(--r) - 14deg)) translateY(var(--sink)) scale(0.15);
+  opacity: 0;
+  /* leaving: a quick, gentle retraction */
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.7, 0.4), opacity 180ms ease-in 60ms;
+}
+.ve-leaf__vein { fill: none; stroke: var(--vc); stroke-width: 1.15; stroke-linecap: round; }
+.ve-leaf__stem { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ve-leaf--f { --c: var(--leaf-forest); --vc: var(--vein-forest); }
+.ve-leaf--s { --c: var(--leaf-sage); --vc: var(--vein-sage); }
+.ve-leaf--h { --c: var(--leaf-honey); --vc: var(--vein-honey); }
+/* On the forest ground, forest leaves would vanish: they turn pale sage. */
+.ve-ground-forest .ve-leafy { --leaf-forest: #b9cbae; --vein-forest: rgb(36 57 44 / 0.5); }
+
+/* Shown: keyboard focus always; hover only with a mouse or trackpad (no sticky hover on touch). */
+.ve-leafy:has(.ve-btn:focus-visible:not([disabled])) .ve-leaf {
+  transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1);
+  opacity: 1;
+  transition: transform var(--t, 400ms) cubic-bezier(0.22, 0.75, 0.3, 1) var(--d), opacity 160ms ease-out var(--d);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ve-leafy:has(.ve-btn:hover:not([disabled])) .ve-leaf {
+    transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1);
+    opacity: 1;
+    transition: transform var(--t, 400ms) cubic-bezier(0.22, 0.75, 0.3, 1) var(--d), opacity 160ms ease-out var(--d);
+  }
+}
+/* Reduced motion: no growth or turning; the leaves fade in place. */
+@media (prefers-reduced-motion: reduce) {
+  .ve-leaf,
+  .ve-leafy .ve-leaf {
+    transform: translate(-50%, -100%) rotate(var(--r)) translateY(var(--sink)) scale(1) !important;
+    transition: opacity 150ms linear !important;
+  }
+}
+
+/* Three arrangements, so neighbouring buttons don't match.
+   --fx/--fy: point on the edge (0-1); --r: direction; --w: size; --d: delay; --t: duration. */
+.ve-leafy--a .ve-leaf:nth-of-type(1) { --fx: 0.16; --fy: 0;    --r: -26deg;  --w: 15px; --d: 0ms;   --t: 420ms; }
+.ve-leafy--a .ve-leaf:nth-of-type(2) { --fx: 0.31; --fy: 0;    --r: 14deg;   --w: 11px; --d: 70ms;  --t: 360ms; }
+.ve-leafy--a .ve-leaf:nth-of-type(3) { --fx: 1;    --fy: 0.42; --r: 74deg;   --w: 17px; --d: 30ms;  --t: 440ms; }
+.ve-leafy--a .ve-leaf:nth-of-type(4) { --fx: 0.8;  --fy: 1;    --r: 156deg;  --w: 12px; --d: 120ms; --t: 380ms; }
+
+.ve-leafy--b .ve-leaf:nth-of-type(1) { --fx: 0;    --fy: 0.58; --r: -78deg;  --w: 16px; --d: 0ms;   --t: 430ms; }
+.ve-leafy--b .ve-leaf:nth-of-type(2) { --fx: 0.66; --fy: 0;    --r: 20deg;   --w: 14px; --d: 60ms;  --t: 400ms; }
+.ve-leafy--b .ve-leaf:nth-of-type(3) { --fx: 0.86; --fy: 0;    --r: 46deg;   --w: 11px; --d: 130ms; --t: 340ms; }
+
+.ve-leafy--c .ve-leaf:nth-of-type(1) { --fx: 0.1;  --fy: 0;    --r: -38deg;  --w: 14px; --d: 0ms;   --t: 410ms; }
+.ve-leafy--c .ve-leaf:nth-of-type(2) { --fx: 0.52; --fy: 0;    --r: -6deg;   --w: 11px; --d: 90ms;  --t: 350ms; }
+.ve-leafy--c .ve-leaf:nth-of-type(3) { --fx: 1;    --fy: 0.3;  --r: 64deg;   --w: 15px; --d: 25ms;  --t: 430ms; }
+.ve-leafy--c .ve-leaf:nth-of-type(4) { --fx: 0.24; --fy: 1;    --r: -156deg; --w: 13px; --d: 50ms;  --t: 400ms; }
+.ve-leafy--c .ve-leaf:nth-of-type(5) { --fx: 0.9;  --fy: 1;    --r: 138deg;  --w: 11px; --d: 140ms; --t: 330ms; }
 
 /* ---------- Badges ---------- */
 .ve-badge {

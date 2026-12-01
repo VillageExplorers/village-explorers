@@ -6,6 +6,7 @@ import { sampleActivity, type AgeBand } from "@/content/site";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { Trail } from "@/components/illustrations/Woodland";
 import styles from "./home.module.css";
+import { Leafy } from "@/components/ui/Leafy";
 
 const bandOrder: AgeBand[] = ["2-3", "4-5", "together"];
 
@@ -146,9 +147,11 @@ export function SampleActivity({ asPage = false, ground = "parchment" }: { asPag
                     For members, this is where you&apos;d tell us how it went, and next week&apos;s plan would build on it.
                   </p>
                   <div className="ve-actions">
-                    <Link href="/inquiry" className="ve-btn ve-btn--small">
-                      Tell Me About Your Family
-                    </Link>
+                    <Leafy arrangement="b" tones={["s", "f", "h"]}>
+                      <Link href="/inquiry" className="ve-btn ve-btn--small">
+                        Tell Me About Your Family
+                      </Link>
+                    </Leafy>
                     <button type="button" className="ve-btn ve-btn--small ve-btn--secondary" onClick={reset}>
                       Start again
                     </button>
