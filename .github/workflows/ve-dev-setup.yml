@@ -1,0 +1,75 @@
+# Sets up and checks the Supabase dev project (ve-dev) from GitHub, so no
+# personal computer has to hold the Supabase keys.
+#
+# The keys live only in this repository's "ve-dev" environment secrets,
+# which an owner (Bianca or Alex) adds under Settings → Environments → ve-dev:
+#   VE_DEV_DATABASE_URL        Session pooler URI with the database password
+#   VE_DEV_SERVICE_ROLE_KEY    Secret (service_role) API key
+#   VE_DEV_ANON_KEY            Optional: publishable/anon key, lets the check verify Auth settings
+#
+# Runs only when someone presses "Run workflow" on the Actions tab. Pull requests
+# (including from forks) can never trigger it or read these secrets.
+name: ve-dev setup and checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to run"
+        type: choice
+        default: check
+        options:
+          - check          # readiness check + every database test (read-only; tests roll back)
+          - first-setup    # mark as development, apply migrations, load fictional seed, then check
+          - migrate        # apply any new migrations, then check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ve-dev
+  cancel-in-progress: false
+
+jobs:
+  ve-dev:
+    runs-on: ubuntu-latest
+    environment: ve-dev
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VE_ENVIRONMENT: development
+      SUPABASE_URL: https://fhvhfbfzlynxfjnenlen.supabase.co
+      SUPABASE_STORAGE_BUCKET: family-files
+      VE_APP_ORIGIN: http://localhost:4500
+      DATABASE_URL: ${{ secrets.VE_DEV_DATABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.VE_DEV_SERVICE_ROLE_KEY }}
+      SUPABASE_ANON_KEY: ${{ secrets.VE_DEV_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check the secrets are present
+        run: |
+          missing=""
+          [ -n "$DATABASE_URL" ] || missing="$missing VE_DEV_DATABASE_URL"
+          [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || missing="$missing VE_DEV_SERVICE_ROLE_KEY"
+          if [ -n "$missing" ]; then echo "::error::Missing ve-dev environment secrets:$missing"; exit 1; fi
+      - name: Session secret for this run only
+        run: |
+          s=$(openssl rand -hex 32); echo "::add-mask::$s"; echo "VE_AUTH_SECRET=$s" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Apply migrations (first setup marks the database as development)
+        if: inputs.action != 'check'
+        run: |
+          npm run hosted:migrate -- --dry-run
+          if [ "${{ inputs.action }}" = "first-setup" ]; then npm run hosted:migrate -- --init; else npm run hosted:migrate; fi
+      - name: Load the fictional seed
+        if: inputs.action == 'first-setup'
+        run: npm run hosted:seed -- --confirm-fictional-seed
+      - name: Readiness check and database tests
+        run: npm run hosted:validate
