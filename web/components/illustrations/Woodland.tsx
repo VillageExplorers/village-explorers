@@ -44,8 +44,10 @@ export function Trail({ d, color = "var(--ve-honey)", width = 6, gap = 15 }: { d
 function Tree({ x, y, s = 1, canopy, trunk = "#5b4a3a" }: { x: number; y: number; s?: number; canopy: string; trunk?: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g data-scene="tree">
       <rect x="-3" y="-6" width="6" height="26" rx="3" fill={trunk} />
       <path d="M0 -70C22 -70 34 -50 32 -30C40 -22 38 -4 22 0C14 6 -14 6 -22 0C-38 -4 -40 -22 -32 -30C-34 -50 -22 -70 0 -70Z" fill={canopy} />
+      </g>
     </g>
   );
 }
@@ -53,8 +55,10 @@ function Tree({ x, y, s = 1, canopy, trunk = "#5b4a3a" }: { x: number; y: number
 function Pine({ x, y, s = 1, fill }: { x: number; y: number; s?: number; fill: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M0 -64L22 -24H12L28 4H-28L-12 -24H-22Z" fill={fill} />
-      <rect x="-2.5" y="2" width="5" height="12" rx="2" fill="#5b4a3a" />
+      <g data-scene="tree">
+        <path d="M0 -64L22 -24H12L28 4H-28L-12 -24H-22Z" fill={fill} />
+        <rect x="-2.5" y="2" width="5" height="12" rx="2" fill="#5b4a3a" />
+      </g>
     </g>
   );
 }
@@ -62,8 +66,10 @@ function Pine({ x, y, s = 1, fill }: { x: number; y: number; s?: number; fill: s
 function Leaf({ x, y, r = 0, s = 1, fill }: { x: number; y: number; r?: number; s?: number; fill: string }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
-      <path d="M0 0C-9 -10 -9 -26 0 -36C9 -26 9 -10 0 0Z" fill={fill} />
-      <path d="M0 -2V-32" stroke="var(--ve-parchment)" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      <g data-scene="leaf">
+        <path d="M0 0C-9 -10 -9 -26 0 -36C9 -26 9 -10 0 0Z" fill={fill} />
+        <path d="M0 -2V-32" stroke="var(--ve-parchment)" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      </g>
     </g>
   );
 }
@@ -73,29 +79,37 @@ export function WoodlandScene({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 560 440" aria-hidden="true" focusable="false">
       {/* sky disc */}
-      <circle cx="420" cy="96" r="54" fill="var(--ve-honey-tint)" />
+      <circle data-scene="sun" cx="420" cy="96" r="54" fill="var(--ve-honey-tint)" />
       {/* far hills */}
-      <path d="M0 250C80 196 170 184 260 212C340 236 420 190 560 176V440H0Z" fill="var(--ve-sage-tint)" />
-      <Pine x={334} y={214} s={0.62} fill="#b9cbaa" />
-      <Pine x={366} y={206} s={0.5} fill="#b9cbaa" />
-      <Pine x={470} y={186} s={0.58} fill="#b9cbaa" />
+      <g data-scene="far">
+        <path d="M0 250C80 196 170 184 260 212C340 236 420 190 560 176V440H0Z" fill="var(--ve-sage-tint)" />
+        <Pine x={334} y={214} s={0.62} fill="#b9cbaa" />
+        <Pine x={366} y={206} s={0.5} fill="#b9cbaa" />
+        <Pine x={470} y={186} s={0.58} fill="#b9cbaa" />
+      </g>
       {/* middle hill */}
-      <path d="M0 312C110 262 230 262 330 290C420 314 490 286 560 268V440H0Z" fill="#c9d8bd" />
-      <Tree x={120} y={286} s={0.8} canopy="var(--ve-sage)" />
-      <Tree x={176} y={292} s={0.62} canopy="#a9c098" />
-      <Pine x={448} y={286} s={0.85} fill="var(--ve-sage)" />
+      <g data-scene="mid">
+        <path d="M0 312C110 262 230 262 330 290C420 314 490 286 560 268V440H0Z" fill="#c9d8bd" />
+        <Tree x={120} y={286} s={0.8} canopy="var(--ve-sage)" />
+        <Tree x={176} y={292} s={0.62} canopy="#a9c098" />
+        <Pine x={448} y={286} s={0.85} fill="var(--ve-sage)" />
+      </g>
       {/* near hill */}
-      <path d="M0 372C140 334 300 338 420 358C480 368 520 364 560 356V440H0Z" fill="var(--ve-sage)" />
-      <Tree x={500} y={360} s={1.05} canopy="var(--ve-forest)" />
-      <Pine x={40} y={368} s={1.1} fill="var(--ve-forest)" />
-      {/* the trail, receding as it climbs */}
-      <Trail d="M110 440C150 400 250 392 270 360C290 328 230 318 250 296" width={7} gap={17} />
-      <Trail d="M256 288C268 272 300 268 318 256" width={4.5} gap={12} />
-      <Trail d="M326 250C336 244 346 240 356 236" width={3} gap={9} />
-      {/* fallen leaves */}
-      <Leaf x={70} y={420} r={-30} s={0.7} fill="var(--ve-clay)" />
-      <Leaf x={330} y={424} r={24} s={0.6} fill="var(--ve-honey)" />
-      <Leaf x={420} y={410} r={-12} s={0.55} fill="var(--ve-clay)" />
+      <g data-scene="near">
+        <path d="M0 372C140 334 300 338 420 358C480 368 520 364 560 356V440H0Z" fill="var(--ve-sage)" />
+        <Tree x={500} y={360} s={1.05} canopy="var(--ve-forest)" />
+        <Pine x={40} y={368} s={1.1} fill="var(--ve-forest)" />
+        {/* the trail, receding as it climbs */}
+        <g data-scene="trail">
+          <Trail d="M110 440C150 400 250 392 270 360C290 328 230 318 250 296" width={7} gap={17} />
+          <Trail d="M256 288C268 272 300 268 318 256" width={4.5} gap={12} />
+          <Trail d="M326 250C336 244 346 240 356 236" width={3} gap={9} />
+        </g>
+        {/* fallen leaves */}
+        <Leaf x={70} y={420} r={-30} s={0.7} fill="var(--ve-clay)" />
+        <Leaf x={330} y={424} r={24} s={0.6} fill="var(--ve-honey)" />
+        <Leaf x={420} y={410} r={-12} s={0.55} fill="var(--ve-clay)" />
+      </g>
     </svg>
   );
 }
