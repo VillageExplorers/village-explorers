@@ -153,12 +153,15 @@ export function Founders({ asPage = false }: { asPage?: boolean }) {
         {founders.people.map((f) => (
           <article key={f.name} className={styles.founder} aria-labelledby={`founder-${f.first}`}>
             <figure className={styles.portrait}>
-              {/* Intentional placeholder until an authentic photograph is supplied. */}
-              <div className={styles.photoSlot} role="img" aria-label={`Photo of ${f.first}, to be added`}>
-                <Sprig className={styles.photoSprig} color="var(--ve-clay)" />
-                <span>Photo of {f.first}</span>
-                <small>Authentic photo to come</small>
-              </div>
+              <img
+                className={styles.photo}
+                src={f.photo}
+                alt={`Portrait of ${f.name}`}
+                width={640}
+                height={800}
+                loading={asPage ? "eager" : "lazy"}
+                decoding="async"
+              />
             </figure>
             <div className={styles.founderCopy}>
               <h3 id={`founder-${f.first}`} className="ve-h3">
