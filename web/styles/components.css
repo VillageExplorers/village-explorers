@@ -100,6 +100,8 @@
   text-underline-offset: 4px;
 }
 .ve-textlink:hover { text-decoration-color: var(--ve-forest); }
+/* A text link standing on its own line: 44px tall hit area, same look. */
+.ve-textlink--solo { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ---------- Buttons ---------- */
 .ve-btn {

@@ -54,6 +54,70 @@
   align-items: center;
   gap: var(--ve-space-3);
 }
+.discoveryTop :global(.ve-badge) { white-space: nowrap; }
+.discoveryBands {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ve-sage-tint);
+}
+.discoveryBands button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 800 0.875rem/1 var(--ve-font-body);
+  color: var(--ve-sage-ink);
+  cursor: pointer;
+}
+.discoveryBands button[aria-pressed="true"] {
+  background: var(--ve-forest);
+  color: var(--ve-parchment);
+}
+.discoveryStep {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 5.6rem;
+  align-content: start;
+}
+.discoveryStep p { font-size: 0.9875rem; }
+.discoveryCount {
+  font: 800 0.75rem/1.2 var(--ve-font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ve-honey-ink);
+}
+.discoveryNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ve-space-3);
+}
+.discoveryNav button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--ve-forest);
+  background: var(--ve-card);
+  color: var(--ve-forest);
+  font: 700 1.4rem/1 var(--ve-font-display);
+  cursor: pointer;
+}
+.discoveryNav button:disabled { opacity: 0.35; cursor: default; }
+.discoveryDots { display: flex; gap: 6px; }
+.discoveryDots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ve-line-strong); }
+.discoveryDots i[data-on="true"] { background: var(--ve-honey); }
+.discoveryGo {
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ve-forest);
+  font-size: 1rem;
+  cursor: pointer;
+}
 .discoveryMeta {
   font-size: 0.9375rem;
   color: var(--ve-text-muted);
@@ -72,7 +136,7 @@
     left: -2.5rem;
     bottom: -2rem;
     margin: 0;
-    width: 19.5rem;
+    width: 21.5rem;
     transform: rotate(-1deg);
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -226,8 +290,8 @@
   cursor: pointer;
 }
 .checklist input {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: var(--ve-forest);
   flex-shrink: 0;
 }
@@ -412,6 +476,10 @@
   gap: var(--ve-space-6);
 }
 .memberGrid > header { margin-bottom: 0; }
+.memberIntro { display: grid; gap: var(--ve-space-4); }
+.memberIntro > header { margin-bottom: 0; }
+.memberNote { font-size: 0.9375rem; color: var(--ve-text-muted); max-width: 32rem; }
+.memberActions { align-items: center; }
 .memberCard {
   padding: clamp(1.25rem, 1rem + 2vw, 2.25rem);
   display: grid;
