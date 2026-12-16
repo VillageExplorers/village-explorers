@@ -23,6 +23,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Woodland Bloom leaves grow 40px past full-width buttons; clip them at the
+   window edge so phones never scroll sideways. On main and footer rather than
+   body (body overflow would pass to the viewport), and clip rather than hidden
+   so position: sticky keeps working. */
+main,
+footer {
+  overflow-x: clip;
+}
+
 h1,
 h2,
 h3,

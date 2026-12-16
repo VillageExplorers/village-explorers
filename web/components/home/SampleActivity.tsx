@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { sampleActivity, type AgeBand } from "@/content/site";
+import { join, sampleActivity, type AgeBand } from "@/content/site";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { Trail } from "@/components/illustrations/Woodland";
 import styles from "./home.module.css";
 import { Leafy } from "@/components/ui/Leafy";
+import { SAMPLE_BAND_EVENT } from "./HeroDiscovery";
 
 const bandOrder: AgeBand[] = ["2-3", "4-5", "together"];
 
@@ -24,6 +25,15 @@ export function SampleActivity({ asPage = false, ground = "parchment" }: { asPag
     together: [false, false, false, false],
   });
   const groupId = useId();
+  // The hero's Today's Discovery card can open this sample on the version it showed.
+  useEffect(() => {
+    const onBand = (e: Event) => {
+      const b = (e as CustomEvent<AgeBand>).detail;
+      if (b in sampleActivity.bands) setBand(b);
+    };
+    window.addEventListener(SAMPLE_BAND_EVENT, onBand);
+    return () => window.removeEventListener(SAMPLE_BAND_EVENT, onBand);
+  }, []);
   const current = sampleActivity.bands[band];
   const doneSteps = done[band];
   const stepsDone = doneSteps.filter(Boolean).length;
@@ -148,8 +158,8 @@ export function SampleActivity({ asPage = false, ground = "parchment" }: { asPag
                   </p>
                   <div className="ve-actions">
                     <Leafy arrangement="b" tones={["s", "f", "h"]}>
-                      <Link href="/inquiry" className="ve-btn ve-btn--small">
-                        Tell Me About Your Family
+                      <Link href={join.href} className="ve-btn ve-btn--small">
+                        {join.label}
                       </Link>
                     </Leafy>
                     <button type="button" className="ve-btn ve-btn--small ve-btn--secondary" onClick={reset}>

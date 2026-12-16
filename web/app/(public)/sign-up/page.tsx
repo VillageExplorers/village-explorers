@@ -13,7 +13,7 @@ import styles from "../inquiry/inquiry.module.css";
   an approved family receives an invitation email that creates the account.
 */
 
-export const metadata: Metadata = { title: "Sign Up" };
+export const metadata: Metadata = { title: "Join the Village" };
 export const dynamic = "force-dynamic";
 
 const steps = [
@@ -32,14 +32,14 @@ export default async function SignUpPage() {
         <div className={styles.intro}>
           <SectionHead
             as="h1"
-            eyebrow="Sign up"
+            eyebrow="Join the Village"
             titleId="signup-title"
             title={
               <>
                 Join <em>Village Explorers</em>
               </>
             }
-            lede="Every family joins by invitation, so the first step is telling us a little about your week."
+            lede="Joining starts with a short inquiry, not a payment or an account. Tell us a little about your week and Bianca and Alex will take it from there."
           />
           <ol className="ve-signup-steps">
             {steps.map((step) => (
