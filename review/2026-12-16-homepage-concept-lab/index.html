@@ -251,7 +251,7 @@ section.band{padding:clamp(3rem,2rem + 5vw,6rem) 0;position:relative}
 .signs{display:grid;gap:.4rem}
 .sign{position:relative}
 .sign input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
-.sign span{display:flex;align-items:center;gap:.5rem;min-height:46px;padding:.5rem 1.4rem .5rem .9rem;background:#b38a5c;color:#fff8e6;font-weight:800;font-size:.92rem;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);transition:background .15s,transform .2s var(--ease)}
+.sign span{display:flex;align-items:center;gap:.5rem;min-height:46px;padding:.5rem 1.4rem .5rem .9rem;background:#8a6a45;color:#fff8e6;font-weight:800;font-size:.92rem;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);transition:background .15s,transform .2s var(--ease)}
 .sign:nth-child(even) span{margin-left:14px}
 .sign small{font-weight:600;opacity:.85}
 .sign input:checked+span{background:var(--forest);transform:translateX(6px)}
@@ -714,7 +714,7 @@ footer.labfoot{padding:2rem 0 3rem;font-size:.85rem;color:var(--on-dark-muted);b
               </div>
             </div>
             <div class="tbtns">
-              <span class="leafy lc"><button type="button" class="btn honey" id="tdraw">Draw a card</button><span class="leaves" aria-hidden="true"></span></span>
+              <span class="leafy lc"><button type="button" class="btn" id="tdraw">Draw a card</button><span class="leaves" aria-hidden="true"></span></span>
               <button type="button" class="btn sec sm" id="tshuffle">Shuffle</button>
             </div>
             <p class="sr" aria-live="polite" id="tlive"></p>
