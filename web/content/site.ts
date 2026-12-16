@@ -15,10 +15,20 @@ export const publicNav = [
   { href: "/faq", section: "faq", label: "FAQ" },
 ] as const;
 
+/*
+  One enrollment action, one label, one route. Joining starts with the family
+  inquiry on /sign-up (accounts stay invitation-only), so every "join" call to
+  action on the site uses these. "Sign In" stays separate for members.
+*/
+export const join = {
+  href: "/sign-up",
+  label: "Join the Village",
+  note: "Joining starts with a short inquiry. No payment and no account yet.",
+} as const;
+
 export const familyLinks = [
-  { href: "/sign-up", label: "Sign Up" },
+  { href: join.href, label: join.label },
   { href: "/sign-in", label: "Sign In" },
-  { href: "/inquiry", label: "Family Inquiry" },
 ] as const;
 
 export const hero = {
@@ -27,7 +37,7 @@ export const hero = {
   line2: "that fits your family's week.",
   lede: "Guided activities, printables and gentle prompts for parents and caregivers. Built around the time you actually have.",
   primary: { href: "/#sample-activity", label: "See a Sample Activity" },
-  secondary: { href: "/inquiry", label: "Tell Me About Your Family" },
+  secondary: { href: join.href, label: join.label },
 };
 
 export const philosophy = [

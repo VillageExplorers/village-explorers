@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { publicNav } from "@/content/site";
+import { join, publicNav } from "@/content/site";
 import { headerHeight, scrollToSection } from "@/lib/sectionScroll";
 import styles from "./site.module.css";
 
@@ -190,8 +190,8 @@ export function SiteHeader() {
           <Link href="/sign-in" className={styles.signIn} aria-current={pathname === "/sign-in" ? "page" : undefined}>
             Sign In
           </Link>
-          <Link href="/sign-up" className={`ve-btn ve-btn--small ${styles.headerCta}`} aria-current={pathname === "/sign-up" ? "page" : undefined}>
-            Sign Up
+          <Link href={join.href} className={`ve-btn ve-btn--small ${styles.headerCta}`} aria-current={pathname === join.href ? "page" : undefined}>
+            {join.label}
           </Link>
           <button
             ref={toggleRef}
@@ -221,8 +221,8 @@ export function SiteHeader() {
             ))}
           </ul>
           <div className={styles.mobileActions}>
-            <Link href="/sign-up" className="ve-btn">
-              Sign Up
+            <Link href={join.href} className="ve-btn">
+              {join.label}
             </Link>
             <Link href="/sign-in" className="ve-btn ve-btn--secondary">
               Sign In

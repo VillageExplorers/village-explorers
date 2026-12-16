@@ -499,6 +499,30 @@ try {
 
   // ======== Family Enrollment: public inquiry to enrolled family ========
   const visitor = await Actor.create("visitor");
+  // ======== Public homepage: one join action, interactive hero card, no sideways scroll ========
+  await visitor.go("/");
+  check("Homepage: every enrollment link says Join the Village and goes to /sign-up",
+    await visitor.eval(`(() => { const j = [...document.querySelectorAll("a")].filter(a => /join the village/i.test(a.textContent)); return j.length >= 3 && j.every(a => a.getAttribute("href") === "/sign-up") && ![...document.querySelectorAll("a")].some(a => /tell me about your family|family inquiry|^\\s*sign up\\s*$/i.test(a.textContent)); })()`));
+  check("Homepage: the sample activity comes straight after the hero",
+    await visitor.eval(`document.querySelector("[data-hero]")?.nextElementSibling?.id === "sample-activity"`));
+  await visitor.eval(`[...document.querySelectorAll("[data-hero-card] button")].find(b => b.textContent.trim() === "2–3").click(), true`);
+  await visitor.eval(`document.querySelector("[data-hero-card] button[aria-label='Next step']").click(), true`);
+  await sleep(150);
+  check("Homepage: the hero card steps through the chosen age version",
+    await visitor.eval(`document.querySelector("[data-hero-card]").textContent.includes("Step 2 of 4")`));
+  await visitor.eval(`[...document.querySelectorAll("[data-hero-card] button")].find(b => b.textContent.includes("Try the whole activity")).click(), true`);
+  await sleep(900);
+  check("Homepage: Try the whole activity opens the sample on the same age",
+    await visitor.eval(`document.querySelector("#sample-activity input[type=radio][value='2-3']")?.checked === true`));
+  await visitor.viewport(390, 844, true);
+  await visitor.go("/");
+  await sleep(400);
+  check("Homepage: no sideways scroll on a 390px phone",
+    await visitor.eval(`document.documentElement.scrollWidth <= 390`), String(await visitor.eval(`document.documentElement.scrollWidth`)));
+  check("Homepage: footer and header links are at least 44px tall",
+    await visitor.eval(`[...document.querySelectorAll("footer nav a, [data-site-header] a")].filter(a => a.offsetParent).every(a => a.getBoundingClientRect().height >= 44)`));
+  await visitor.viewport(1440, 900, false);
+  check("Old inquiry links land on the join page", (await visitor.status("/inquiry")) === 308);
   await visitor.go("/sign-in");
   check("Sign up: the header and the sign-in page both link to sign up",
     await visitor.eval(`!!document.querySelector("header a[href='/sign-up']") && !!document.querySelector(".ve-auth-foot a[href='/sign-up']")`));

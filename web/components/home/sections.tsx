@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Section, SectionHead, Placeholder } from "@/components/ui/Section";
+import { Section, SectionHead } from "@/components/ui/Section";
 import { WoodlandScene, Vignette, Sprig, Trail } from "@/components/illustrations/Woodland";
-import { faqs, founders, hero, membershipIncludes, philosophy, sampleActivity, steps } from "@/content/site";
+import { faqs, founders, hero, join, membershipIncludes, philosophy, steps } from "@/content/site";
+import { HeroDiscovery } from "./HeroDiscovery";
 import styles from "./home.module.css";
 import { Leafy } from "@/components/ui/Leafy";
 
@@ -34,25 +35,7 @@ export function Hero() {
 
         <div className={styles.heroArt}>
           <WoodlandScene className={styles.scene} />
-          <article className={`ve-card ${styles.discovery}`} aria-labelledby="discovery-title" data-hero-card>
-            <span className={styles.tape} aria-hidden="true" />
-            <div className={styles.discoveryTop}>
-              <span className="ve-eyebrow">Today&apos;s Discovery</span>
-              <span className="ve-badge">{sampleActivity.theme}</span>
-            </div>
-            <h2 id="discovery-title" className="ve-h3">
-              {sampleActivity.title}
-            </h2>
-            <p className={styles.discoveryMeta}>
-              3 leaves, crayons, one sheet of paper
-              <br />
-              {sampleActivity.minutes} minutes · ages 3–5
-            </p>
-            <p className={styles.ask}>Ask: &ldquo;{sampleActivity.ask}&rdquo;</p>
-            <Link href="/#sample-activity" className="ve-textlink">
-              Try it below
-            </Link>
-          </article>
+          <HeroDiscovery />
         </div>
       </div>
     </section>
@@ -186,7 +169,7 @@ export function Founders({ asPage = false }: { asPage?: boolean }) {
       </div>
       {!asPage ? (
         <p className={styles.foundersMore}>
-          <Link href="/founders" className="ve-textlink">
+          <Link href="/founders" className="ve-textlink ve-textlink--solo">
             Read Bianca and Alex&apos;s full stories
           </Link>
         </p>
@@ -200,6 +183,7 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
   return (
     <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} labelledBy="membership-title">
       <div className={styles.memberGrid}>
+        <div className={styles.memberIntro}>
         <SectionHead
           as={asPage ? "h1" : "h2"}
           eyebrow="Memberships"
@@ -211,6 +195,8 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
           }
           lede="Every membership covers your child's weekly plan and everyone who helps care for them."
         />
+        <p className={styles.memberNote}>Plans and pricing are being finalised, so nothing can be bought yet. {join.note}</p>
+        </div>
         <div className={`ve-card ${styles.memberCard}`}>
           <h3 className="ve-h3">Every membership includes</h3>
           <ul className={styles.includes}>
@@ -221,19 +207,16 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
               </li>
             ))}
           </ul>
-          <Placeholder>Plans, names and pricing are being finalised. Nothing can be purchased yet.</Placeholder>
-          <div className="ve-actions">
+          <div className={`ve-actions ${styles.memberActions}`}>
             <Leafy arrangement="c">
-              <Link href="/inquiry" className="ve-btn">
-                Tell Me About Your Family
+              <Link href={join.href} className="ve-btn">
+                {join.label}
               </Link>
             </Leafy>
             {!asPage ? (
-              <Leafy arrangement="b">
-                <Link href="/memberships" className="ve-btn ve-btn--secondary">
-                  About memberships
-                </Link>
-              </Leafy>
+              <Link href="/memberships" className="ve-textlink ve-textlink--solo">
+                About memberships
+              </Link>
             ) : null}
           </div>
         </div>
@@ -290,12 +273,12 @@ export function InquiryCta() {
           Tell us about <em>your explorer</em>
         </h2>
         <p className="ve-lede">
-          A few questions about your family&apos;s week, and we&apos;ll be in touch when memberships open.
+          Joining starts with a few questions about your family&apos;s week. No payment and no account yet: Bianca and Alex read every one and reply by email.
         </p>
         <div className="ve-actions">
           <Leafy arrangement="c" tones={["s", "f", "s", "f", "s"]}>
-            <Link href="/inquiry" className="ve-btn ve-btn--honey">
-              Tell Me About Your Family
+            <Link href={join.href} className="ve-btn ve-btn--honey">
+              {join.label}
             </Link>
           </Leafy>
           <Leafy arrangement="a">
