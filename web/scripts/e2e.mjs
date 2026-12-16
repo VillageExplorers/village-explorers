@@ -499,21 +499,49 @@ try {
 
   // ======== Family Enrollment: public inquiry to enrolled family ========
   const visitor = await Actor.create("visitor");
-  // ======== Public homepage: one join action, interactive hero card, no sideways scroll ========
+  // ======== Public homepage: one join action, interactive trail sections, no sideways scroll ========
   await visitor.go("/");
   check("Homepage: every enrollment link says Join the Village and goes to /sign-up",
     await visitor.eval(`(() => { const j = [...document.querySelectorAll("a")].filter(a => /join the village/i.test(a.textContent)); return j.length >= 3 && j.every(a => a.getAttribute("href") === "/sign-up") && ![...document.querySelectorAll("a")].some(a => /tell me about your family|family inquiry|^\\s*sign up\\s*$/i.test(a.textContent)); })()`));
   check("Homepage: the sample activity comes straight after the hero",
     await visitor.eval(`document.querySelector("[data-hero]")?.nextElementSibling?.id === "sample-activity"`));
-  await visitor.eval(`[...document.querySelectorAll("[data-hero-card] button")].find(b => b.textContent.trim() === "2–3").click(), true`);
-  await visitor.eval(`document.querySelector("[data-hero-card] button[aria-label='Next step']").click(), true`);
+  check("Homepage: the hero signposts lead to the week, the table and the portal preview",
+    await visitor.eval(`["#week","#table","#inside"].every(h => !!document.querySelector("[data-hero] a[href='" + h + "']") && !!document.querySelector(h))`));
+  // Build Your Explorer: choices rebuild the activity, nothing leaves the page
+  const explorerTitle = () => visitor.eval(`document.getElementById("explorer-activity")?.textContent ?? ""`);
+  await sleep(1500); // let the page hydrate before using its controls
+  const before = await explorerTitle();
+  await visitor.eval(`document.querySelector("#sample-activity input[name=interest][value=build]").click(), true`);
+  await sleep(200);
+  check("Homepage: choosing an interest builds a different explorer activity", (await explorerTitle()) !== before && (await explorerTitle()).length > 0);
+  await visitor.eval(`document.querySelector("#sample-activity input[name=age][value='2-3']").click(), true`);
   await sleep(150);
-  check("Homepage: the hero card steps through the chosen age version",
-    await visitor.eval(`document.querySelector("[data-hero-card]").textContent.includes("Step 2 of 4")`));
-  await visitor.eval(`[...document.querySelectorAll("[data-hero-card] button")].find(b => b.textContent.includes("Try the whole activity")).click(), true`);
-  await sleep(900);
-  check("Homepage: Try the whole activity opens the sample on the same age",
-    await visitor.eval(`document.querySelector("#sample-activity input[type=radio][value='2-3']")?.checked === true`));
+  check("Homepage: the explorer has no text inputs (no child data collected)",
+    await visitor.eval(`document.querySelectorAll("#sample-activity input:not([type=radio]):not([type=checkbox]), #sample-activity textarea").length === 0`));
+  // A Week in the Village: tabs switch the journal page, arrow keys move between days
+  await visitor.eval(`document.querySelectorAll("#week [role=tab]")[0].click(), true`);
+  await visitor.eval(`document.querySelectorAll("#week [role=tab]")[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })), true`);
+  await sleep(150);
+  check("Homepage: the week journal tabs answer the arrow keys",
+    await visitor.eval(`document.querySelectorAll("#week [role=tab]")[1].getAttribute("aria-selected") === "true" && document.activeElement === document.querySelectorAll("#week [role=tab]")[1]`));
+  // Around the Table: drawing changes the card
+  const card = () => visitor.eval(`document.getElementById("table-card-prompt")?.textContent ?? ""`);
+  const c1 = await card();
+  await visitor.eval(`[...document.querySelectorAll("#table button")].find(b => b.textContent.trim() === "Draw a card").click(), true`);
+  await sleep(300);
+  check("Homepage: Draw a card shows the next table card", (await card()) !== c1);
+  // Growing Together: the cycle steps forward and the check-in is a preview only
+  await visitor.eval(`[...document.querySelectorAll("#how-it-works button")].find(b => b.textContent.trim() === "Share").click(), true`);
+  await sleep(150);
+  check("Homepage: the growing-together cycle offers the portal's check-in answers",
+    await visitor.eval(`document.querySelectorAll("#how-it-works input[name=cycle-part]").length === 4`));
+  // Inside Your Village: phone tabs switch screens
+  await visitor.eval(`[...document.querySelectorAll("#inside [role=tab]")].find(t => t.textContent.includes("Messages")).click(), true`);
+  await sleep(150);
+  check("Homepage: the portal preview switches to Messages",
+    await visitor.eval(`[...document.querySelectorAll("#inside [role=tab]")].find(t => t.textContent.includes("Messages")).getAttribute("aria-selected") === "true"`));
+  check("Homepage: the page ends with Begin your adventure and a Sign in link",
+    await visitor.eval(`!!document.querySelector("#join a[href='/sign-up']") && !!document.querySelector("#join a[href='/sign-in']")`));
   await visitor.viewport(390, 844, true);
   await visitor.go("/");
   await sleep(400);

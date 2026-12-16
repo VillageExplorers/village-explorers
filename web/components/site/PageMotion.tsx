@@ -156,6 +156,8 @@ export function PageMotion() {
         gsap.utils.toArray<HTMLElement>(".ve-section .ve-card", root).forEach((card) => {
           // Forms are for filling in, not for wobbling.
           if (card.querySelector("input, textarea, select")) return;
+          // Interactive previews (phone frame, explorer result) opt out too.
+          if (card.closest("[data-no-tilt]")) return;
           const rx = gsap.quickTo(card, "rotationX", { duration: 0.5, ease: "power3.out" });
           const ry = gsap.quickTo(card, "rotationY", { duration: 0.5, ease: "power3.out" });
           gsap.set(card, { transformPerspective: 900 });

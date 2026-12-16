@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Hill } from "@/components/illustrations/Woodland";
+import { Hill, Seam, type SeamKind } from "@/components/illustrations/Woodland";
 
 type Ground = "parchment" | "sage" | "clay" | "honey" | "forest";
 
@@ -16,6 +16,8 @@ type SectionProps = {
   ground?: Ground;
   /** Curved hill edge rising into the previous section. Omit for the first section. */
   hill?: 1 | 2 | 3;
+  /** A woodland edge instead of the hill: treeline, torn journal page or stepping stones. */
+  seam?: SeamKind;
   labelledBy?: string;
   className?: string;
   children: ReactNode;
@@ -25,10 +27,10 @@ type SectionProps = {
  * Page section with one of the four approved grounds. Neighbouring sections
  * should never share a ground; the hill marks the change instead of a line.
  */
-export function Section({ id, ground = "parchment", hill, labelledBy, className = "", children }: SectionProps) {
+export function Section({ id, ground = "parchment", hill, seam, labelledBy, className = "", children }: SectionProps) {
   return (
     <section id={id} aria-labelledby={labelledBy} className={`ve-section ve-ground-${ground} ${className}`}>
-      {hill ? <Hill fill={groundFill[ground]} variant={hill} /> : null}
+      {seam ? <Seam kind={seam} fill={groundFill[ground]} /> : hill ? <Hill fill={groundFill[ground]} variant={hill} /> : null}
       <div className="ve-container">{children}</div>
     </section>
   );

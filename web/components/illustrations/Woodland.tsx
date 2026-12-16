@@ -170,3 +170,38 @@ export function Vignette({ kind }: { kind: "question" | "drawer" | "village" | "
     </svg>
   );
 }
+
+/*
+  Woodland seams: other ways for a section to rise into the one above, so the
+  edge hints at what kind of stop comes next. Painted in the section's ground.
+*/
+export type SeamKind = "treeline" | "torn" | "stones";
+
+const canopy = Array.from({ length: 16 }, (_, i) => {
+  const x = i * 92 + 20;
+  const h = [30, 44, 26, 50, 36, 22, 46, 32][i % 8];
+  return `L${x} 64 C${x} ${64 - h}, ${x + 72} ${64 - h}, ${x + 72} 64`;
+}).join(" ");
+const torn = Array.from({ length: 48 }, (_, i) => `L${i * 30 + 15} ${30 + ((i * 37) % 13) - 6}`).join(" ");
+
+export function Seam({ kind, fill }: { kind: SeamKind; fill: string }) {
+  return (
+    <svg className={`ve-hill ve-seam ve-seam--${kind}`} viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {kind === "treeline" && <path d={`M0 64 ${canopy} L1440 64Z`} fill={fill} />}
+      {kind === "torn" && (
+        <>
+          <path d={`M0 64V30 ${torn} L1440 30V64Z`} fill={fill} />
+          <path d={`M0 30 ${torn} L1440 30`} transform="translate(0 1.5)" fill="none" stroke="rgb(48 77 59 / 0.16)" strokeWidth="1.5" />
+        </>
+      )}
+      {kind === "stones" && (
+        <>
+          <path d="M0 64V40C300 18 700 54 1440 26V64Z" fill={fill} />
+          {[180, 380, 590, 800, 1010, 1220].map((x, i) => (
+            <ellipse key={x} cx={x} cy={i % 2 ? 46 : 40} rx="34" ry="9" fill="rgb(48 77 59 / 0.12)" />
+          ))}
+        </>
+      )}
+    </svg>
+  );
+}

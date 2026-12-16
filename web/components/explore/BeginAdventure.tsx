@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Section } from "@/components/ui/Section";
+import { Leafy } from "@/components/ui/Leafy";
+import { join } from "@/content/site";
+import styles from "./explore.module.css";
+
+/** The end of the trail: a lantern, and one clear way to join. */
+export function BeginAdventure() {
+  return (
+    <Section id="join" ground="forest" hill={3} labelledBy="join-title">
+      <div className={styles.begin}>
+        <svg className={styles.lantern} viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+          <circle cx="60" cy="96" r="54" fill="var(--ve-honey)" opacity="0.12" />
+          <path d="M60 8v18" stroke="var(--ve-honey)" strokeWidth="4" strokeLinecap="round" />
+          <path d="M44 40V28h32v12" fill="none" stroke="var(--ve-sage)" strokeWidth="5" strokeLinejoin="round" />
+          <rect x="34" y="40" width="52" height="78" rx="12" fill="var(--ve-forest-deep)" stroke="var(--ve-sage)" strokeWidth="5" />
+          <rect x="46" y="54" width="28" height="50" rx="8" fill="var(--ve-honey)" />
+          <path d="M60 64c-6 8-6 18 0 26 6-8 6-18 0-26z" fill="#fff4cf" />
+          <path d="M28 132c20-8 44-8 64 0" stroke="var(--ve-sage)" strokeWidth="5" strokeLinecap="round" fill="none" />
+        </svg>
+        <h2 id="join-title" className="ve-h2">
+          Begin your <em>adventure</em>
+        </h2>
+        <p className="ve-lede">Joining starts with a few questions about your family&apos;s week. There&apos;s no payment and no account yet. Bianca and Alex read every inquiry and reply by email.</p>
+        <div className="ve-actions">
+          <Leafy arrangement="c" tones={["s", "f", "s", "f", "s"]}>
+            <Link href={join.href} className="ve-btn ve-btn--honey">
+              {join.label}
+            </Link>
+          </Leafy>
+          <Leafy arrangement="a">
+            <Link href="#sample-activity" className="ve-btn ve-btn--secondary">
+              Build another explorer
+            </Link>
+          </Leafy>
+        </div>
+        <p className={styles.beginSignIn}>
+          Already a member? <Link href="/sign-in" className="ve-textlink">Sign in</Link>
+        </p>
+      </div>
+    </Section>
+  );
+}
