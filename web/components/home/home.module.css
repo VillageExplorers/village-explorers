@@ -364,23 +364,16 @@
   min-width: 0;
 }
 .portrait { margin: 0; min-width: 0; width: 100%; max-width: 15rem; }
-.photoSlot {
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
   aspect-ratio: 4 / 5;
-  max-width: 100%;
+  object-fit: cover;
   border-radius: 999px 999px var(--ve-radius-card) var(--ve-radius-card);
-  border: 2px dashed var(--ve-clay);
+  border: 2px solid var(--ve-clay);
   background: var(--ve-card);
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--ve-space-2);
-  padding: var(--ve-space-4);
-  text-align: center;
-  color: var(--ve-clay-ink);
-  font-weight: 800;
 }
-.photoSlot small { font-weight: 600; color: var(--ve-text-muted); }
-.photoSprig { width: 48px; height: 48px; }
 .founderCopy {
   display: grid;
   gap: var(--ve-space-3);

@@ -119,6 +119,7 @@ export const founders = {
     {
       first: "Bianca",
       name: "Bianca Caruthers",
+      photo: "/founders/bianca.jpg",
       role: "Co-founder · Early childhood educator and nanny",
       strengths: ["Infant classroom teaching", "In-home care", "B.A. Education, in progress", "ASL"],
       bio: [
@@ -129,6 +130,7 @@ export const founders = {
     {
       first: "Alex",
       name: "Alex Tussing",
+      photo: "/founders/alex.jpg",
       role: "Co-founder · Adapted activities and inclusive play",
       strengths: ["Six years nannying, newborn to 10", "Former RBT", "STNA", "Fluent in ASL"],
       bio: [
