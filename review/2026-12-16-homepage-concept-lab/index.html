@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Village Explorers homepage concept lab</title>
+<meta name="claude:search" content="An interactive concept lab for a family learning website's homepage: an audit of the current page with annotated screenshots, a current versus proposed visitor journey, and working prototypes of a woodland trail, an activity builder, a weekly journal, conversation cards, a feedback cycle, a portal preview and a membership finder. Parchment, forest green and honey storybook styling with desktop and mobile toggles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Nunito+Sans:ital,opsz,wght@0,6..12,400..800;1,6..12,400..800&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from web/styles/tokens.css (Curious Woodland, locked palette). */
+:root{
+  --forest:#304d3b;--sage:#91ad80;--honey:#eac66b;--clay:#d58b70;--parch:#f7f3e8;
+  --forest-deep:#24392c;--sage-ink:#4f6b42;--honey-ink:#7a5a12;--clay-ink:#9a4e35;
+  --sage-tint:#e6eddf;--honey-tint:#f6e6bc;--clay-tint:#f3ddd3;--card:#fffdf8;
+  --muted:#4e6355;--line:rgb(48 77 59/.14);--line2:rgb(48 77 59/.32);--on-dark-muted:#cfdbc8;
+  --display:"Fraunces",Georgia,serif;--body:"Nunito Sans","Segoe UI",system-ui,sans-serif;
+  --r-card:20px;--r-panel:14px;--r-btn:14px;
+  --shadow:0 1px 0 rgb(48 77 59/.06),0 14px 30px -18px rgb(36 57 44/.45);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--parch);color:var(--forest);font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3,h4{font-family:var(--display);font-variation-settings:"SOFT" 50,"WONK" 1;font-weight:600;line-height:1.1;margin:0;text-wrap:balance;color:var(--forest)}
+h1 em,h2 em,h3 em{font-style:italic;font-weight:500}
+p,ul,ol,figure,dl{margin:0}
+img,svg{max-width:100%;display:block}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--honey);outline-offset:3px;border-radius:4px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.eyebrow{font:800 .78rem/1.3 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--sage-ink)}
+.muted{color:var(--muted)}
+.lede{font-size:1.125rem;color:var(--muted);max-width:44rem}
+.h2{font-size:clamp(1.75rem,1.35rem + 1.6vw,2.4rem)}
+.h3{font-size:clamp(1.2rem,1.1rem + .5vw,1.45rem)}
+.small{font-size:.875rem}
+.badge{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .65rem;border-radius:999px;font:800 .75rem/1.2 var(--body);letter-spacing:.03em;background:var(--sage-tint);color:var(--sage-ink)}
+.badge.h{background:var(--honey-tint);color:var(--honey-ink)}
+.badge.c{background:var(--clay-tint);color:var(--clay-ink)}
+.badge.f{background:var(--forest);color:var(--parch)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.sample{font-size:.8125rem;color:var(--muted);font-style:italic}
+
+/* Buttons + Woodland Bloom (copied from web/styles/components.css "Leaf hover", unchanged) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.7rem 1.3rem;border-radius:var(--r-btn);border:2px solid var(--forest);background:var(--forest);color:var(--parch);font:800 .97rem/1.2 var(--body);text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--forest-deep);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--forest-deep)}
+.btn.sec{background:transparent;color:var(--forest);box-shadow:none}
+.btn.honey{background:var(--honey);border-color:var(--honey);color:var(--forest-deep);box-shadow:0 3px 0 #b8953c}
+.btn.sm{min-height:40px;padding:.45rem .9rem;font-size:.9rem}
+.leafy{--pad:40px;--leaf-forest:var(--forest);--leaf-sage:var(--sage);--leaf-honey:var(--honey);--vein-forest:rgb(247 243 232/.55);--vein-sage:rgb(36 57 44/.5);--vein-honey:rgb(36 57 44/.45);position:relative;display:inline-flex;isolation:isolate;vertical-align:middle}
+.leafy>.btn{position:relative;z-index:1;flex:1 1 auto}
+.leaves{position:absolute;inset:calc(-1*var(--pad));z-index:0;pointer-events:none;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,var(--pad) var(--pad),var(--pad) calc(100% - var(--pad)),calc(100% - var(--pad)) calc(100% - var(--pad)),calc(100% - var(--pad)) var(--pad),var(--pad) var(--pad))}
+.leaf{--sink:5px;position:absolute;overflow:visible;left:calc(var(--pad) + (100% - 2*var(--pad))*var(--fx));top:calc(var(--pad) + (100% - 2*var(--pad))*var(--fy));width:var(--w);height:calc(var(--w)*1.8);color:var(--c);transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(calc(var(--r) - 14deg)) translateY(var(--sink)) scale(.15);opacity:0;transition:transform 240ms cubic-bezier(.4,0,.7,.4),opacity 180ms ease-in 60ms}
+.leaf .v{fill:none;stroke:var(--vc);stroke-width:1.15;stroke-linecap:round}
+.leaf .s{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.leaf.f{--c:var(--leaf-forest);--vc:var(--vein-forest)}.leaf.s{--c:var(--leaf-sage);--vc:var(--vein-sage)}.leaf.h{--c:var(--leaf-honey);--vc:var(--vein-honey)}
+.g-forest .leafy{--leaf-forest:#b9cbae;--vein-forest:rgb(36 57 44/.5)}
+.leafy:has(.btn:focus-visible) .leaf{transform:translate(-50%,-100%) rotate(var(--r)) translateY(var(--sink)) scale(1);opacity:1;transition:transform var(--t,400ms) cubic-bezier(.22,.75,.3,1) var(--d),opacity 160ms ease-out var(--d)}
+@media (hover:hover) and (pointer:fine){.leafy:has(.btn:hover) .leaf{transform:translate(-50%,-100%) rotate(var(--r)) translateY(var(--sink)) scale(1);opacity:1;transition:transform var(--t,400ms) cubic-bezier(.22,.75,.3,1) var(--d),opacity 160ms ease-out var(--d)}}
+.la .leaf:nth-of-type(1){--fx:.16;--fy:0;--r:-26deg;--w:15px;--d:0ms;--t:420ms}.la .leaf:nth-of-type(2){--fx:.31;--fy:0;--r:14deg;--w:11px;--d:70ms;--t:360ms}.la .leaf:nth-of-type(3){--fx:1;--fy:.42;--r:74deg;--w:17px;--d:30ms;--t:440ms}.la .leaf:nth-of-type(4){--fx:.8;--fy:1;--r:156deg;--w:12px;--d:120ms;--t:380ms}
+.lb .leaf:nth-of-type(1){--fx:0;--fy:.58;--r:-78deg;--w:16px;--d:0ms;--t:430ms}.lb .leaf:nth-of-type(2){--fx:.66;--fy:0;--r:20deg;--w:14px;--d:60ms;--t:400ms}.lb .leaf:nth-of-type(3){--fx:.86;--fy:0;--r:46deg;--w:11px;--d:130ms;--t:340ms}
+.lc .leaf:nth-of-type(1){--fx:.1;--fy:0;--r:-38deg;--w:14px;--d:0ms;--t:410ms}.lc .leaf:nth-of-type(2){--fx:.52;--fy:0;--r:-6deg;--w:11px;--d:90ms;--t:350ms}.lc .leaf:nth-of-type(3){--fx:1;--fy:.3;--r:64deg;--w:15px;--d:25ms;--t:430ms}.lc .leaf:nth-of-type(4){--fx:.24;--fy:1;--r:-156deg;--w:13px;--d:50ms;--t:400ms}.lc .leaf:nth-of-type(5){--fx:.9;--fy:1;--r:138deg;--w:11px;--d:140ms;--t:330ms}
+
+/* Chips (radio/checkbox) */
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{position:relative;display:inline-flex}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.5rem .95rem;border:2px solid var(--line2);border-radius:999px;background:var(--card);font-weight:800;font-size:.92rem;transition:background .15s,border-color .15s}
+.chip input:checked+span{background:var(--forest);border-color:var(--forest);color:var(--parch)}
+.chip input:focus-visible+span{outline:3px solid var(--honey);outline-offset:2px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--sage-tint);border:1px solid var(--line)}
+.seg button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:.35rem .9rem;font-weight:800;font-size:.85rem;cursor:pointer;color:var(--sage-ink)}
+.seg button[aria-pressed=true]{background:var(--forest);color:var(--parch)}
+
+/* Lab chrome */
+.top{position:sticky;top:0;z-index:50;background:var(--forest);color:var(--parch)}
+.top .wrap{display:flex;align-items:center;gap:1rem;min-height:64px}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex:none}
+.brand b{font:600 1.15rem/1 var(--display)}
+.brand i{font:italic 500 1.15rem/1 var(--display);color:var(--honey)}
+.labnav{display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none;margin-left:auto;padding:.5rem 0}
+.labnav::-webkit-scrollbar{display:none}
+.labnav a{flex:none;text-decoration:none;font-weight:800;font-size:.85rem;padding:.45rem .7rem;border-radius:999px;color:var(--on-dark-muted);display:flex;align-items:center;gap:.4rem}
+.labnav a:hover,.labnav a[aria-current=true]{background:rgb(247 243 232/.12);color:var(--parch)}
+.labnav a i{width:7px;height:7px;border-radius:50%;background:var(--honey);opacity:.35}
+.labnav a[aria-current=true] i{opacity:1}
+.banner{background:var(--honey-tint);color:var(--honey-ink);font-weight:700;font-size:.875rem;text-align:center;padding:.5rem 1rem}
+section.band{padding:clamp(3rem,2rem + 5vw,6rem) 0;position:relative}
+.g-parch{background:var(--parch)}.g-sage{background:var(--sage-tint)}.g-clay{background:var(--clay-tint)}.g-honey{background:#fbf1d6}.g-forest{background:var(--forest);color:var(--parch)}
+.g-forest h2,.g-forest h3{color:var(--parch)}.g-forest .muted,.g-forest .lede{color:var(--on-dark-muted)}.g-forest .eyebrow{color:var(--honey)}
+.hill{position:absolute;left:0;right:0;top:-1px;height:44px;width:100%;transform:translateY(-99%)}
+.head{display:grid;gap:.8rem;margin-bottom:2rem;max-width:52rem}
+
+/* Intro */
+.intro{display:grid;gap:2rem;align-items:center}
+@media(min-width:900px){.intro{grid-template-columns:1.05fr .95fr}}
+.intro h1{font-size:clamp(2.4rem,1.6rem + 3.4vw,3.9rem);line-height:1.04}
+.labmap{position:relative}
+.stops{display:grid;gap:.6rem;list-style:none;padding:0;margin:1.5rem 0 0}
+.stops a{display:grid;grid-template-columns:40px 1fr;gap:.8rem;align-items:center;text-decoration:none;padding:.55rem .75rem;border-radius:var(--r-panel);background:var(--card);border:1px solid var(--line)}
+.stops a:hover{border-color:var(--sage)}
+.stops b{display:block;font:600 1.05rem/1.2 var(--display)}
+.stops span{font-size:.875rem;color:var(--muted)}
+.stops svg{width:40px;height:40px}
+.rules{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+
+/* Audit */
+.audit{display:grid;gap:1.5rem}
+@media(min-width:960px){.audit{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}}
+.shot{position:sticky;top:84px;display:grid;gap:.75rem}
+.shotframe{position:relative;height:min(70vh,640px);overflow:auto;border-radius:var(--r-panel);border:1px solid var(--line2);background:#fff;box-shadow:var(--shadow);scroll-behavior:smooth}
+.shotframe.m{max-width:300px;margin:0 auto;border-radius:28px;border:8px solid var(--forest-deep)}
+.shotframe img{width:100%;height:auto}
+.mark{position:absolute;left:0;right:0;background:rgb(234 198 107/.28);outline:3px solid var(--honey);outline-offset:-3px;pointer-events:none;transition:top .3s var(--ease),height .3s var(--ease)}
+.findings{display:grid;gap:1.4rem}
+.fgroup h3{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}
+.flist{display:grid;gap:.5rem;list-style:none;padding:0}
+.flist button{display:grid;grid-template-columns:auto 1fr;gap:.75rem;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);padding:.8rem 1rem;cursor:pointer}
+.flist button:hover,.flist button[aria-pressed=true]{border-color:var(--forest);box-shadow:var(--shadow)}
+.flist .where{font:800 .72rem/1 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--sage-ink);background:var(--sage-tint);border-radius:999px;padding:.35rem .55rem;align-self:start;white-space:nowrap}
+.flist strong{display:block;margin-bottom:.15rem}
+.flist p{font-size:.92rem;color:var(--muted)}
+.score{display:grid;gap:0;border-radius:var(--r-card);overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.score div{display:grid;grid-template-columns:minmax(0,11rem) 6.5rem minmax(0,1fr);gap:.8rem;padding:.75rem 1rem;border-top:1px solid var(--line);align-items:baseline}
+.score div:first-child{border-top:0}
+.score b{font-size:.95rem}
+.score p{font-size:.9rem;color:var(--muted)}
+.meter{display:inline-flex;gap:3px}
+.meter i{width:16px;height:8px;border-radius:4px;background:var(--line)}
+.meter i.on{background:var(--sage-ink)}
+@media(max-width:620px){.score div{grid-template-columns:1fr auto}.score p{grid-column:1/-1}}
+
+/* Journey compare */
+.jgrid{display:grid;gap:1.5rem}
+.jrow{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:1.2rem;box-shadow:var(--shadow)}
+.jrow h3{margin-bottom:.3rem}
+.jtrack{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:.5rem;overflow-x:auto;padding:1.2rem .2rem .6rem;scroll-snap-type:x proximity}
+.jtrack::before{content:"";position:absolute;left:30px;right:30px;top:38px;border-top:4px dotted var(--honey)}
+.jstop{position:relative;scroll-snap-align:start;display:grid;justify-items:center;text-align:center;gap:.35rem}
+.jstop .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 .85rem/1 var(--body);background:var(--sage-tint);color:var(--sage-ink);border:3px solid var(--card);box-shadow:0 0 0 2px var(--line2)}
+.jstop b{font-size:.84rem;line-height:1.25}
+.jstop small{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.st-discover .dot{background:var(--honey-tint);color:var(--honey-ink)}.st-understand .dot{background:var(--sage-tint);color:var(--sage-ink)}.st-participate .dot{background:var(--forest);color:var(--parch)}.st-trust .dot{background:var(--clay-tint);color:var(--clay-ink)}.st-decide .dot{background:#e9e4d4;color:var(--forest)}.st-join .dot{background:var(--honey);color:var(--forest-deep)}
+.jstop.asks .dot{box-shadow:0 0 0 3px var(--clay)}
+.jstop .tag{font-size:.7rem;font-weight:800;color:var(--clay-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.85rem;margin-top:.4rem}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.legend i{width:12px;height:12px;border-radius:50%}
+.verdict{display:grid;gap:1rem}
+@media(min-width:860px){.verdict{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.verdict .card{padding:1.2rem}
+.verdict h4{font-size:1.1rem;margin-bottom:.4rem}
+.verdict p{font-size:.94rem;color:var(--muted)}
+
+/* Architecture */
+.arch{display:grid;gap:1.5rem}
+@media(min-width:960px){.arch{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}}
+.strip{display:grid;gap:4px;list-style:none;padding:8px;border-radius:var(--r-card);background:var(--card);border:1px solid var(--line);position:sticky;top:84px}
+.strip button{display:grid;grid-template-columns:30px 1fr auto;gap:.6rem;align-items:center;width:100%;text-align:left;border:2px solid transparent;border-radius:12px;padding:.55rem .65rem;cursor:pointer;font-weight:800;font-size:.9rem}
+.strip button[aria-selected=true]{border-color:var(--forest)}
+.strip .n{font:600 1rem/1 var(--display);opacity:.7}
+.strip .lay{width:44px;height:22px;display:grid;gap:2px}
+.strip .lay i{background:currentColor;opacity:.35;border-radius:2px}
+.archpanel{padding:1.4rem}
+.archpanel dl{display:grid;gap:.9rem;margin-top:1rem}
+@media(min-width:700px){.archpanel dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.archpanel dt{font:800 .75rem/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--sage-ink);margin-bottom:.2rem}
+.archpanel dd{margin:0;font-size:.95rem}
+.archpanel .hook{grid-column:1/-1;background:var(--honey-tint);border-radius:var(--r-panel);padding:.8rem 1rem}
+.archpanel .hook dt{color:var(--honey-ink)}
+
+/* Experience stages */
+.exp{display:grid;gap:1.2rem}
+.exphead{display:grid;gap:.6rem}
+@media(min-width:900px){.exphead{grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:2rem;align-items:end}}
+.why{display:grid;gap:.5rem;font-size:.93rem;background:rgb(255 253 248/.6);border:1px dashed var(--line2);border-radius:var(--r-panel);padding:.9rem 1rem}
+.g-forest .why{background:rgb(247 243 232/.06);border-color:rgb(247 243 232/.3)}
+.why b{font-weight:800}
+.purposes{display:flex;flex-wrap:wrap;gap:.35rem}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between}
+.controls .grp{display:flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:800;color:var(--muted)}
+.g-forest .controls .grp{color:var(--on-dark-muted)}
+.stage{container-type:inline-size;margin:0 auto;width:100%;transition:max-width .35s var(--ease)}
+.stage.mobile{max-width:390px}
+.stage.mobile>.device{border:10px solid var(--forest-deep);border-radius:34px;overflow:hidden;box-shadow:0 24px 50px -24px rgb(36 57 44/.6)}
+.g-forest .stage.mobile>.device{border-color:#16241b}
+.device{background:var(--parch);color:var(--forest);border-radius:var(--r-card);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+.becomes{font-size:.85rem;color:var(--muted)}
+.g-forest .becomes{color:var(--on-dark-muted)}
+.becomes code{font-size:.82rem;background:rgb(48 77 59/.08);padding:.1rem .35rem;border-radius:6px}
+.g-forest .becomes code{background:rgb(247 243 232/.12)}
+
+/* Hero prototypes */
+.hero{position:relative;min-height:540px;display:grid;overflow:hidden}
+.heroA{background:linear-gradient(var(--parch) 0 40%,var(--sage-tint) 40%)}
+.heroA svg.scene{position:absolute;inset:auto 0 0 0;width:100%;height:78%}
+.heroA .copy{position:relative;z-index:2;padding:2rem 1.4rem;display:grid;gap:1rem;align-content:start;max-width:34rem}
+.heroA h2,.heroB h2{font-size:clamp(2.1rem,1.3rem + 4.4cqi,3.6rem);line-height:1.04}
+.heroA .copy p{font-size:1.05rem;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:.75rem}
+.posts{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:.5rem;padding:0 1.4rem 1.4rem;align-self:end}
+.post{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem .9rem;border-radius:8px 18px 18px 8px;background:#8a6a45;color:#fff8e6;font-weight:800;font-size:.9rem;text-decoration:none;box-shadow:0 3px 0 #5b4a3a;min-height:44px}
+.post:hover{background:#7a5c3a}
+@container (min-width:760px){
+  .heroA .copy{padding:3.2rem 3rem}
+  .posts{position:absolute;right:6%;top:24%;flex-direction:column;align-items:flex-start;padding:0}
+  .posts .post:nth-child(2){margin-left:22px}.posts .post:nth-child(3){margin-left:8px}
+  .posts::before{content:"";position:absolute;left:18px;top:-24px;bottom:-140px;width:12px;border-radius:6px;background:#6e5338;z-index:-1}
+}
+.heroB{background:var(--parch);padding:2rem 1.4rem;gap:2rem;align-content:center}
+@container (min-width:760px){.heroB{grid-template-columns:1.1fr .9fr;padding:3rem;align-items:center}}
+.journal{position:relative;background:var(--card);border-radius:6px 18px 18px 6px;padding:1.4rem 1.4rem 1.2rem 2rem;box-shadow:var(--shadow);border:1px solid var(--line);transform:rotate(-1.5deg)}
+.journal::before{content:"";position:absolute;left:10px;top:12px;bottom:12px;border-left:2px dashed var(--line2)}
+.tape{position:absolute;top:-12px;left:40%;width:84px;height:24px;background:rgb(234 198 107/.75);transform:rotate(-4deg);border-radius:3px}
+.note{margin-top:1rem;padding:.8rem 1rem;background:var(--clay-tint);border-radius:var(--r-panel);font-size:.92rem;transform:rotate(1deg)}
+.note .sig{font:italic 500 1.05rem/1.2 var(--display);color:var(--clay-ink);margin-top:.3rem}
+
+/* Woodland trail demo */
+.trailbox{position:relative;height:540px;overflow-y:auto;overscroll-behavior:contain;background:var(--parch)}
+.trailbox .satchel{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:rgb(247 243 232/.95);border-bottom:1px solid var(--line);backdrop-filter:blur(4px);font-size:.82rem;font-weight:800}
+.satchel .found{display:flex;gap:4px;margin-left:auto}
+.satchel .found button{width:34px;height:34px;border-radius:50%;border:2px dashed var(--line2);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.satchel .found button.got{border:2px solid var(--sage);background:var(--sage-tint)}
+.satchel .found svg{width:20px;height:20px;opacity:.25}
+.satchel .found button.got svg{opacity:1}
+.tsec{position:relative;padding:3rem 1.4rem 3rem 4.2rem;min-height:300px}
+.tsec h3{font-size:1.5rem;margin-bottom:.4rem}
+.tsec p{max-width:30rem;color:var(--muted)}
+.tsec .disc{position:absolute;left:14px;top:2.6rem;width:40px;height:40px;transform:scale(.4) rotate(-20deg);opacity:0;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.tsec.seen .disc{transform:none;opacity:1}
+.tsec .fill{height:70px;border-radius:12px;background:rgb(48 77 59/.06);margin-top:1rem;max-width:30rem}
+.trailsvg{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1}
+.trailsvg path.base{fill:none;stroke:var(--line2);stroke-width:4;stroke-linecap:round;stroke-dasharray:0 13}
+.trailsvg path.walk{fill:none;stroke:var(--honey);stroke-width:6;stroke-linecap:round}
+.tsec>*:not(.disc){position:relative;z-index:2}
+.trailbox.B .tsec{padding-left:1.4rem}
+.trailbox.B .tsec .disc{left:auto;right:16px;top:auto;bottom:-20px}
+
+/* Build your explorer */
+.bye{display:grid;gap:0}
+@container (min-width:820px){.bye{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+.bye .pick{padding:1.4rem;display:grid;gap:1.2rem;background:linear-gradient(var(--parch),var(--sage-tint))}
+.bye fieldset{border:0;padding:0;margin:0;display:grid;gap:.5rem}
+.bye legend{font-weight:800;font-size:.95rem;margin-bottom:.45rem;padding:0}
+.signs{display:grid;gap:.4rem}
+.sign{position:relative}
+.sign input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.sign span{display:flex;align-items:center;gap:.5rem;min-height:46px;padding:.5rem 1.4rem .5rem .9rem;background:#b38a5c;color:#fff8e6;font-weight:800;font-size:.92rem;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);transition:background .15s,transform .2s var(--ease)}
+.sign:nth-child(even) span{margin-left:14px}
+.sign small{font-weight:600;opacity:.85}
+.sign input:checked+span{background:var(--forest);transform:translateX(6px)}
+.sign input:focus-visible+span{outline:3px solid var(--honey);outline-offset:2px}
+.result{padding:1.4rem;display:grid;gap:1rem;align-content:start;background:var(--card);border-left:1px solid var(--line)}
+.result .who{font:italic 500 1.05rem/1.35 var(--display);color:var(--sage-ink)}
+.result h3{font-size:1.65rem}
+.objective{background:var(--honey-tint);border-radius:var(--r-panel);padding:.8rem 1rem}
+.objective b{display:block;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--honey-ink)}
+.cols2{display:grid;gap:1rem}
+@container (min-width:520px){.cols2{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
+.result ul,.result ol{padding-left:1.15rem;display:grid;gap:.3rem;font-size:.95rem}
+.result h4{font:800 .78rem/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--sage-ink);margin-bottom:.4rem}
+.ways{display:grid;gap:.6rem}
+@container (min-width:520px){.ways{grid-template-columns:1fr 1fr}}
+.way{border-radius:var(--r-panel);padding:.8rem 1rem;border:1px solid var(--line);font-size:.93rem}
+.way b{display:block;font-family:var(--display);font-size:1.02rem;margin-bottom:.2rem}
+.way.main{background:var(--sage-tint)}
+.way.alt{background:var(--clay-tint)}
+.result .ext{color:var(--sage-ink);font-weight:700}
+.flash{animation:flash .5s var(--ease)}
+@keyframes flash{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Week journal */
+.jbook{display:grid;background:#efe6cf;padding:10px}
+.jtabs{display:flex;gap:4px;overflow-x:auto;padding:0 4px;scrollbar-width:none}
+.jtabs button{flex:1 0 auto;min-width:56px;min-height:46px;border:0;border-radius:12px 12px 0 0;background:#e3d6b5;font-weight:800;cursor:pointer;color:var(--forest);padding:.4rem .7rem;display:grid;line-height:1.1}
+.jtabs button small{font-size:.68rem;font-weight:700;opacity:.75}
+.jtabs button[aria-selected=true]{background:var(--card)}
+.spread{display:grid;background:var(--card);border-radius:0 0 14px 14px;position:relative;min-height:380px}
+@container (min-width:760px){.spread{grid-template-columns:1fr 1fr}.spread::after{content:"";position:absolute;left:50%;top:14px;bottom:14px;border-left:2px solid #eadfc4;box-shadow:-6px 0 12px -8px rgb(36 57 44/.25)}}
+.page{padding:1.4rem 1.5rem;display:grid;gap:.8rem;align-content:start;background-image:repeating-linear-gradient(transparent 0 30px,rgb(48 77 59/.06) 30px 31px)}
+.page h3{font-size:1.6rem}
+.taped{position:relative;background:#fffef9;border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem .8rem;transform:rotate(-1deg);box-shadow:0 6px 14px -10px rgb(36 57 44/.5)}
+.taped::before{content:"";position:absolute;top:-10px;left:20px;width:60px;height:20px;background:rgb(145 173 128/.6);transform:rotate(-6deg)}
+.taped ul{padding-left:1.1rem;font-size:.94rem}
+.who-chip{display:inline-flex;gap:.4rem;align-items:center;font-weight:800;font-size:.85rem;background:var(--sage-tint);padding:.35rem .7rem;border-radius:999px;color:var(--sage-ink)}
+.ask{font:italic 500 1.1rem/1.35 var(--display);background:var(--honey-tint);padding:.8rem 1rem;border-radius:var(--r-panel)}
+.weekbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.8rem 1rem;background:var(--forest);color:var(--parch);border-radius:14px 14px 0 0;margin:0 4px}
+@container (min-width:620px){.weekbar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.weekbar div{display:grid}
+.weekbar b{font:600 1.35rem/1.1 var(--display);color:var(--honey)}
+.weekbar span{font-size:.78rem;color:var(--on-dark-muted)}
+.mood{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* Around the table */
+.table{display:grid;gap:1.4rem;padding:1.6rem 1.4rem;background:radial-gradient(circle at 50% 120%,#c9744f 0,var(--clay) 55%,#cf8467 100%);color:var(--forest-deep)}
+@container (min-width:760px){.table{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;padding:2.4rem}}
+.table h3{font-size:2rem;color:var(--forest-deep)}
+.table p{color:#3d2a20}
+.deck{position:relative;height:330px;perspective:1200px;max-width:340px;width:100%;margin:0 auto}
+.tc{position:absolute;inset:0 30px;border-radius:18px;transform-style:preserve-3d;transition:transform .6s var(--ease)}
+.tc .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;padding:1.3rem;display:grid;align-content:center;justify-items:center;text-align:center;gap:.6rem;box-shadow:0 18px 30px -18px rgb(36 57 44/.7)}
+.tc .front{background:var(--forest);color:var(--parch);border:6px solid var(--card)}
+.tc .back{background:var(--card);transform:rotateY(180deg);border:1px solid var(--line);align-content:start;text-align:left;justify-items:start}
+.tc.flipped{transform:rotateY(180deg)}
+.tc .back .prompt{font:600 1.3rem/1.25 var(--display)}
+.tc .back ol{padding-left:1.1rem;font-size:.9rem}
+.tc .tod{font-size:.88rem;background:var(--sage-tint);border-radius:10px;padding:.5rem .7rem;width:100%}
+.under{position:absolute;inset:8px 30px -8px;border-radius:18px;background:#e7dcc3;transform:rotate(4deg)}
+.under.u2{transform:rotate(-5deg);background:#efe6d0}
+.deck.shuffling .under{animation:wig .5s var(--ease)}
+.deck.shuffling .under.u2{animation-direction:reverse}
+@keyframes wig{50%{transform:translate(40px,-10px) rotate(14deg)}}
+.tbtns{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem}
+.tfilter{display:flex;gap:.4rem;flex-wrap:wrap}
+
+/* Growing together */
+.grow{display:grid;gap:1.4rem;padding:1.4rem}
+@container (min-width:820px){.grow{grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:center;padding:2rem}}
+.ring{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%}
+.ring button{position:absolute;transform:translate(-50%,-50%);width:86px;min-height:86px;border-radius:50%;border:3px solid var(--card);background:var(--sage-tint);font-weight:800;font-size:.8rem;line-height:1.15;cursor:pointer;display:grid;place-items:center;padding:6px;box-shadow:0 0 0 2px var(--line2);color:var(--forest)}
+.ring button[aria-current=step]{background:var(--forest);color:var(--parch);box-shadow:0 0 0 4px var(--honey)}
+.ring .center{position:absolute;inset:32%;display:grid;place-items:center;text-align:center;font:italic 500 .95rem/1.25 var(--display);color:var(--sage-ink)}
+.gpanel{display:grid;gap:.9rem}
+.gpanel h3{font-size:1.5rem}
+.opts{display:grid;gap:.45rem}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt span{display:block;padding:.65rem .9rem;border:2px solid var(--line2);border-radius:12px;font-weight:800;background:var(--card);min-height:44px}
+.opt input:checked+span{border-color:var(--forest);background:var(--sage-tint)}
+.opt input:focus-visible+span{outline:3px solid var(--honey);outline-offset:2px}
+.compare{display:grid;gap:.6rem}
+@container (min-width:560px){.compare{grid-template-columns:1fr auto 1fr;align-items:center}}
+.mini{border-radius:var(--r-panel);border:1px solid var(--line);padding:.8rem 1rem;background:var(--card)}
+.mini.next{border:2px solid var(--forest);background:#fbfdf8}
+.mini b{display:block;font-family:var(--display);font-size:1.05rem}
+.arrow{font:600 1.6rem/1 var(--display);color:var(--honey-ink);text-align:center}
+
+/* Portal preview */
+.portal{display:grid;grid-template-rows:auto 1fr auto;height:600px;background:var(--parch)}
+.pbar{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;background:var(--card);border-bottom:1px solid var(--line)}
+.pbar .badge{font-size:.7rem}
+.pmain{overflow-y:auto;padding:1rem;display:grid;gap:.9rem;align-content:start}
+.pnav{order:3;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line)}
+.pnav button{border:0;background:transparent;min-height:58px;display:grid;justify-items:center;align-content:center;gap:2px;font-weight:800;font-size:.72rem;cursor:pointer;color:var(--muted)}
+.pnav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pnav button[aria-selected=true]{color:var(--forest)}
+.pnav button[aria-selected=true] svg{stroke:var(--forest);stroke-width:2.2}
+@container (min-width:760px){
+  .portal{grid-template-columns:200px 1fr;grid-template-rows:auto 1fr}
+  .pbar{grid-column:1/-1}
+  .pnav{grid-row:2;grid-column:1;grid-template-columns:none;grid-auto-rows:min-content;border-top:0;border-right:1px solid var(--line);padding:.6rem;gap:2px}
+  .pnav button{grid-template-columns:24px 1fr;justify-items:start;text-align:left;font-size:.9rem;min-height:46px;padding:0 .7rem;border-radius:10px;gap:.6rem}
+  .pnav button[aria-selected=true]{background:var(--sage-tint)}
+  .pmain{grid-row:2;grid-column:2;padding:1.4rem}
+}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem}
+.pcard h4{font-size:1.15rem;margin-bottom:.5rem}
+.coming{background:var(--forest);color:var(--parch);border-radius:18px;padding:1.1rem 1.2rem;display:grid;gap:.5rem}
+.coming h4{color:var(--parch);font-size:1.45rem}
+.coming .eyebrow{color:var(--honey)}
+.prow{display:grid;grid-template-columns:44px 1fr auto;gap:.7rem;align-items:center;padding:.55rem 0;border-top:1px solid var(--line)}
+.prow:first-of-type{border-top:0}
+.prow .d{text-align:center;font:800 .7rem/1.1 var(--body);text-transform:uppercase;color:var(--sage-ink)}
+.prow .d b{display:block;font:600 1.2rem/1 var(--display);color:var(--forest)}
+.callout{display:flex;gap:.6rem;align-items:flex-start;font-size:.88rem;background:var(--honey-tint);color:var(--honey-ink);padding:.6rem .8rem;border-radius:12px;font-weight:700}
+.msg{max-width:85%;padding:.6rem .85rem;border-radius:14px;font-size:.93rem}
+.msg.them{background:var(--card);border:1px solid var(--line)}
+.msg.me{background:var(--sage-tint);justify-self:end}
+.msg small{display:block;font-size:.74rem;color:var(--muted);font-weight:700}
+.perm{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.9rem}
+.perm i{flex:none;width:36px;height:20px;border-radius:999px;background:var(--line2);position:relative}
+.perm i.on{background:var(--sage-ink)}
+.perm i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.perm i.on::after{left:18px}
+
+/* Membership finder */
+.finder{display:grid;gap:0}
+@container (min-width:860px){.finder{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
+.fq{padding:1.4rem;display:grid;gap:1.1rem;align-content:start;background:var(--sage-tint)}
+.fq fieldset{border:0;margin:0;padding:0;display:grid;gap:.4rem}
+.fq legend{font-weight:800;margin-bottom:.4rem;padding:0}
+.trails{padding:1.4rem;display:grid;gap:1rem;background:var(--card)}
+.tiers{display:grid;gap:.8rem}
+@container (min-width:620px){.tiers{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}}
+.tier{border:2px solid var(--line);border-radius:18px;padding:1rem;display:grid;gap:.6rem;transition:transform .3s var(--ease),border-color .2s,box-shadow .3s;background:var(--parch)}
+.tier.rec{border-color:var(--forest);transform:translateY(-8px);box-shadow:var(--shadow);background:#fff}
+.tier .path{height:54px}
+.tier h4{font-size:1.25rem}
+.tier .price{font-size:.82rem;font-weight:800;color:var(--clay-ink);background:var(--clay-tint);padding:.35rem .6rem;border-radius:8px}
+.tier ul{list-style:none;padding:0;display:grid;gap:.35rem;font-size:.88rem}
+.tier li{display:grid;grid-template-columns:18px 1fr;gap:.4rem;align-items:start}
+.tier li svg{width:16px;height:16px;margin-top:3px}
+.tier li.no{color:var(--muted);opacity:.7}
+.recline{font:italic 500 1.1rem/1.35 var(--display);color:var(--sage-ink)}
+.fit{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;font-weight:800;background:var(--forest);color:var(--parch);border-radius:999px;padding:.25rem .6rem;justify-self:start}
+
+/* Transitions gallery */
+.seams{display:grid;gap:1rem}
+@media(min-width:860px){.seams{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.seam{border-radius:var(--r-card);overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.seam .demo{height:150px;position:relative;background:var(--parch)}
+.seam .demo svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%}
+.seam .txt{padding:1rem}
+.seam h4{font-size:1.1rem;margin-bottom:.3rem}
+.seam p{font-size:.9rem;color:var(--muted)}
+
+/* Next steps */
+.next{display:grid;gap:1rem}
+@media(min-width:860px){.next{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.next .card{padding:1.3rem}
+.next h3{margin-bottom:.6rem}
+.next ul,.next ol{padding-left:1.15rem;display:grid;gap:.4rem;font-size:.95rem}
+@media(max-width:700px){.controls .grp:has([data-dev]){display:none}}
+footer.labfoot{padding:2rem 0 3rem;font-size:.85rem;color:var(--on-dark-muted);background:var(--forest)}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .leaf{transform:translate(-50%,-100%) rotate(var(--r)) translateY(var(--sink)) scale(1)!important;transition:opacity 150ms linear!important}
+  .tc{transition:none!important}
+  .tsec .disc{transform:none!important}
+  .shotframe{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<a class="sr" href="#main">Skip to the lab</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#overview" aria-label="Concept lab start">
+      <svg viewBox="2 0 60 63" width="30" height="31" aria-hidden="true"><path d="M10 54C8.6 56.6 7 58.6 4.6 60.6" fill="none" stroke="#F7F3E8" stroke-width="2.6" stroke-linecap="round"/><path fill="#F7F3E8" d="M10 54C7.5 37 19 17.5 43 15C45 33 31 54.5 10 54Z"/><circle cx="15.5" cy="48.5" r="2.4" fill="#EAC66B"/><circle cx="19.16" cy="43.31" r="2.2" fill="#EAC66B"/><circle cx="23.63" cy="37.75" r="2" fill="#EAC66B"/><circle cx="28.91" cy="31.81" r="1.8" fill="#EAC66B"/><circle cx="35" cy="25.5" r="1.6" fill="#EAC66B"/><path fill="#EAC66B" d="M52 1.5Q53 7 58.5 8Q53 9 52 14.5Q51 9 45.5 8Q51 7 52 1.5Z"/><circle cx="57.5" cy="19.5" r="2.4" fill="#D58B70"/></svg>
+      <span><b>Village</b> <i>Explorers</i></span>
+    </a>
+    <nav class="labnav" aria-label="Lab sections" id="labnav"></nav>
+  </div>
+</header>
+<p class="banner">Concept lab for review. Not the live site. Activities, families and portal content here are samples.</p>
+
+<main id="main">
+
+<!-- ============ OVERVIEW ============ -->
+<section class="band g-parch" id="overview" data-lab="Start">
+  <div class="wrap intro">
+    <div class="head" style="margin:0">
+      <p class="eyebrow">Homepage concept lab · December 2026</p>
+      <h1>A website you <em>explore</em>, not one you scroll past.</h1>
+      <p class="lede">The current homepage is honest, warm and well built. It explains Village Explorers. This lab tests how it could <em>show</em> Village Explorers instead: a visitor meets their own child in an activity, opens a real week, flips a dinner card and peeks inside the portal before anyone asks them to sign up.</p>
+      <div class="rules">
+        <span class="badge">Curious Woodland kept</span><span class="badge">Logo A</span><span class="badge">Fraunces + Nunito Sans</span><span class="badge">Woodland Bloom on every main button</span><span class="badge h">No prices invented</span><span class="badge c">No data collected</span>
+      </div>
+    </div>
+    <div class="labmap">
+      <p class="eyebrow">What's inside</p>
+      <ol class="stops" id="stops"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIT ============ -->
+<section class="band g-sage" id="audit" data-lab="Audit">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C120 6 260 2 400 18C560 36 700 52 860 38C1010 25 1140 6 1280 12C1340 15 1390 22 1440 30V56Z" fill="#e6eddf"/></svg>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Audit of the current homepage</p>
+      <h2 class="h2">Strong voice and one great interaction. <em>The product itself stays hidden.</em></h2>
+      <p class="lede">Screenshots are the deployed branch (phase-1-public-site, commit 43f3843) run locally at 1440px and 390px. Pick a finding to jump to that part of the page.</p>
+    </div>
+    <div class="audit">
+      <div class="shot">
+        <div class="controls">
+          <div class="grp">View <div class="seg" role="group" aria-label="Screenshot size"><button type="button" data-shot="d" aria-pressed="true">Desktop</button><button type="button" data-shot="m" aria-pressed="false">Mobile</button></div></div>
+          <span class="small muted" id="shotlen">5,968px tall</span>
+        </div>
+        <div class="shotframe" id="shotframe" tabindex="0" aria-label="Screenshot of the current homepage, scrollable">
+          <img id="shotimg" src="assets/current-desktop.jpg" alt="Full-length screenshot of the current Village Explorers homepage" width="720" height="2984">
+          <div class="mark" id="mark" hidden></div>
+        </div>
+      </div>
+      <div class="findings">
+        <div class="score" id="score" aria-label="Scorecard"></div>
+        <div id="findings"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ JOURNEY ============ -->
+<section class="band g-parch" id="journey" data-lab="Journey">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V22C150 40 300 50 470 34C640 18 760 2 940 10C1120 18 1270 44 1440 26V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Current and proposed visitor journeys</p>
+      <h2 class="h2">Let families <em>try it</em> before we ask.</h2>
+      <p class="lede">Each stop is coloured by its job: Discover, Understand, Participate, Trust, Decide, Join. A red ring marks a stop that asks the visitor to inquire.</p>
+    </div>
+    <div class="jgrid" id="jgrid"></div>
+    <div class="legend" id="legend" aria-hidden="true"></div>
+    <div class="verdict" style="margin-top:2rem">
+      <div class="card"><h4>What I kept from your sequence</h4><p>The six-stage arc and nine of the ten sections. Participation moves from stop 4 to stop 3, and the first real ask now comes after the visitor has tried an activity, seen a week and peeked at the portal.</p></div>
+      <div class="card"><h4>What I'd merge</h4><p>"Meet Your Little Explorer" and "Experience the Learning" work best as one interaction. Choosing your child's age, interests and way of learning <em>is</em> the recognition moment, and the activity it reveals is the experience. That saves one full section on a phone.</p></div>
+      <div class="card"><h4>What I'd add</h4><p>A short signed note from Bianca and Alex in the welcome, because trust is the first question for any parent. "Growing Together" sits between the week and the portal, and Around the Table becomes a short break on its own ground.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="band g-honey" id="architecture" data-lab="Architecture">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V36C180 14 360 8 560 24C760 40 900 46 1080 30C1240 16 1350 14 1440 20V56Z" fill="#fbf1d6"/></svg>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Proposed homepage architecture</p>
+      <h2 class="h2">Ten stops, <em>no two alike</em>.</h2>
+      <p class="lede">Each row shows its ground colour and the shape of its layout, so you can check the rhythm at a glance. Pick a stop for its purpose, interaction, phone behaviour and the reason a visitor keeps going.</p>
+    </div>
+    <div class="arch">
+      <div class="strip" role="tablist" aria-label="Homepage sections" id="strip"></div>
+      <div class="card archpanel" role="tabpanel" id="archpanel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 WELCOME / HERO ============ -->
+<section class="band g-parch" id="welcome" data-lab="Welcome">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C120 6 260 2 400 18C560 36 700 52 860 38C1010 25 1140 6 1280 12C1340 15 1390 22 1440 30V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 1 · Welcome to the Village · Discover</p>
+        <h2 class="h2">Two ways to open the gate</h2>
+        <p class="lede">The approved headline stays. A, Trailhead: the landscape becomes a map, and wooden signposts lead into the page. B, Field journal: a quieter update of today's layout, with a note signed by the founders.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>Visitors see the promise in one line and have three clear first moves. B puts trust in the first screen.</span><div class="purposes"><span class="badge">Encourage exploration</span><span class="badge">Navigation</span><span class="badge c">Build trust</span></div></div>
+    </div>
+    <div class="controls" data-for="heroStage">
+      <div class="grp">Composition <div class="seg" role="group" aria-label="Hero composition"><button type="button" data-comp="A" aria-pressed="true">A · Trailhead</button><button type="button" data-comp="B" aria-pressed="false">B · Field journal</button></div></div>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="heroStage">
+      <div class="device">
+        <div class="hero heroA" data-comp-view="A">
+          <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" id="sceneA"></svg>
+          <div class="copy">
+            <p class="eyebrow">Welcome to the Village · weekly plans for ages 2–6</p>
+            <h2>Playful learning <em>that fits your family's week.</em></h2>
+            <p>Guided activities, printables and gentle prompts for parents and caregivers. Built around the time you actually have.</p>
+            <div class="acts">
+              <span class="leafy la"><a class="btn" href="#explorer">Build your explorer</a><span class="leaves" aria-hidden="true"></span></span>
+            </div>
+          </div>
+          <nav class="posts" aria-label="Start exploring">
+            <a class="post" href="#week">See a week ›</a>
+            <a class="post" href="#table">Pull up a chair ›</a>
+            <a class="post" href="#portal">Peek inside ›</a>
+          </nav>
+        </div>
+        <div class="hero heroB" data-comp-view="B" hidden>
+          <div style="display:grid;gap:1rem">
+            <p class="eyebrow">Welcome to the Village</p>
+            <h2>Playful learning <em>that fits your family's week.</em></h2>
+            <p class="muted" style="font-size:1.05rem">Guided activities, printables and gentle prompts for parents and caregivers. Built around the time you actually have.</p>
+            <div class="acts">
+              <span class="leafy la"><a class="btn" href="#explorer">Build your explorer</a><span class="leaves" aria-hidden="true"></span></span>
+              <span class="leafy lb"><a class="btn sec" href="#week">See a week</a><span class="leaves" aria-hidden="true"></span></span>
+            </div>
+          </div>
+          <div class="journal" id="founders-note">
+            <span class="tape" aria-hidden="true"></span>
+            <p class="eyebrow">Today's discovery</p>
+            <h3 class="h3" style="margin:.3rem 0">Leaf Rubbing Treasure Map</h3>
+            <p class="small muted">3 leaves, crayons, one sheet of paper · 15 minutes</p>
+            <p style="font:italic 500 1.05rem/1.3 var(--display);margin-top:.6rem">Ask: "Which leaf has the most lines?"</p>
+            <div class="note">We plan every week ourselves and adapt each activity so more children can join in. We're both fluent in American Sign Language.<p class="sig">Bianca &amp; Alex</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/Hero.tsx</code>, using today's <code>hero</code> copy in <code>content/site.ts</code>. The founders' note uses wording from their published bios. They should approve the exact line.</p>
+  </div>
+</section>
+
+<!-- ============ WOODLAND TRAIL ============ -->
+<section class="band g-sage" id="trail" data-lab="Trail">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V22C150 40 300 50 470 34C640 18 760 2 940 10C1120 18 1270 44 1440 26V56Z" fill="#e6eddf"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Runs through the page · The Woodland Trail</p>
+        <h2 class="h2">A trail that <em>walks with you</em></h2>
+        <p class="lede">Scroll inside the frame. The honey trail follows your reading, and each section leaves a small discovery in the satchel at the top. Tap one to jump back. Nothing pins the page or scrolls it for you.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>It replaces the 5px reading bar with a map of where you've been and what's left. The satchel works as a second, friendlier way to get around.</span><div class="purposes"><span class="badge">Navigation</span><span class="badge">Encourage exploration</span></div></div>
+    </div>
+    <div class="controls">
+      <div class="grp">Composition <div class="seg" role="group" aria-label="Trail composition"><button type="button" data-trail="A" aria-pressed="true">A · Margin trail</button><button type="button" data-trail="B" aria-pressed="false">B · Section seams</button></div></div>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="trailStage">
+      <div class="device">
+        <div class="trailbox" id="trailbox" tabindex="0" aria-label="Sample page with a woodland trail, scrollable">
+          <div class="satchel"><span>Your satchel</span><span class="muted" id="satcount">0 of 6</span><div class="found" id="found"></div></div>
+          <svg class="trailsvg" id="trailsvg" aria-hidden="true"><path class="base"/><path class="walk"/></svg>
+          <div id="tsecs"></div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/site/WoodlandTrail.tsx</code>: one SVG and an IntersectionObserver, about 2 KB, no library. Under reduced motion the trail is fully drawn and every discovery is already in place. On phones I'd use A, with the trail in a 28px margin.</p>
+  </div>
+</section>
+
+<!-- ============ BUILD YOUR EXPLORER ============ -->
+<section class="band g-parch" id="explorer" data-lab="Explorer">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V36C180 14 360 8 560 24C760 40 900 46 1080 30C1240 16 1350 14 1440 20V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 3 · Build Your Explorer · Understand → Participate</p>
+        <h2 class="h2">Meet your explorer, <em>then go explore</em></h2>
+        <p class="lede">This merges "Meet Your Little Explorer" and "Experience the Learning". Pick an age, an interest, the time you have and how your child likes to learn. The page builds an activity you could start this afternoon.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>It shows personalisation instead of promising it. Every choice changes the page. Nothing is typed, stored or sent, and no names are asked for.</span><div class="purposes"><span class="badge">Demonstrate</span><span class="badge">Educate</span><span class="badge">Encourage exploration</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample">Sample activities written for this lab. Bianca and Alex haven't reviewed them yet.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="byeStage">
+      <div class="device">
+        <form class="bye" id="bye" onsubmit="return false">
+          <div class="pick">
+            <fieldset><legend>How old is your explorer?</legend><div class="chips" data-name="age"></div></fieldset>
+            <fieldset><legend>What are they into right now?</legend><div class="chips" data-name="interest"></div></fieldset>
+            <fieldset><legend>How much time do you have today?</legend><div class="chips" data-name="time"></div></fieldset>
+            <fieldset><legend>How do they like to learn?</legend><div class="signs" data-name="way"></div></fieldset>
+          </div>
+          <div class="result" id="byeResult" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/BuildYourExplorer.tsx</code>, with activities kept in <code>content/explorer.ts</code> so the founders can edit them. A later version could read published sample activities from the learning library. It replaces today's single Leaf Rubbing sample on the homepage, and that activity moves into the set.</p>
+  </div>
+</section>
+
+<!-- ============ WEEK ============ -->
+<section class="band g-sage" id="week" data-lab="Week">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C120 6 260 2 400 18C560 36 700 52 860 38C1010 25 1140 6 1280 12C1340 15 1390 22 1440 30V56Z" fill="#e6eddf"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 4 · A Week in the Village · Understand</p>
+        <h2 class="h2">Open the explorer's <em>journal</em></h2>
+        <p class="lede">One sample week with a four-year-old. Each day shows who is doing it, what you need, what it teaches and the question to ask afterwards. The weekend tab closes the loop with a check-in.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>The product is a weekly plan, and today no visitor ever sees one. This answers "what do I actually get?" and "will it fit our week?" in one place.</span><div class="purposes"><span class="badge">Demonstrate</span><span class="badge">Simplify a decision</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample">Sample week. Caregivers and the theme are made up.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="weekStage">
+      <div class="device">
+        <div class="jbook">
+          <div class="weekbar" id="weekbar"></div>
+          <div class="jtabs" role="tablist" aria-label="Days of the week" id="jtabs"></div>
+          <div class="spread" role="tabpanel" id="spread" tabindex="0"></div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/WeekJournal.tsx</code>, using the same day, activity, caregiver and check-in structure as <code>weekly_plans</code> in the portal, so the public preview never promises more than the plan delivers. The tabs follow the standard pattern: arrow keys, Home and End.</p>
+  </div>
+</section>
+
+<!-- ============ AROUND THE TABLE ============ -->
+<section class="band g-clay" id="table" data-lab="Table">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V22C150 40 300 50 470 34C640 18 760 2 940 10C1120 18 1270 44 1440 26V56Z" fill="#f3ddd3"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Between stops 4 and 5 · Around the Table · Participate</p>
+        <h2 class="h2">Try it at <em>dinner tonight</em></h2>
+        <p class="lede">The interlude. Shuffle, draw a card and use it tonight. These are the eight sample cards already in the family portal, word for word, so the preview matches what members get.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>It's a free, useful moment before any ask, and it shows that the membership covers the whole family's day, not only "lessons".</span><div class="purposes"><span class="badge">Demonstrate</span><span class="badge c">Build trust</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample">Sample cards from the portal. Bianca and Alex will replace or approve them.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="tableStage">
+      <div class="device">
+        <div class="table">
+          <div style="display:grid;gap:.8rem">
+            <h3>Around the Table</h3>
+            <p>One tap, one card. Read it aloud, then put the phone down.</p>
+            <div class="tfilter" role="group" aria-label="Card type"><div class="seg"><button type="button" data-tf="all" aria-pressed="true">All</button><button type="button" data-tf="topic" aria-pressed="false">Talk</button><button type="button" data-tf="game" aria-pressed="false">Quick games</button></div></div>
+            <p class="small" id="tcount" style="font-weight:800"></p>
+          </div>
+          <div>
+            <div class="deck" id="deck">
+              <div class="under u2" aria-hidden="true"></div><div class="under" aria-hidden="true"></div>
+              <div class="tc" id="tc">
+                <div class="face front" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" width="64" height="64"><path d="M8 26h48M12 26v24M52 26v24M20 18c0-3 5-5 12-5s12 2 12 5" fill="none" stroke="#EAC66B" stroke-width="3.5" stroke-linecap="round"/></svg>
+                  <p style="font:600 1.4rem/1.2 var(--display);color:var(--parch)">Around the Table</p>
+                  <p class="small" style="color:var(--on-dark-muted)" id="tfront">Tap Draw a card</p>
+                </div>
+                <div class="face back" id="tback"></div>
+              </div>
+            </div>
+            <div class="tbtns">
+              <span class="leafy lc"><button type="button" class="btn honey" id="tdraw">Draw a card</button><span class="leaves" aria-hidden="true"></span></span>
+              <button type="button" class="btn sec sm" id="tshuffle">Shuffle</button>
+            </div>
+            <p class="sr" aria-live="polite" id="tlive"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/TableTaster.tsx</code>. The portal's <code>components/app/TableCards.tsx</code> stays as it is. The public version could read the same <code>around_the_table</code> cards, sample or published, and never needs a login.</p>
+  </div>
+</section>
+
+<!-- ============ GROWING TOGETHER ============ -->
+<section class="band g-parch" id="growing" data-lab="Growing">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V36C180 14 360 8 560 24C760 40 900 46 1080 30C1240 16 1350 14 1440 20V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 5 · Growing Together · Understand → Trust</p>
+        <h2 class="h2">Your feedback <em>writes next week</em></h2>
+        <p class="lede">Walk the cycle: Explore, Observe, Share, Adapt, Explore again. At Share, choose how Wednesday's Cloud in a Jar went. The answers are the portal's real check-in options. Then see how next week changes.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>Today the most valuable idea on the homepage is one sentence in step 3. Here it becomes cause and effect a parent can test.</span><div class="purposes"><span class="badge">Educate</span><span class="badge">Demonstrate</span><span class="badge c">Build trust</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample">Sample adaptations, written to show the idea.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="growStage">
+      <div class="device">
+        <div class="grow">
+          <div class="ring" id="ring">
+            <svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="122" fill="none" stroke="#e6eddf" stroke-width="16"/><circle id="ringwalk" cx="170" cy="170" r="122" fill="none" stroke="#eac66b" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 14" transform="rotate(-90 170 170)"/></svg>
+            <div class="center" id="ringcenter"></div>
+          </div>
+          <div class="gpanel" id="gpanel" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/GrowingCycle.tsx</code>. The check-in wording comes from <code>PARTICIPATION</code> in <code>lib/lesson.ts</code>, so the homepage and the portal use the same words.</p>
+  </div>
+</section>
+
+<!-- ============ PORTAL PREVIEW ============ -->
+<section class="band g-forest" id="portal" data-lab="Portal">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C120 6 260 2 400 18C560 36 700 52 860 38C1010 25 1140 6 1280 12C1340 15 1390 22 1440 30V56Z" fill="#304d3b"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 6 · Inside Your Village · Trust</p>
+        <h2 class="h2">Take a look <em>inside</em></h2>
+        <p class="lede">A fictional family's portal: Juniper, age 4, with a nanny and a grandparent on the same plan. The tabs match the real family portal (Today, Check-in, Table, Messages, More). Click around. Nothing is saved.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>It answers "what happens after I join?" and shows the whole-village promise working: caregivers, permissions, messages with Bianca and Alex.</span><div class="purposes"><span class="badge">Demonstrate</span><span class="badge c">Build trust</span><span class="badge h">Simplify a decision</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample" style="color:var(--on-dark-muted)">Fictional family. It mirrors the portal's layout and doesn't connect to it.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="false">Desktop</button><button type="button" data-dev="mobile" aria-pressed="true">Mobile</button></div></div>
+    </div>
+    <div class="stage mobile" id="portalStage">
+      <div class="device">
+        <div class="portal">
+          <div class="pbar"><svg viewBox="2 0 60 63" width="26" height="27" aria-hidden="true"><path d="M10 54C8.6 56.6 7 58.6 4.6 60.6" fill="none" stroke="#304D3B" stroke-width="2.6" stroke-linecap="round"/><path fill="#304D3B" d="M10 54C7.5 37 19 17.5 43 15C45 33 31 54.5 10 54Z"/><circle cx="15.5" cy="48.5" r="2.4" fill="#EAC66B"/><circle cx="23.63" cy="37.75" r="2" fill="#EAC66B"/><circle cx="35" cy="25.5" r="1.6" fill="#EAC66B"/></svg><span class="badge h">Preview · fictional family</span></div>
+          <div class="pnav" role="tablist" aria-label="Portal preview" id="pnav"></div>
+          <div class="pmain" role="tabpanel" id="pmain" tabindex="0"></div>
+        </div>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/PortalPreview.tsx</code>, built from the portal's own class names (<code>ve-family-*</code>, <code>ve-card</code>). It's a picture of the portal, not a second portal. No auth, routes or database are touched.</p>
+  </div>
+</section>
+
+<!-- ============ MEMBERSHIP FINDER ============ -->
+<section class="band g-parch" id="membership" data-lab="Membership">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V22C150 40 300 50 470 34C640 18 760 2 940 10C1120 18 1270 44 1440 26V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap exp">
+    <div class="exphead">
+      <div class="head" style="margin:0">
+        <p class="eyebrow">Stop 8 · Find Your Membership · Decide</p>
+        <h2 class="h2">Which trail <em>fits your family?</em></h2>
+        <p class="lede">Three questions instead of three price cards. The answer raises the level that fits and says why. Everything else stays visible, so nothing is hidden behind the quiz.</p>
+      </div>
+      <div class="why"><b>Why it exists</b><span>It turns "which plan?" into questions a parent can answer about their own life.</span><div class="purposes"><span class="badge h">Simplify a decision</span><span class="badge">Educate</span></div></div>
+    </div>
+    <div class="controls">
+      <span class="sample">Levels and inclusions are the draft structure in the portal's billing setup, marked unconfirmed there. Names are working names. Prices are deliberately left out.</span>
+      <div class="grp">Screen <div class="seg" role="group" aria-label="Screen size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="mobile" aria-pressed="false">Mobile</button></div></div>
+    </div>
+    <div class="stage" id="finderStage">
+      <div class="device">
+        <form class="finder" id="finder" onsubmit="return false">
+          <div class="fq" id="fq"></div>
+          <div class="trails"><p class="recline" id="recline" aria-live="polite"></p><div class="tiers" id="tiers"></div>
+            <div class="acts"><span class="leafy lc"><a class="btn" href="#membership">Tell Me About Your Family</a><span class="leaves" aria-hidden="true"></span></span></div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <p class="becomes">Becomes <code>components/home/MembershipFinder.tsx</code>, reading <code>membership_plans</code>. It only shows prices once a plan is marked <code>confirmed</code>. Until then it shows "Price set by Bianca and Alex".</p>
+  </div>
+</section>
+
+<!-- ============ TRANSITIONS ============ -->
+<section class="band g-sage" id="seams" data-lab="Seams">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V36C180 14 360 8 560 24C760 40 900 46 1080 30C1240 16 1350 14 1440 20V56Z" fill="#e6eddf"/></svg>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Composition · section transitions</p>
+      <h2 class="h2">Not every edge is <em>a hill</em></h2>
+      <p class="lede">Today all eight sections meet at the same soft hill. Three more woodland seams, used to signal what kind of stop comes next.</p>
+    </div>
+    <div class="seams" id="seamlist"></div>
+  </div>
+</section>
+
+<!-- ============ NEXT ============ -->
+<section class="band g-parch" id="next" data-lab="Next">
+  <svg class="hill" viewBox="0 0 1440 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0 56V30C120 6 260 2 400 18C560 36 700 52 860 38C1010 25 1140 6 1280 12C1340 15 1390 22 1440 30V56Z" fill="#f7f3e8"/></svg>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Decisions and next steps</p>
+      <h2 class="h2">What I need from you, <em>and what comes after</em></h2>
+    </div>
+    <div class="next">
+      <div class="card"><h3 class="h3">Decisions for Jet, Bianca and Alex</h3><ol>
+        <li>Hero: A (Trailhead) or B (Field journal)? I recommend A on desktop and B's signed note under it on phones.</li>
+        <li>Trail: A (margin) or B (seams)? I recommend A. It works on every width.</li>
+        <li>Membership: the homepage says every membership includes printables and feedback, but the draft lowest level in the billing setup leaves printables out. Which is true?</li>
+        <li>Working names for the levels (Footpath, Woodland Trail, Expedition): keep, rename or drop?</li>
+        <li>The founders' note wording, and whether ASL is mentioned in the first screen.</li>
+      </ol></div>
+      <div class="card"><h3 class="h3">Built with these rules</h3><ul>
+        <li>No libraries. Plain HTML, CSS, SVG and about 600 lines of script.</li>
+        <li>Every interaction works by keyboard. Tabs use arrow keys and visible focus, and touch targets are 44px or more.</li>
+        <li>Reduced motion: no flips, draws or growth. Content appears in place, and Woodland Bloom fades in place as it does on the site.</li>
+        <li>Everything reads without interaction. Each prototype opens already filled in.</li>
+        <li>No personal information. No names, no fields to type in, nothing stored or sent.</li>
+        <li>The live site, portal, auth, database and permissions are unchanged.</li>
+      </ul></div>
+      <div class="card"><h3 class="h3">Small fixes for the live site, separate from this concept</h3><ul>
+        <li>On phones the page scrolls 24px sideways. The Woodland Bloom leaf layer sticks out past full-width buttons. One line of CSS (<code>overflow-x: clip</code> on sections) fixes it and keeps the effect.</li>
+        <li>"Sign Up" sits in the header while the page says nothing can be bought yet. Worth deciding what a stranger who taps it should see.</li>
+      </ul></div>
+      <div class="card"><h3 class="h3">After approval</h3><ol>
+        <li>Build the approved pieces as components on a preview branch, one section at a time, with Vercel preview links.</li>
+        <li>Move activity, week and card content into <code>content/</code> for founder editing.</li>
+        <li>Add end-to-end checks for each interaction and a reduced-motion pass, keeping the 130 existing checks green.</li>
+        <li>Merge only after you and the founders approve it on the preview.</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="labfoot"><div class="wrap">Village Explorers homepage concept lab · built on the approved Curious Woodland identity · lives in <code>review/2026-12-16-homepage-concept-lab/</code> and is not part of the website build.</div></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Woodland Bloom: fill leaves (same SVG as components/ui/Leafy.tsx) ---------- */
+const TONES={la:['f','s','s','h'],lb:['s','f','s'],lc:['f','s','f','s','f']};
+const leafSvg=t=>`<svg class="leaf ${t}" viewBox="0 0 20 36" focusable="false"><path d="M10 33 C3.2 26.5 1.6 14.5 10 1.5 C18.4 14.5 16.8 26.5 10 33 Z" fill="currentColor"/><path class="s" d="M10 32 V36"/><path class="v" d="M10 31 V6 M10 25 L5.4 20.6 M10 25 L14.6 20.6 M10 18.6 L6.2 14.8 M10 18.6 L13.8 14.8 M10 12.4 L7.6 9.8 M10 12.4 L12.4 9.8"/></svg>`;
+$$('.leafy').forEach(l=>{const k=['la','lb','lc'].find(c=>l.classList.contains(c));$('.leaves',l).innerHTML=TONES[k].map(leafSvg).join('')});
+
+/* ---------- Illustration kit (shapes from components/illustrations/Woodland.tsx) ---------- */
+const tree=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-6" width="6" height="26" rx="3" fill="#5b4a3a"/><path d="M0 -70C22 -70 34 -50 32 -30C40 -22 38 -4 22 0C14 6 -14 6 -22 0C-38 -4 -40 -22 -32 -30C-34 -50 -22 -70 0 -70Z" fill="${c}"/></g>`;
+const pine=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -64L22 -24H12L28 4H-28L-12 -24H-22Z" fill="${c}"/><rect x="-2.5" y="2" width="5" height="12" rx="2" fill="#5b4a3a"/></g>`;
+const leafG=(x,y,r,s,c)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C-9 -10 -9 -26 0 -36C9 -26 9 -10 0 0Z" fill="${c}"/><path d="M0 -2V-32" stroke="#f7f3e8" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></g>`;
+$('#sceneA').innerHTML=`
+<circle cx="980" cy="90" r="54" fill="#f6e6bc"/>
+<path d="M0 230C200 170 380 160 560 200C760 245 940 180 1200 150V420H0Z" fill="#c9d8bd"/>
+${pine(860,205,.9,'#91ad80')}${pine(905,195,.7,'#91ad80')}${pine(1110,175,1,'#7f9c70')}
+<path d="M0 300C220 250 420 262 640 292C860 322 1020 270 1200 250V420H0Z" fill="#91ad80"/>
+${tree(700,300,1.1,'#6f8f5f')}${tree(760,296,.85,'#7f9c70')}${tree(1040,268,1.3,'#4f6b42')}${pine(1150,262,1.2,'#304d3b')}
+<path d="M0 360C260 330 520 340 760 362C960 380 1080 360 1200 345V420H0Z" fill="#304d3b"/>
+<path d="M600 420C640 380 700 350 760 330C830 306 880 270 905 230C925 200 960 180 1000 170" fill="none" stroke="#eac66b" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 17"/>
+${leafG(80,372,-30,1,'#91ad80')}${leafG(120,380,20,.8,'#eac66b')}${leafG(1170,380,25,.9,'#d58b70')}
+`;
+
+/* ---------- Lab nav + overview stops ---------- */
+const labSecs=$$('section[data-lab]');
+const STOPICON={Audit:'M20 34a10 10 0 1 1 0-20 10 10 0 0 1 0 20zm7-3 7 7',Journey:'M6 32c8-2 6-10 14-12s10 6 16-4',Architecture:'M8 10h24v6H8zM8 20h10v10H8zM22 20h10v10H22z',Welcome:'M6 34 20 10l14 24z',Trail:'M10 34c4-6 2-12 8-14s10-2 12-10',Explorer:'M20 34V18M20 18c-8 0-10-6-10-10 6 0 10 4 10 10zm0 0c8 0 10-6 10-10-6 0-10 4-10 10',Week:'M8 8h11v26H8zM21 8h11v26H21z',Table:'M6 18h28M9 18v14M31 18v14M13 13c0-2 3-4 7-4s7 2 7 4',Growing:'M20 8a12 12 0 1 1-12 12M8 12v8h8',Portal:'M8 8h24v18H8zM14 32h12',Membership:'M8 32 16 14l6 10 4-6 6 14z',Seams:'M4 26c6-6 10-6 16 0s10 6 16 0',Next:'M10 20h18m-6-6 6 6-6 6'};
+const STOPTXT={Audit:'What works, what feels generic, what is missing',Journey:'Current journey next to the proposed one',Architecture:'Ten sections, each with a purpose and a layout',Welcome:'Two hero compositions',Trail:'A trail that connects the page',Explorer:'Build Your Explorer: a real activity for your child',Week:'A Week in the Village, as a journal',Table:'Around the Table: shuffle and draw',Growing:'Growing Together: how feedback shapes next week',Portal:'Inside Your Village: fictional portal tour',Membership:'Find Your Membership, without invented prices',Seams:'Woodland section transitions',Next:'Decisions, fixes and next steps'};
+$('#labnav').innerHTML=labSecs.map(s=>`<a href="#${s.id}"><i></i>${s.dataset.lab}</a>`).join('');
+$('#stops').innerHTML=labSecs.filter(s=>s.id!=='overview').map(s=>`<li><a href="#${s.id}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#e6eddf"/><path d="${STOPICON[s.dataset.lab]}" fill="none" stroke="#304d3b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>${s.dataset.lab}</b><span>${STOPTXT[s.dataset.lab]}</span></div></a></li>`).join('');
+const navObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){$$('#labnav a').forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.setAttribute('aria-current',on);if(on&&a.scrollIntoView)a.parentNode.scrollTo({left:a.offsetLeft-60,behavior:'auto'})})}})},{rootMargin:'-45% 0px -50% 0px'});
+labSecs.forEach(s=>navObs.observe(s));
+
+/* ---------- Device + composition toggles ---------- */
+$$('.controls').forEach(c=>{
+  const stage=c.nextElementSibling&&c.nextElementSibling.classList.contains('stage')?c.nextElementSibling:null;
+  $$('[data-dev]',c).forEach(b=>b.addEventListener('click',()=>{
+    $$('[data-dev]',c).forEach(x=>x.setAttribute('aria-pressed',x===b));
+    if(stage){stage.classList.toggle('mobile',b.dataset.dev==='mobile');stage.dispatchEvent(new Event('resized'))}
+  }));
+  $$('[data-comp]',c).forEach(b=>b.addEventListener('click',()=>{
+    $$('[data-comp]',c).forEach(x=>x.setAttribute('aria-pressed',x===b));
+    $$('[data-comp-view]',stage).forEach(v=>v.hidden=v.dataset.compView!==b.dataset.comp);
+  }));
+});
+
+/* ---------- Audit ---------- */
+const PAGES={d:{img:'assets/current-desktop.jpg',w:720,h:2984,full:5968,label:'5,968px tall at 1440px wide',sec:{hero:[73,656],philosophy:[656,1340],how:[1340,1876],sample:[1876,2927],founders:[2927,3917],membership:[3917,4671],faq:[4671,5140],cta:[5140,5542],header:[0,73]}},
+             m:{img:'assets/current-mobile.jpg',w:390,h:9326,full:9326,label:'9,326px tall at 390px wide: about 11 phone screens',sec:{hero:[73,1088],philosophy:[1088,2459],how:[2459,3197],sample:[3197,4894],founders:[4894,6615],membership:[6615,7549],faq:[7549,8138],cta:[8138,8531],header:[0,73]}}};
+const SECNAME={hero:'Hero',philosophy:'Philosophy',how:'How it works',sample:'Sample',founders:'Founders',membership:'Membership',faq:'FAQ',cta:'Closing',header:'Header'};
+const FIND=[
+ ['What works',[
+  ['hero','A clear, honest promise','"Playful learning that fits your family\'s week" and "ages 2–6" say what this is in one look. The Today\'s Discovery card previews real content.'],
+  ['philosophy','Specific, warm writing','"Puddles, diggers, the moon" and "what\'s already in the kitchen drawer" sound like people who know young children. Keep every word.'],
+  ['sample','The one real interaction','Three age versions, a materials checklist and steps you can tick off, with nothing stored. It is the best section on the page and the model for everything in this lab.'],
+  ['founders','Real people and real credentials','First-person bios, ASL, RBT and STNA experience, and new portraits. This is the strongest trust signal you have.'],
+  ['faq','Honest answers','The privacy and pricing answers are plain and true. Native disclosure widgets, accessible as they are.']]],
+ ['What feels generic',[
+  ['hero','A standard split hero','Text on the left and a small landscape on the right is the usual software layout. On phones the discovery card starts below the first screen.'],
+  ['philosophy','Four equal icon columns','The most common section on the web. On phones it becomes about 1,370px of identical stacked blocks. "Their own way" (adapting for every child, ASL) is the real difference, and it gets the same weight as the rest.'],
+  ['how','Three numbered steps','Predictable, and step 3 holds the most valuable idea on the page: "Next week\'s plan is shaped by what your child actually did." It is told in one sentence and never shown.'],
+  ['membership','A placeholder card','An includes list and "being finalised" give a family nothing to decide with yet.']]],
+ ['What is missing',[
+  ['sample','The child is never asked about','"One activity, made for your child", but the activity is the same for everyone. Personalisation is promised, not shown.'],
+  ['how','A real week','The product is a weekly plan, and no visitor ever sees one: no days, no caregivers, no rhythm.'],
+  ['membership','Around the Table and the portal','Both are already built in the family portal, and the public site never shows them.'],
+  ['philosophy','A thread between sections','Apart from a 5px reading bar, nothing connects the sections or shows progress. Every section meets the next at the same hill.']]],
+ ['Fix on the live site soon',[
+  ['hero','24px sideways scroll on phones','The Woodland Bloom leaf layer extends 40px past full-width buttons and widens the page to 414px at a 390px screen. One CSS line fixes it without changing the effect.'],
+  ['header','"Sign Up" before anything is open','It sits in the header, while the membership card says nothing can be bought yet.'],
+  ['cta','One ask, repeated','"Tell Me About Your Family" appears three times with the same words, and there is nothing smaller to do between trying an activity and inquiring.']]]
+];
+const SCORE=[
+ ['Visual hierarchy',4,'Clear headline, calm grounds, strong type scale.'],
+ ['Placement of information',2,'Three explanation sections in a row before anything to do. The decision-making content is a placeholder.'],
+ ['Navigation and scrolling',3,'Anchor nav and smooth scroll work well. 9,300px on phones is long.'],
+ ['Section transitions',3,'The ground rhythm is good. Every seam is the same hill.'],
+ ['Typography and spacing',5,'Fraunces and Nunito Sans are used with care. Generous and readable.'],
+ ['Visitor engagement',2,'One interactive section out of eight.'],
+ ['Content repetition',3,'A centred heading with a grid repeats in 5 of 8 sections, and the same call to action appears three times.'],
+ ['Mobile experience',3,'Readable, but long, with a small sideways scroll.'],
+ ['Calls to action',3,'Clear, but there is one ask and nothing in between.'],
+ ['Communicates the value',2,'The promise is clear. The proof (the week, the feedback loop, the portal) is missing.'],
+ ['Reason to continue',3,'Strong at the sample and the founders. Weak from the hero to the steps.']
+];
+$('#score').innerHTML=SCORE.map(([k,n,t])=>`<div><b>${k}</b><span class="meter" aria-label="${n} out of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span><p>${t}</p></div>`).join('');
+const ICONS={'What works':'#4f6b42','What feels generic':'#7a5a12','What is missing':'#9a4e35','Fix on the live site soon':'#304d3b'};
+$('#findings').innerHTML=FIND.map(([g,items])=>`<div class="fgroup"><h3 class="h3"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="${ICONS[g]}"/></svg>${g}</h3><ul class="flist">${items.map(([s,t,b])=>`<li><button type="button" data-sec="${s}" aria-pressed="false"><span class="where">${SECNAME[s]}</span><span><strong>${t}</strong><p>${b}</p></span></button></li>`).join('')}</ul></div>`).join('');
+let shotMode='d';
+const frame=$('#shotframe'),img=$('#shotimg'),mark=$('#mark');
+const setShot=m=>{shotMode=m;const P=PAGES[m];img.src=P.img;img.width=P.w;img.height=P.h;frame.classList.toggle('m',m==='m');$('#shotlen').textContent=P.label;mark.hidden=true;$$('.flist button').forEach(b=>b.setAttribute('aria-pressed','false'));frame.scrollTop=0;$$('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shot===m))};
+$$('[data-shot]').forEach(b=>b.addEventListener('click',()=>setShot(b.dataset.shot)));
+$$('.flist button').forEach(b=>b.addEventListener('click',()=>{
+  $$('.flist button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const P=PAGES[shotMode],[a,z]=P.sec[b.dataset.sec],k=img.clientHeight/P.full;
+  mark.hidden=false;mark.style.top=(a*k)+'px';mark.style.height=((z-a)*k)+'px';
+  frame.scrollTo({top:Math.max(0,a*k-20),behavior:RM.matches?'auto':'smooth'});
+  if(innerWidth<960)frame.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'});
+}));
+
+/* ---------- Journey ---------- */
+const STAGES={discover:['Discover','#eac66b'],understand:['Understand','#91ad80'],participate:['Participate','#304d3b'],trust:['Trust','#d58b70'],decide:['Decide','#bdb59c'],join:['Join','#eac66b']};
+const CUR=[['Hero','discover',1],['Little Adventures','understand'],['How it works','understand'],['Sample activity','participate'],['Meet the founders','trust'],['Membership','decide',1],['FAQ','decide'],['Tell us about your explorer','join',1]];
+const PRO=[['Welcome + founders\' note','discover'],['Little Adventures','understand'],['Build Your Explorer','participate'],['A Week in the Village','understand'],['Around the Table','participate'],['Growing Together','trust'],['Inside Your Village','trust'],['Meet Bianca and Alex','trust'],['Find Your Membership','decide',1],['Questions','decide'],['Begin your adventure','join',1]];
+const row=(title,sub,list)=>`<div class="jrow"><h3 class="h3">${title}</h3><p class="small muted">${sub}</p><ol class="jtrack" style="list-style:none;margin:0">${list.map(([n,s,a],i)=>`<li class="jstop st-${s}${a?' asks':''}"><span class="dot">${i+1}</span><small style="color:${s==='participate'?'#304d3b':STAGES[s][1]==='#eac66b'?'#7a5a12':s==='trust'?'#9a4e35':'#4f6b42'}">${STAGES[s][0]}</small><b>${n}</b>${a?'<span class="tag">asks to inquire</span>':''}</li>`).join('')}</ol></div>`;
+$('#jgrid').innerHTML=row('Current homepage','First chance to do something: stop 4. First ask: stop 1, before anything has been tried.',CUR)+row('Proposed homepage','Three chances to take part before the first ask at stop 9. Trust is built after the visitor has seen the real thing.',PRO);
+$('#legend').innerHTML=Object.values(STAGES).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'<span><i style="background:none;box-shadow:0 0 0 3px #d58b70"></i>Asks to inquire</span>';
+
+/* ---------- Architecture ---------- */
+const LAY={split:[[1,1]],full:[[1]],center:[[1,2,1]],asym:[[2,1]],cards:[[1,1,1]],ring:[[1,2]],device:[[1,2]],book:[[1,1]],list:[[1,2]],band:[[1]]};
+const GROUND={parch:['Parchment','#f7f3e8'],sage:['Sage tint','#e6eddf'],clay:['Clay tint','#f3ddd3'],forest:['Deep Forest','#304d3b'],honey:['Honey tint','#fbf1d6']};
+const ARCH=[
+ ['Welcome to the Village','discover','parch','full','The approved headline over an illustrated trailhead. Signposts lead to the explorer, the week and the founders. A short note signed by Bianca and Alex.','Signposts, Woodland Bloom on the main call to action','A shorter landscape. The signposts become a row of three chips, and the note sits under the buttons.','"Build your explorer" invites them in, and nothing is asked of them yet.','Existing hero copy, new composition'],
+ ['Little Adventures','understand','sage','asym','The four philosophy ideas as stops along a trail. "Their own way" becomes the large stop and mentions adapted activities and ASL.','None. It reads as editorial typography.','Two by two with small vignettes, about half its current height.','Each idea hints at the activity they are about to build.','Existing copy kept word for word'],
+ ['Build Your Explorer','participate','parch','split','Merges "Meet your little explorer" and "Experience the learning". Four choices produce a full activity with objective, materials, steps and another way to join in.','Chips and signposts, live result','Choices first, then the result card below. The first result shows without any taps.','"What would a whole week look like?"','Replaces the single Leaf Rubbing sample, which joins the set'],
+ ['A Week in the Village','understand','sage','book','An explorer\'s journal with five days and a weekend check-in. Who does it, minutes, materials, goal and the question to ask.','Journal tabs, arrow keys','One page at a time, with the day tabs along the top.','The Thursday card is a dinner card. Try one.','New, structured like the portal\'s weekly plan'],
+ ['Around the Table (interlude)','participate','clay','center','A short break on clay. Shuffle and draw one of the portal\'s real cards.','Shuffle, flip (fades under reduced motion)','Full width, one card.','"And when the week is done, you tell us how it went."','The portal\'s sample cards'],
+ ['Growing Together','trust','parch','ring','The cycle Explore, Observe, Share, Adapt, Explore again, with real check-in answers changing next week\'s activity.','Step-through cycle, choose an answer','The ring shrinks above a single panel.','"Here\'s where you\'ll do that."','Expands "How it works" step 3; the three steps live on in the copy'],
+ ['Inside Your Village','trust','forest','device','A fictional family portal with Today, Check-in, Table, Messages and More, including caregiver permissions.','Clickable tabs inside a device frame','A phone frame with the bottom tab bar, the same as the real portal.','"Who builds these plans?"','New. Mirrors the portal, not connected to it'],
+ ['Meet Bianca and Alex','trust','clay','split','The current founders section with full portraits. Bios shorten to the first paragraph, with credential badges and "Read their stories".','None','Portraits side by side at a smaller size, one bio paragraph each.','"Ready to pick a trail?"','Existing, tightened'],
+ ['Find Your Membership','decide','parch','cards','Three questions raise the level that fits. Inclusions come from the billing setup. Prices appear only once confirmed.','Finder, comparison stays visible','Questions, then the three levels stacked with the fit on top.','"Still have questions?"','New. Replaces the placeholder card'],
+ ['Questions','decide','sage','list','The current FAQ, with the pricing answer linked to the finder.','Native disclosure','Unchanged.','The closing invitation.','Existing'],
+ ['Begin Your Adventure','join','forest','band','The closing call to action, on forest with the trail ending at a lantern. "Tell Me About Your Family" plus "Try another activity".','Woodland Bloom','Unchanged.','The end of the trail. The satchel shows everything found.','Existing, warmer ending']
+];
+$('#strip').innerHTML=ARCH.map((a,i)=>{const g=GROUND[a[2]];const cols=LAY[a[3]][0];return `<li style="list-style:none"><button type="button" role="tab" id="at${i}" aria-selected="${i===0}" aria-controls="archpanel" tabindex="${i===0?0:-1}" style="background:${g[1]};color:${a[2]==='forest'?'#f7f3e8':'#304d3b'}"><span class="n">${i+1}</span><span>${a[0]}</span><span class="lay" aria-hidden="true" style="grid-template-columns:${cols.map(c=>c+'fr').join(' ')}">${cols.map(()=>'<i></i>').join('')}</span></button></li>`}).join('');
+const showArch=i=>{const a=ARCH[i];$$('#strip [role=tab]').forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1});
+  $('#archpanel').setAttribute('aria-labelledby','at'+i);
+  $('#archpanel').innerHTML=`<p class="eyebrow">Stop ${i+1} · ${STAGES[a[1]][0]} · ${GROUND[a[2]][0]} ground</p><h3 class="h2" style="margin-top:.3rem">${a[0]}</h3><dl><div><dt>What it does</dt><dd>${a[4]}</dd></div><div><dt>Interaction</dt><dd>${a[5]}</dd></div><div><dt>On a phone</dt><dd>${a[6]}</dd></div><div><dt>Source</dt><dd>${a[8]}</dd></div><div class="hook"><dt>Reason to keep going</dt><dd>${a[7]}</dd></div></dl>`};
+showArch(0);
+const tabKeys=(list,sel,show)=>list.addEventListener('keydown',e=>{const tabs=$$(sel,list),i=tabs.indexOf(document.activeElement);if(i<0)return;let j=null;if(e.key==='ArrowDown'||e.key==='ArrowRight')j=(i+1)%tabs.length;if(e.key==='ArrowUp'||e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;if(e.key==='Home')j=0;if(e.key==='End')j=tabs.length-1;if(j!==null){e.preventDefault();show(j);tabs[j].focus()}});
+$$('#strip [role=tab]').forEach((b,i)=>b.addEventListener('click',()=>showArch(i)));
+tabKeys($('#strip'),'[role=tab]',showArch);
+
+/* ---------- Woodland trail ---------- */
+const DISC=[
+ ['Leaf','<path d="M20 36C11 27 11 13 20 3c9 10 9 24 0 33z" fill="#91ad80"/><path d="M20 34V8" stroke="#f7f3e8" stroke-width="1.6"/>'],
+ ['Acorn','<path d="M10 16h20c0 12-4 20-10 22-6-2-10-10-10-22z" fill="#b38a5c"/><path d="M8 16c0-5 5-8 12-8s12 3 12 8z" fill="#5b4a3a"/><path d="M20 8V3" stroke="#5b4a3a" stroke-width="2.4" stroke-linecap="round"/>'],
+ ['Footprints','<ellipse cx="13" cy="24" rx="5" ry="8" fill="#304d3b"/><ellipse cx="27" cy="14" rx="5" ry="8" fill="#304d3b"/><circle cx="11" cy="13" r="2" fill="#304d3b"/><circle cx="25" cy="3.5" r="2" fill="#304d3b"/>'],
+ ['Feather','<path d="M30 4C14 8 8 22 10 34 22 30 30 18 30 4z" fill="#d58b70"/><path d="M8 37 26 10" stroke="#9a4e35" stroke-width="1.8" stroke-linecap="round"/>'],
+ ['Mushroom','<path d="M4 20C4 10 12 5 20 5s16 5 16 15z" fill="#d58b70"/><rect x="15" y="20" width="10" height="15" rx="4" fill="#f6e6bc"/><circle cx="13" cy="13" r="2.4" fill="#f7f3e8"/><circle cx="25" cy="11" r="2" fill="#f7f3e8"/>'],
+ ['Lantern','<rect x="11" y="10" width="18" height="22" rx="4" fill="#304d3b"/><rect x="15" y="14" width="10" height="14" rx="3" fill="#eac66b"/><path d="M15 10V6h10v4M20 6V2" stroke="#304d3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>']
+];
+const TSECS=[['Welcome to the Village','parch','The trail starts at the trailhead. You pick up a leaf just for arriving.'],['Little Adventures','sage','Four ideas about how young children learn, laid along the path.'],['Build Your Explorer','parch','Footprints appear once you have made your first activity.'],['A Week in the Village','sage','A feather tucked into Thursday\'s page.'],['Inside Your Village','forest','A peek inside the portal, with a mushroom by the door.'],['Begin Your Adventure','clay','The trail ends at a lantern. Your satchel shows everything you found.']];
+const tbox=$('#trailbox'),tsvg=$('#trailsvg');
+$('#tsecs').innerHTML=TSECS.map(([h,g,p],i)=>`<div class="tsec g-${g}" data-i="${i}"><svg class="disc" viewBox="0 0 40 40" aria-hidden="true">${DISC[i][1]}</svg><h3>${h}</h3><p>${p}</p><div class="fill" aria-hidden="true"></div></div>`).join('');
+$('#found').innerHTML=DISC.map(([n,s],i)=>`<button type="button" data-i="${i}" aria-label="${n}: go to ${TSECS[i][0]}"><svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg></button>`).join('');
+let trailMode='A';const seen=new Set();
+const buildTrail=()=>{
+  const secs=$$('.tsec',tbox),W=tbox.clientWidth,H=$('#tsecs').offsetHeight+$('.satchel',tbox).offsetHeight;
+  tsvg.setAttribute('viewBox',`0 0 ${W} ${H}`);tsvg.style.height=H+'px';
+  let d='';
+  if(trailMode==='A'){d=`M34 ${secs[0].offsetTop+30}`;secs.forEach((s,i)=>{const y=s.offsetTop+s.offsetHeight;const x=i%2?22:44;d+=` C ${x+14} ${s.offsetTop+s.offsetHeight*.4}, ${x-14} ${s.offsetTop+s.offsetHeight*.7}, 34 ${y+30}`})}
+  else{d=`M24 ${secs[0].offsetTop+20}`;secs.forEach((s,i)=>{const y=s.offsetTop+s.offsetHeight;const a=i%2?W-30:30,b=i%2?30:W-30;d+=` C ${a} ${y-60}, ${b} ${y-40}, ${b} ${y}`})}
+  $$('path',tsvg).forEach(p=>p.setAttribute('d',d));
+  const walk=$('path.walk',tsvg);walk.dataset.len=walk.getTotalLength();walk.style.strokeDasharray=walk.dataset.len;
+  drawTrail();
+};
+const drawTrail=()=>{const walk=$('path.walk',tsvg),len=+walk.dataset.len||0;
+  const p=RM.matches?1:Math.min(1,(tbox.scrollTop+tbox.clientHeight*.55)/(tbox.scrollHeight));
+  walk.style.strokeDashoffset=len*(1-p);
+  $$('.tsec',tbox).forEach(s=>{if(RM.matches||s.offsetTop<tbox.scrollTop+tbox.clientHeight*.7){s.classList.add('seen');seen.add(+s.dataset.i)}});
+  $$('#found button').forEach(b=>b.classList.toggle('got',seen.has(+b.dataset.i)));
+  $('#satcount').textContent=`${seen.size} of 6 found`;
+};
+tbox.addEventListener('scroll',()=>requestAnimationFrame(drawTrail),{passive:true});
+$$('#found button').forEach(b=>b.addEventListener('click',()=>{const s=$$('.tsec',tbox)[+b.dataset.i];tbox.scrollTo({top:s.offsetTop-50,behavior:RM.matches?'auto':'smooth'})}));
+$$('[data-trail]').forEach(b=>b.addEventListener('click',()=>{$$('[data-trail]').forEach(x=>x.setAttribute('aria-pressed',x===b));trailMode=b.dataset.trail;tbox.classList.toggle('B',trailMode==='B');requestAnimationFrame(buildTrail)}));
+const trailRO=new ResizeObserver(()=>buildTrail());trailRO.observe(tbox);
+$('#trailStage').addEventListener('resized',()=>setTimeout(buildTrail,380));
+
+/* ---------- Build your explorer ---------- */
+const AGES=[['2-3','Ages 2–3'],['4-5','Ages 4–5'],['6','Age 6']];
+const INTERESTS=[['nature','Bugs and nature'],['build','Building'],['art','Colour and art'],['move','Music and movement'],['story','Stories']];
+const TIMES=[['10','10 minutes'],['20','20 minutes'],['30','30 minutes']];
+const WAYS=[['mover','Active explorer','learns by moving'],['watcher','Thoughtful observer','watches first'],['talker','Growing communicator','talks it through'],['maker','Creative maker','learns with their hands']];
+const ACT={
+ nature:{title:'Snail Trail Detectives',theme:'Outdoor',obj:{'2-3':'Notice and name: big and small, fast and slow.','4-5':'Look closely and record what you find with simple marks.','6':'Compare two small habitats and explain one difference.'},mat:['A magnifying glass or a clear cup','Paper and crayons','A small patch of garden, park or planter'],steps:['Mark out a small patch with a loop of string.','Look low and slow: under leaves, beside stones, along walls.','Point to or draw each creature you find.','Try a second spot, sunny then shady, and compare.','Make a "Who lives here?" map for the fridge.'],ways:{mover:'Be the creature: crawl like a beetle and wiggle like a worm between spots.',watcher:'Hold the magnifier as official watcher. The grown-up draws whatever they point at.',talker:'Name each creature and make up where it is going today.',maker:'Build a tiny shelter of twigs and leaves for a creature to visit.'},ask:'Who do you think lives under the biggest leaf?'},
+ build:{title:'Tallest Tower Challenge',theme:'Building',obj:{'2-3':'Stack, balance and see what makes things fall.','4-5':'Guess, then test: is a wide base or a narrow one steadier?','6':'Plan a tower and measure it in hands or string.'},mat:['Blocks, plastic cups or empty boxes','A small toy figure','A piece of string'],steps:['Build a tower as tall as your toy.','Guess: wide base or narrow base? Build one of each.','Blow gently on both. Which one stands?','Measure each tower with hands or string.','Build a tower for the toy to live in, with a door.'],ways:{mover:'Run a relay and fetch one block at a time from across the room.',watcher:'Be the engineer who says where each block goes while the grown-up builds.',talker:'Commentate like a sports announcer: "And the tower wobbles…"',maker:'Draw the tower plan first, then build it to match.'},ask:'Why do you think that tower stayed up?'},
+ art:{title:'Kitchen Colour Mixing',theme:'Art',obj:{'2-3':'Name colours and watch one change into another.','4-5':'Predict what two colours make, then check.','6':'Make a light-to-dark shade strip and order it.'},mat:['Three cups of water','Food colouring or watercolours: red, yellow, blue','A spoon and paper'],steps:['Colour three cups: red, yellow and blue.','Guess what two will make, then mix them with a spoon.','Give your new colour a silly name.','Add water drop by drop to make it lighter and lighter.','Paint a picture using only colours you made.'],ways:{mover:'Colour hunt: run and find something in the house that matches each new colour.',watcher:'Watch one drop spread in still water. Slow watching counts.',talker:'Describe it: "It looks like…" for each new colour.',maker:'Paint with the colours straight away, fingers allowed.'},ask:'What colour would you mix for a dragon?'},
+ move:{title:'Animal Parade Band',theme:'Music',obj:{'2-3':'Copy a beat and move big.','4-5':'Match movement to sound: fast and slow, loud and quiet.','6':'Make up a beat pattern and repeat it.'},mat:['A plastic bottle with a little dry rice, lid taped','Two wooden spoons and a pot','Space to march'],steps:['Make a shaker from the bottle and rice.','Grown-up plays slowly: walk like an elephant. Fast: hop like a rabbit.','Swap: the child plays and the grown-up moves.','Make a three-beat pattern, clap-clap-stomp, and repeat it.','Parade through every room in the house.'],ways:{mover:'Lead the parade and choose the animal for each room.',watcher:'Be the conductor with a spoon baton who signals stop and go.',talker:'Call out each animal and its sound before every beat.',maker:'Decorate the shaker before the parade starts.'},ask:'Which animal was the hardest to be?'},
+ story:{title:'Story Stones',theme:'Stories',obj:{'2-3':'Name pictures and build new words.','4-5':'Tell a story with a beginning, a middle and an end.','6':'Tell a story with a problem and a fix.'},mat:['Five smooth stones or bottle caps','Markers or stickers','A bag or sock'],steps:['Draw a simple picture on each stone: sun, house, cat, tree, boat.','Pull one stone from the bag and begin: "Once upon a time…"','Pull another stone and add it to the story.','Lay the stones in order and tell it again.','Draw the story in a folded paper book.'],ways:{mover:'Hide the stones around the room. Each one found adds a part of the story.',watcher:'The grown-up tells the story and the child chooses the next stone.',talker:'The child tells it, and the grown-up only asks "And then?"',maker:'Paint new stones for next time.'},ask:'What should happen to the cat next?'}
+};
+const bye=$('#bye');
+const chipHTML=(name,list,def)=>list.map(([v,l])=>`<label class="chip"><input type="radio" name="${name}" value="${v}" ${v===def?'checked':''}><span>${l}</span></label>`).join('');
+$('[data-name=age]',bye).innerHTML=chipHTML('age',AGES,'4-5');
+$('[data-name=interest]',bye).innerHTML=chipHTML('interest',INTERESTS,'nature');
+$('[data-name=time]',bye).innerHTML=chipHTML('time',TIMES,'20');
+$('[data-name=way]',bye).innerHTML=WAYS.map(([v,l,s])=>`<label class="sign"><input type="radio" name="way" value="${v}" ${v==='watcher'?'checked':''}><span>${l} <small>· ${s}</small></span></label>`).join('');
+const renderBye=()=>{
+  const f=new FormData(bye),age=f.get('age'),int=f.get('interest'),time=+f.get('time'),way=f.get('way');
+  const a=ACT[int],n=time===10?3:time===20?4:5,wi=WAYS.findIndex(w=>w[0]===way),alt=WAYS[(wi+1)%4];
+  const ageL=AGES.find(x=>x[0]===age)[1].toLowerCase().replace('ages','aged').replace('age ','aged ');
+  const intL=INTERESTS.find(x=>x[0]===int)[1].toLowerCase();
+  $('#byeResult').innerHTML=`<div class="flash" style="display:grid;gap:1rem">
+    <p class="who">An explorer ${ageL} who loves ${intL} and ${WAYS[wi][2]}.</p>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap"><span class="badge">${a.theme}</span><span class="badge h">${time} min</span><span class="badge c">${AGES.find(x=>x[0]===age)[1]}</span></div>
+    <h3>${a.title}</h3>
+    <div class="objective"><b>What they're learning</b>${a.obj[age]}</div>
+    <div class="cols2"><div><h4>You'll need</h4><ul>${a.mat.map(m=>`<li>${m}</li>`).join('')}</ul></div>
+    <div><h4>Steps</h4><ol>${a.steps.slice(0,n).map((s,i)=>`<li${i>=3?' class="ext"':''}>${s}</li>`).join('')}</ol>${n<5?`<p class="small muted" style="margin-top:.3rem">More time? ${5-n} more step${5-n>1?'s':''} unlock at ${n===3?'20 and 30':'30'} minutes.</p>`:''}</div></div>
+    <div class="ways"><div class="way main"><b>Their way in: ${WAYS[wi][1]}</b>${a.ways[way]}</div><div class="way alt"><b>Another way to join in</b>${a.ways[alt[0]]}</div></div>
+    <p class="ask">Ask afterwards: "${a.ask}"</p>
+    <p class="small muted">Not today? Watching counts. Leave the materials out and try tomorrow.</p></div>`;
+};
+bye.addEventListener('change',renderBye);renderBye();
+
+/* ---------- Week journal ---------- */
+const WEEK=[
+ ['Mon','Puddle Paths',15,'Measure and compare: big and small, deep and shallow.',['Rain boots','A stick for measuring','Chalk'],'Parent, after pickup','Which puddle was the deepest?','Dry day? Pour a cup of water on the pavement and make your own puddle.'],
+ ['Tue','Rain Sounds Band',10,'Listening: loud and quiet, fast and slow.',['Pots and wooden spoons','A bottle with dry rice'],'Grandpa','What sound is a big storm?','Grandpa sees the same plan and caregiver note in his own login.'],
+ ['Wed','Cloud in a Jar',20,'Cause and effect: watch the cloud fill up until it rains.',['A clear jar of water','Shaving foam','Food colouring and a spoon'],'Nia (nanny)','When did the cloud start to rain?','Nia marks it done and adds a quick note. You see it that evening.'],
+ ['Thu','Around the Table: Rainy day remix',5,'Conversation and imagination at dinner.',['Just the people at the table'],'Everyone at dinner','"If it rained something other than water, what should it rain?"','Little ones can join: make a rain sound with your fingers on the table.'],
+ ['Fri','Puddle Jump Counting',15,'Counting and big movement.',['Chalk','One die'],'Parent','How many jumps to the end?','Printable: the Puddle Measuring sheet from this week\'s packet.'],
+ ['Wknd','How did the week go?',2,'Share back. Next week\'s plan is shaped by what actually happened.',[],'Anyone in the family','A sunny week, a mixed week or a cloudy week?','']
+];
+$('#weekbar').innerHTML=[['Rain and Puddles','This week\'s theme'],['4 + 1','activities + a dinner card'],['≈ 65 min','for the whole week'],['3','caregivers on one plan']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+$('#jtabs').innerHTML=WEEK.map((d,i)=>`<button type="button" role="tab" id="wt${i}" aria-controls="spread" aria-selected="${i===2}" tabindex="${i===2?0:-1}">${d[0]}<small>${d[2]} min</small></button>`).join('');
+const MOODS=[['sunny','A sunny week'],['mixed','A mixed week'],['cloudy','A cloudy week']];
+const showDay=i=>{const d=WEEK[i];$$('#jtabs [role=tab]').forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1});$('#spread').setAttribute('aria-labelledby','wt'+i);
+  if(d[0]==='Wknd'){$('#spread').innerHTML=`<div class="page"><p class="eyebrow">Weekend · share back</p><h3>${d[1]}</h3><p class="muted">One tap from any caregiver. It takes under a minute and goes to Bianca and Alex.</p><div class="mood" role="group" aria-label="How was the week">${MOODS.map(([v,l])=>`<label class="chip"><input type="radio" name="mood" value="${v}"><span>${l}</span></label>`).join('')}</div><p class="small muted" id="moodout" aria-live="polite">Pick one to see what happens next.</p></div><div class="page"><p class="eyebrow">What happens next</p><div class="taped"><b>Next week's plan</b><p class="small" style="margin-top:.3rem">Bianca and Alex read the week's check-ins and notes, then adapt next week for your child. See <a href="#growing">Growing Together</a> for how.</p></div></div>`;
+    $$('input[name=mood]').forEach(r=>r.addEventListener('change',()=>{$('#moodout').textContent={sunny:'Lovely. Next week keeps the theme going and adds a little challenge.',mixed:'Thanks. Next week keeps what worked and swaps out what didn\'t.',cloudy:'That happens. Next week is lighter: shorter activities, calmer times of day.'}[r.value]}));return}
+  $('#spread').innerHTML=`<div class="page"><p class="eyebrow">${d[0]==='Thu'?'Thursday':d[0]==='Mon'?'Monday':d[0]==='Tue'?'Tuesday':d[0]==='Wed'?'Wednesday':'Friday'} · ${d[2]} minutes</p><h3>${d[1]}</h3><span class="who-chip">With: ${d[5]}</span><div class="objective"><b style="font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--honey-ink);display:block">Learning goal</b>${d[3]}</div></div>
+  <div class="page"><div class="taped"><b class="small" style="text-transform:uppercase;letter-spacing:.06em;color:var(--sage-ink)">You'll need</b><ul>${d[4].map(m=>`<li>${m}</li>`).join('')}</ul></div><p class="ask">Ask: ${d[6].startsWith('"')?d[6]:'"'+d[6]+'"'}</p><p class="small muted">${d[7]}</p></div>`};
+showDay(2);
+$$('#jtabs [role=tab]').forEach((b,i)=>b.addEventListener('click',()=>showDay(i)));
+tabKeys($('#jtabs'),'[role=tab]',showDay);
+
+/* ---------- Around the table (cards from db/seed/fictional.sql, verbatim) ---------- */
+const CARDS=[
+ ['topic','Everyday','Wish we\'d seen it','What\'s one thing from today you wish we\'d been there to see?','Point to something from your day, or act it out.',[]],
+ ['topic','Weather','Rainy day remix','If it rained something other than water, what should it rain?','Make a rain sound with your fingers on the table.',[]],
+ ['topic','Food','Best bite','Which bite on your plate would you save for last, and why?','Hold up the food you like best.',[]],
+ ['topic','Family','Family story','Grown-ups: tell one true thing you liked to do when you were little.','Show how big you were when you were a baby.',[]],
+ ['topic','Silly','Silly swap','If a toy could talk at dinner, what would it ask for?','Make the toy\'s sound.',[]],
+ ['game','Everyday','I spy at the table','I spy something on the table that is... (a colour or a shape).','Point to anything that colour.',['One person picks something they can see','They say its colour or shape','Everyone guesses in turn']],
+ ['game','Silly','Pass the sound','Make a sound and pass it around the table.','Copy the first sound only.',['Someone makes a sound','The next person copies it and adds a new one','See how long the chain gets']],
+ ['game','Food','Two truths and a carrot','Say two true things about your day and one silly thing. Can everyone find the silly one?','Nod or shake your head: is it true?',['Take turns','The silly one has to be about food']]
+];
+let tFilter='all',tOrder=[...CARDS.keys()],tPos=-1;
+const tc=$('#tc'),deck=$('#deck');
+const pool=()=>tOrder.filter(i=>tFilter==='all'||CARDS[i][0]===tFilter);
+const renderCount=()=>{$('#tcount').textContent=`${pool().length} sample cards in this deck`};
+const showCard=()=>{const p=pool();tPos=(tPos+1)%p.length;const [t,th,ti,pr,tod,st]=CARDS[p[tPos]];
+  const fill=()=>{$('#tback').innerHTML=`<span class="badge ${t==='game'?'h':''}">${t==='game'?'Quick game':'Talk'} · ${th}</span><p class="prompt">${esc(pr)}</p>${st.length?`<ol>${st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}<p class="tod"><b>Little ones can join:</b> ${esc(tod)}</p><p class="small muted">${esc(ti)} · card ${tPos+1} of ${p.length}</p>`;tc.classList.add('flipped');$('#tlive').textContent=`${ti}. ${pr}`;$('#tdraw').textContent='Next card'};
+  if(tc.classList.contains('flipped')&&!RM.matches){tc.classList.remove('flipped');setTimeout(fill,320)}else fill()};
+$('#tdraw').addEventListener('click',showCard);
+$('#tshuffle').addEventListener('click',()=>{for(let i=tOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tOrder[i],tOrder[j]]=[tOrder[j],tOrder[i]]}tPos=-1;tc.classList.remove('flipped');$('#tdraw').textContent='Draw a card';$('#tfront').textContent='Shuffled. Draw a card.';$('#tlive').textContent='Deck shuffled';if(!RM.matches){deck.classList.remove('shuffling');void deck.offsetWidth;deck.classList.add('shuffling')}});
+$$('[data-tf]').forEach(b=>b.addEventListener('click',()=>{$$('[data-tf]').forEach(x=>x.setAttribute('aria-pressed',x===b));tFilter=b.dataset.tf;tPos=-1;tc.classList.remove('flipped');$('#tdraw').textContent='Draw a card';renderCount()}));
+renderCount();
+/* readable without interaction: start with one card showing */
+showCard();
+
+/* ---------- Growing together ---------- */
+const PART=[['dove_in','Dove right in'],['joined_some','Joined in for some of it'],['watched','Watched and listened'],['not_today','Not today']];
+const NOTES=[['','No extra note'],['talk','Kept talking about clouds'],['mess','Didn\'t like the messy hands'],['grip','Found the spoon hard to hold']];
+const NEXT={dove_in:['Rain Gauge Week','Same theme, one step deeper: put a cup outside and measure real rain for three days.','Keeps the momentum and adds a small challenge.'],
+ joined_some:['Rain in a Cup','8 minutes instead of 20, with the "rain" happening in the first minute.','A quicker payoff for a shorter attention span this week.'],
+ watched:['Weather Reporter','The grown-up does the experiment. Your child is the reporter who calls out what happens.','Watching is learning, so the plan gives them a watcher\'s job.'],
+ not_today:['Cloud Dough','The theme stays, moved to a calmer time of day, as a squishy sensory version.','No catch-up homework. Next week starts fresh.']};
+const NOTEADJ={'':'',talk:' Bonus: a cloud picture book suggestion for bedtime.',mess:' Adjusted: a sealed zip-bag version, so hands stay clean.',grip:' Adjusted: a squeeze bottle with a chunky grip instead of a spoon. This is the kind of change Alex makes for children who need another way in.'};
+const STEPS=[['Explore','Wednesday: Nia and Juniper make Cloud in a Jar. 20 minutes, a jar, foam and colour.'],['Observe','Nia notices what Juniper did: did she pour, watch, ask questions, wander off? Noticing counts more than finishing.'],['Share','Anyone on the plan checks in from their phone. One tap, an optional note.'],['Adapt','Bianca and Alex read the check-in and adjust next week\'s activity for Juniper.'],['Explore again','Next week\'s plan arrives with the change already made.']];
+let gStep=2,gPart='joined_some',gNote='';
+const ring=$('#ring');
+ring.insertAdjacentHTML('beforeend',STEPS.map(([n],i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return `<button type="button" data-g="${i}" style="left:${50+36*Math.cos(a)}%;top:${50+36*Math.sin(a)}%">${n}</button>`}).join(''));
+const renderGrow=()=>{
+  $$('#ring [data-g]').forEach(b=>{if(+b.dataset.g===gStep)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+  const c=$('#ringwalk'),L=2*Math.PI*122;c.setAttribute('stroke-dasharray',`${L*(gStep+1)/5} ${L}`);c.setAttribute('stroke-dasharray',`${(L*(gStep+1)/5).toFixed(0)} ${L.toFixed(0)}`);
+  $('#ringcenter').textContent=`Step ${gStep+1} of 5`;
+  const [n,t]=STEPS[gStep],nx=NEXT[gPart];
+  let body=`<p class="eyebrow">Step ${gStep+1} · ${n}</p><h3>${n}</h3><p class="muted">${t}</p>`;
+  if(gStep===2){body+=`<fieldset style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:800;margin-bottom:.4rem">How did Cloud in a Jar go?</legend><div class="opts">${PART.map(([v,l])=>`<label class="opt"><input type="radio" name="gpart" value="${v}" ${v===gPart?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset><fieldset style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:800;margin-bottom:.4rem">Add a note (optional)</legend><div class="chips">${NOTES.map(([v,l])=>`<label class="chip"><input type="radio" name="gnote" value="${v}" ${v===gNote?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>`}
+  if(gStep>=3){body+=`<div class="compare"><div class="mini"><span class="small muted">This week</span><b>Cloud in a Jar</b><span class="small">20 min · "${PART.find(p=>p[0]===gPart)[1]}"</span></div><span class="arrow" aria-hidden="true">→</span><div class="mini next"><span class="small muted">Next week</span><b>${nx[0]}</b><span class="small">${nx[1]}${NOTEADJ[gNote]}</span></div></div><p class="small"><b>Why:</b> ${nx[2]}</p>`}
+  body+=`<div class="acts"><button type="button" class="btn sm sec" id="gprev" ${gStep===0?'disabled':''}>Back</button><button type="button" class="btn sm" id="gnext">${gStep===4?'Start again':'Next step'}</button></div>`;
+  $('#gpanel').innerHTML=body;
+  $('#gprev').addEventListener('click',()=>{gStep=Math.max(0,gStep-1);renderGrow()});
+  $('#gnext').addEventListener('click',()=>{gStep=(gStep+1)%5;renderGrow()});
+  $$('input[name=gpart]').forEach(r=>r.addEventListener('change',()=>{gPart=r.value}));
+  $$('input[name=gnote]').forEach(r=>r.addEventListener('change',()=>{gNote=r.value}));
+};
+$$('#ring [data-g]').forEach(b=>b.addEventListener('click',()=>{gStep=+b.dataset.g;renderGrow()}));
+renderGrow();
+
+/* ---------- Portal preview ---------- */
+const PTABS=[['today','Today','M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z'],['check','Check-in','M9 11l2 2 4-4M5 4h14v16H5z'],['table','Table','M3 10h18M5 10v9M19 10v9M8 6c0-1.5 1.8-2 4-2s4 .5 4 2'],['msg','Messages','M5 4h14v12H9l-4 4zM9 9h6M9 12h4'],['more','More','M5 12h.01M12 12h.01M19 12h.01']];
+const PVIEW={
+ today:`<div><p class="eyebrow">Juniper's week</p><h3 class="h3" style="font-size:1.6rem">Rain and Puddles</h3></div>
+  <div class="coming"><p class="eyebrow">Coming up on Wed</p><h4>Cloud in a Jar</h4><p class="small" style="color:var(--on-dark-muted)">20 minutes · Science · made for Juniper</p><span><button type="button" class="btn honey sm" data-go="check">See the activity</button></span></div>
+  <div class="pcard"><h4>The whole week</h4>${WEEK.slice(0,5).map((d,i)=>`<div class="prow"><span class="d">${d[0]}<b>${i+14}</b></span><span><b style="font-size:.95rem">${d[1].replace('Around the Table: ','')}</b><br><span class="small muted">${d[5]} · ${d[2]} min</span></span>${i<2?'<span class="badge">Done</span>':''}</div>`).join('')}</div>
+  <div class="pcard"><h4>Juniper loves</h4><div class="chips"><span class="badge">puddles</span><span class="badge">snails</span><span class="badge">building towers</span></div></div>
+  <div class="pcard"><h4>Lately</h4><p class="small"><b>Rain Sounds Band</b><br><span class="muted">Dove right in · Grandpa · Tue</span></p></div>
+  <p class="callout">Everyone on the plan sees the same week: parents in two homes, the nanny, grandparents.</p>`,
+ check:`<div><p class="eyebrow">Check-in</p><h3 class="h3" style="font-size:1.5rem">How did Cloud in a Jar go?</h3></div>
+  <div class="pcard"><div class="opts" role="radiogroup" aria-label="Participation">${PART.map(([v,l],i)=>`<label class="opt"><input type="radio" name="pp" value="${v}" ${i===0?'checked':''}><span>${l}</span></label>`).join('')}</div>
+  <label style="display:grid;gap:.3rem;margin-top:.8rem;font-weight:800;font-size:.9rem">A quick note (optional)<textarea rows="2" disabled style="font:inherit;font-size:16px;border:1px solid var(--line2);border-radius:10px;padding:.5rem;background:#fff">She wanted to do it again with blue!</textarea></label>
+  <div style="margin-top:.8rem"><button type="button" class="btn sm" id="psend">Send check-in</button></div><p class="small muted" id="psent" aria-live="polite" style="margin-top:.5rem"></p></div>
+  <p class="callout">Takes under a minute. Bianca and Alex use it to adapt next week.</p>`,
+ table:`<div><p class="eyebrow">For the whole family</p><h3 class="h3" style="font-size:1.5rem">Around the Table</h3></div>
+  <div class="pcard" style="background:var(--clay-tint)"><h4>This week's card</h4><p class="small muted">Weather · Rainy day remix</p><p style="font:600 1.2rem/1.3 var(--display)">If it rained something other than water, what should it rain?</p><p class="small" style="margin-top:.5rem"><b>Little ones can join:</b> Make a rain sound with your fingers on the table.</p></div>
+  <p class="callout">Printable cards too, for a phone-free dinner.</p>`,
+ msg:`<div><p class="eyebrow">Messages</p><h3 class="h3" style="font-size:1.5rem">The Village Explorers team</h3></div>
+  <div class="msg them"><small>Village Explorers team · Mon</small>Hi! Juniper's rain week is ready. Nia mentioned she loves pouring, so Wednesday has plenty of it.</div>
+  <div class="msg me"><small>You · Mon</small>She's going to love that. Can Grandpa do Tuesday's?</div>
+  <div class="msg them"><small>Village Explorers team · Mon</small>Of course. He's on the plan, so he'll see it in his own login.</div>
+  <p class="callout">Real people answer. Sample conversation.</p>`,
+ more:`<div><p class="eyebrow">More</p><h3 class="h3" style="font-size:1.5rem">Caregivers</h3></div>
+  <div class="pcard"><h4>Nia · nanny</h4>${[['See weekly plans and activities',1],['Mark activities done and share observations',1],['See photos',1],['Add photos',0],['See support needs in full',0],['Message the Village Explorers team',1]].map(([l,on])=>`<div class="perm"><span>${l}</span><i class="${on?'on':''}" aria-label="${on?'allowed':'not allowed'}"></i></div>`).join('')}</div>
+  <div class="pcard"><h4>Also here</h4><p class="small">Forms and documents · Photos · Picky Eater Corner · On the go · Colouring pages · Account</p></div>
+  <p class="callout">You decide what each caregiver can see. These labels are the portal's real permission settings.</p>`
+};
+$('#pnav').innerHTML=PTABS.map(([k,l,d],i)=>`<button type="button" role="tab" id="pt-${k}" aria-controls="pmain" aria-selected="${i===0}" tabindex="${i===0?0:-1}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join('');
+const showP=i=>{const k=PTABS[i][0];$$('#pnav [role=tab]').forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1});const m=$('#pmain');m.setAttribute('aria-labelledby','pt-'+k);m.innerHTML=PVIEW[k];m.scrollTop=0;
+  $$('[data-go]',m).forEach(b=>b.addEventListener('click',()=>showP(PTABS.findIndex(t=>t[0]===b.dataset.go))));
+  const s=$('#psend',m);if(s)s.addEventListener('click',()=>{$('#psent').textContent='Preview only: nothing was sent. In the portal, Bianca and Alex would see this tonight.'})};
+$$('#pnav [role=tab]').forEach((b,i)=>b.addEventListener('click',()=>showP(i)));
+tabKeys($('#pnav'),'[role=tab]',showP);showP(0);
+
+/* ---------- Membership finder (entitlements from membership_plans draft, unconfirmed) ---------- */
+const TIERS=[
+ ['Footpath','tier_9',{kids:1,cg:2,plans:1,print:0,res:0,adapt:0},'M6 46C30 40 50 44 74 38'],
+ ['Woodland Trail','tier_29',{kids:3,cg:5,plans:1,print:1,res:1,adapt:0},'M6 48C26 30 48 46 70 24C80 16 90 18 98 12'],
+ ['Expedition','tier_99',{kids:6,cg:12,plans:1,print:1,res:1,adapt:1},'M6 50C20 20 40 44 56 18C66 4 80 30 92 10C96 4 100 4 104 2']
+];
+const FQ=[['kids','How many children will use it?',[['1','One'],['2','Two or three'],['4','Four or more']],'1'],
+ ['cg','How many grown-ups share the care?',[['2','One or two'],['5','Three to five'],['12','Six or more']],'5'],
+ ['need','What kind of support do you want?',[['plan','A weekly plan to follow'],['res','A plan plus printables and family extras'],['adapt','Plans personally adapted for my child\'s needs']],'res']];
+$('#fq').innerHTML=FQ.map(([n,l,o,d])=>`<fieldset><legend>${l}</legend><div class="opts">${o.map(([v,t])=>`<label class="opt"><input type="radio" name="${n}" value="${v}" ${v===d?'checked':''}><span>${t}</span></label>`).join('')}</div></fieldset>`).join('');
+const tick='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#4f6b42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',dash='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" stroke="#91ad80" stroke-width="2" stroke-linecap="round"/></svg>';
+const renderFinder=()=>{const f=new FormData($('#finder')),k=+f.get('kids'),c=+f.get('cg'),need=f.get('need');
+  let r=0;const why=[];
+  if(k>1){r=Math.max(r,1);why.push(`${k>3?'four or more children':'more than one child'}`)}
+  if(k>3){r=2}
+  if(c>2){r=Math.max(r,1);why.push(c>5?'six or more caregivers':'three to five caregivers')}
+  if(c>5)r=2;
+  if(need==='res'){r=Math.max(r,1);why.push('printables and family extras')}
+  if(need==='adapt'){r=2;why.push('personal adaptations')}
+  $('#recline').textContent=`${TIERS[r][0]} fits your family${why.length?' because you chose '+why.join(', ').replace(/, ([^,]*)$/,' and $1'):''}.`;
+  $('#tiers').innerHTML=TIERS.map(([n,code,e,p],i)=>`<div class="tier${i===r?' rec':''}">${i===r?'<span class="fit">Fits your family</span>':''}<svg class="path" viewBox="0 0 110 56" aria-hidden="true"><path d="${p}" fill="none" stroke="#eac66b" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 9"/><circle cx="${p.split(' ').slice(-1)[0].split(/[ ,]/)[0]||100}" cy="6" r="0"/></svg><h4>${n}</h4><span class="price">Price set by Bianca and Alex</span><ul>
+   <li>${tick}<span>Up to ${e.kids} child${e.kids>1?'ren':''}</span></li><li>${tick}<span>Up to ${e.cg} caregivers on one plan</span></li><li>${tick}<span>Weekly plans</span></li>
+   <li class="${e.print?'':'no'}">${e.print?tick:dash}<span>Printable packets</span></li><li class="${e.res?'':'no'}">${e.res?tick:dash}<span>Family resources: Around the Table, On the go, colouring, Picky Eater Corner</span></li><li class="${e.adapt?'':'no'}">${e.adapt?tick:dash}<span>Personal adaptations for your child</span></li></ul></div>`).join('');
+};
+$('#finder').addEventListener('change',renderFinder);renderFinder();
+
+/* ---------- Seams ---------- */
+const SEAMS=[
+ ['Treeline','Before a big interactive stop: the canopy says "step into the woods".',`<path d="M0 150V80${Array.from({length:14},(_,i)=>{const x=i*90+45;return `L${x-30} 80Q${x} ${i%2?20:36} ${x+30} 80`}).join('')}L1260 80V150Z" fill="#e6eddf"/>`],
+ ['Torn journal page','Into the week and founders\' stops: a paper edge, as if a page turned.',`<path d="M0 150V70${Array.from({length:40},(_,i)=>`L${i*32+16} ${70+((i*37)%13)-6}`).join('')}L1280 70V150Z" fill="#fffdf8"/><path d="M0 72${Array.from({length:40},(_,i)=>`L${i*32+16} ${72+((i*37)%13)-6}`).join('')}" fill="none" stroke="rgba(48,77,59,.18)" stroke-width="2"/>`],
+ ['Stepping stones','At decision points: the trail crosses the seam, inviting the next step.',`<path d="M0 150V96C300 70 700 120 1280 84V150Z" fill="#f3ddd3"/>${[160,330,500,680,860,1040].map((x,i)=>`<ellipse cx="${x}" cy="${100+(i%2?10:-4)}" rx="34" ry="12" fill="#d9cfb8"/>`).join('')}<path d="M120 60C300 90 700 40 1180 70" fill="none" stroke="#eac66b" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 16"/>`]
+];
+$('#seamlist').innerHTML=SEAMS.map(([n,t,s])=>`<div class="seam"><div class="demo"><svg viewBox="0 0 1280 150" preserveAspectRatio="none" aria-hidden="true">${s}</svg></div><div class="txt"><h4>${n}</h4><p>${t}</p></div></div>`).join('');
+}
+</script>
+</body>
+</html>
