@@ -37,9 +37,16 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const MOTION_FLAG = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ve-motion")`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${nunito.variable}`}>
+    // suppressHydrationWarning: the script below adds a class to <html> before React hydrates.
+    <html lang="en" className={`${fraunces.variable} ${nunito.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Lets the public site hold the hero for its entrance animation (components/site/PageMotion.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
+      </head>
       <body>{children}</body>
     </html>
   );

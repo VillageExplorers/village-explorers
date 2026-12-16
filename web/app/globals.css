@@ -86,3 +86,34 @@ a {
 main:focus {
   outline: none;
 }
+
+/* ---------- Page motion (components/site/PageMotion.tsx) ---------- */
+/* The hero waits for its entrance animation; if script never runs it appears after 2 s anyway. */
+.ve-motion [data-hero] {
+  visibility: hidden;
+  animation: ve-motion-failsafe 0s 2s forwards;
+}
+@keyframes ve-motion-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+/* A dotted honey trail across the top of the window that fills as you read. */
+.ve-reading-trail {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, var(--ve-honey) 2.2px, transparent 2.6px) 0 0 / 11px 5px repeat-x;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve-reading-trail {
+    display: none;
+  }
+}

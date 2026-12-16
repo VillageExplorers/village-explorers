@@ -8,9 +8,9 @@ import { Leafy } from "@/components/ui/Leafy";
 /* ---------- Hero ---------- */
 export function Hero() {
   return (
-    <section className={`ve-ground-parchment ${styles.hero}`} aria-labelledby="hero-title">
+    <section className={`ve-ground-parchment ${styles.hero}`} aria-labelledby="hero-title" data-hero>
       <div className={`ve-container ${styles.heroGrid}`}>
-        <div className={styles.heroCopy}>
+        <div className={styles.heroCopy} data-hero-copy>
           <p className="ve-eyebrow">{hero.eyebrow}</p>
           <h1 id="hero-title" className="ve-display">
             {hero.line1}
@@ -34,7 +34,7 @@ export function Hero() {
 
         <div className={styles.heroArt}>
           <WoodlandScene className={styles.scene} />
-          <article className={`ve-card ${styles.discovery}`} aria-labelledby="discovery-title">
+          <article className={`ve-card ${styles.discovery}`} aria-labelledby="discovery-title" data-hero-card>
             <span className={styles.tape} aria-hidden="true" />
             <div className={styles.discoveryTop}>
               <span className="ve-eyebrow">Today&apos;s Discovery</span>
