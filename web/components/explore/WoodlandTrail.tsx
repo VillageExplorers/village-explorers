@@ -27,6 +27,9 @@ const finds: Record<string, React.ReactNode> = {
 export function WoodlandTrail() {
   const [seen, setSeen] = useState<Set<string>>(() => new Set(["welcome"]));
   const [current, setCurrent] = useState("welcome");
+  // The name of a stop shows for a moment when you reach it, so the icons
+  // explain themselves without hovering.
+  const [announce, setAnnounce] = useState<string | null>(null);
   const fill = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -60,6 +63,13 @@ export function WoodlandTrail() {
     };
   }, []);
 
+  useEffect(() => {
+    if (current === "welcome") return;
+    setAnnounce(current);
+    const t = setTimeout(() => setAnnounce(null), 1800);
+    return () => clearTimeout(t);
+  }, [current]);
+
   return (
     <nav className={styles.trailRail} aria-label="Woodland trail: sections of this page">
       <span className={styles.trailLine} aria-hidden="true">
@@ -72,6 +82,7 @@ export function WoodlandTrail() {
               href={`#${s.id}`}
               aria-current={current === s.id ? "location" : undefined}
               data-seen={seen.has(s.id)}
+              data-announce={announce === s.id}
               onClick={(e) => {
                 if (scrollToSection(s.id)) e.preventDefault();
               }}
