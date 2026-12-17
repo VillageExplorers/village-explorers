@@ -30,7 +30,7 @@ export function LittleAdventures() {
           <figcaption>
             <h3 className="ve-h2">{lead.title}</h3>
             <p>{lead.body}</p>
-            <p className={styles.adventureAside}>Bianca and Alex adapt activities for children with disabilities and different learning needs, and both use American Sign Language.</p>
+            <p className={styles.adventureAside}>Bianca and Alex adapt activities for children with disabilities and different learning needs.</p>
           </figcaption>
         </figure>
         <ol className={styles.adventureStops}>

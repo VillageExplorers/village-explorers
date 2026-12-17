@@ -91,7 +91,7 @@
   align-items: center;
   min-height: 46px;
   padding: 0.55rem 1.6rem 0.55rem 1rem;
-  background: #8a6a45; /* 4.7:1 with the cream text */
+  background: var(--ve-clay-ink); /* 6:1 with the cream text */
   color: #fff8e6;
   font-weight: 800;
   text-decoration: none;
@@ -99,7 +99,7 @@
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18);
   transition: transform 0.2s var(--ve-ease), background 0.2s;
 }
-.sign:hover { background: #765a39; transform: translateX(4px); }
+.sign:hover { background: #823f2a; transform: translateX(4px); }
 .sign:focus-visible { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
 /* Phones and small tablets: the signposts are a light row of trail links, so
    they don't read as three more buttons or push the founders' note down. */
@@ -152,7 +152,7 @@
   .signpost ul { flex-direction: column; align-items: flex-start; gap: var(--ve-space-3); }
   .signpost li:nth-child(2) { margin-left: 26px; }
   .signpost li:nth-child(3) { margin-left: 10px; }
-  .signpole { display: block; position: absolute; left: 20px; top: -28px; bottom: -150px; width: 14px; border-radius: 7px; background: #6e5338; z-index: -1; }
+  .signpole { display: block; position: absolute; left: 20px; top: -28px; bottom: -150px; width: 14px; border-radius: 7px; background: var(--ve-forest); z-index: -1; }
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 
@@ -170,13 +170,12 @@
   gap: 0.4rem;
   min-height: 46px;
   padding: 0.5rem 1.6rem 0.5rem 1rem;
-  background: #8a6a45;
+  background: var(--ve-clay-ink);
   color: #fff8e6;
   font-weight: 800;
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
   transition: transform 0.2s var(--ve-ease), background 0.2s;
 }
-.waySign:nth-child(even) span { margin-left: 14px; }
 .waySign small { font-weight: 600; font-size: 0.85rem; }
 .waySign input:checked + span { background: var(--ve-forest); transform: translateX(6px); }
 .waySign input:focus-visible + span { outline: 3px solid var(--ve-focus); outline-offset: 2px; }
@@ -490,8 +489,22 @@
     pointer-events: none;
     transition: opacity 0.2s, transform 0.2s var(--ve-ease);
   }
-  .trailRail a:hover .trailLabel, .trailRail a:focus-visible .trailLabel,
-  .trailRail a[data-announce="true"] .trailLabel { opacity: 1; transform: translate(0, -50%); }
+  .trailRail a:hover .trailLabel, .trailRail a:focus-visible .trailLabel { opacity: 1; transform: translate(0, -50%); }
+  .trailHere {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 22px;
+    width: 84px;
+    margin: 0;
+    transform: translateX(-50%);
+    text-align: center;
+    padding: 0.3rem 0.4rem;
+    border-radius: 8px;
+    background: var(--ve-card);
+    box-shadow: 0 0 0 2px var(--ve-sage-tint);
+    font: 800 0.75rem/1.25 var(--ve-font-body);
+    color: var(--ve-forest);
+  }
 }
 
 /* ---------- Begin your adventure ---------- */

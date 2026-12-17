@@ -531,10 +531,16 @@ try {
   await sleep(300);
   check("Homepage: Draw a card shows the next table card", (await card()) !== c1);
   // Growing Together: the cycle steps forward and the check-in is a preview only
-  await visitor.eval(`[...document.querySelectorAll("#how-it-works button")].find(b => b.textContent.trim() === "Share").click(), true`);
+  await visitor.eval(`[...document.querySelectorAll("#how-it-works button")].find(b => b.textContent.trim() === "Explore & share").click(), true`);
   await sleep(150);
   check("Homepage: the growing-together cycle offers the portal's check-in answers",
     await visitor.eval(`document.querySelectorAll("#how-it-works input[name=cycle-part]").length === 4`));
+  check("Homepage: the cycle has the same three steps as How it works",
+    await visitor.eval(`document.querySelectorAll("#how-it-works [aria-label='The learning cycle'] li").length === document.querySelectorAll("#how-it-works header ol li").length`));
+  await visitor.eval(`document.querySelector("#how-it-works input[name=cycle-part][value=watched]").click(), true`);
+  await sleep(150);
+  check("Homepage: a check-in answer changes next week straight away",
+    await visitor.eval(`document.getElementById("how-it-works").textContent.includes("Weather Reporter")`));
   // Inside Your Village: phone tabs switch screens
   await visitor.eval(`[...document.querySelectorAll("#inside [role=tab]")].find(t => t.textContent.includes("Messages")).click(), true`);
   await sleep(150);

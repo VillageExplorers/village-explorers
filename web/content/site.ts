@@ -124,7 +124,7 @@ export const sampleActivity = {
 */
 export const founders = {
   mission:
-    "Two co-founders, both fluent in American Sign Language, who build weekly activity plans together and adapt them so more children can join in.",
+    "Two co-founders who build weekly activity plans together and adapt them so more children can join in.",
   people: [
     {
       first: "Bianca",
