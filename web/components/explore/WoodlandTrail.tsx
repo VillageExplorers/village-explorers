@@ -84,6 +84,11 @@ export function WoodlandTrail() {
           </li>
         ))}
       </ol>
+      {/* The current stop's name sits under the trail, so the icons explain
+          themselves without hovering and nothing covers the page. */}
+      <p className={styles.trailHere} aria-hidden="true">
+        {trailStops.find((s) => s.id === current)?.label}
+      </p>
     </nav>
   );
 }

@@ -217,12 +217,11 @@ export const tableCards: TableCard[] = [
 
 /* ---------- Growing together ---------- */
 // Check-in answers match PARTICIPATION in lib/lesson.ts.
+/** The same three steps as "How it works" (steps in content/site.ts), told through Juniper's week. */
 export const cycleSteps = [
-  { name: "Explore", body: "Wednesday: the nanny and Juniper make Cloud in a Jar. Twenty minutes, a jar, some foam and colour." },
-  { name: "Observe", body: "Did she pour, watch, ask questions, wander off? Noticing counts more than finishing." },
-  { name: "Share", body: "Anyone on the plan checks in from their phone. One tap, and a note if they like." },
-  { name: "Adapt", body: "Bianca and Alex read the check-in and adjust next week's activity for Juniper." },
-  { name: "Explore again", body: "Next week's plan arrives with the change already made." },
+  { name: "Tell us", body: "Juniper is four, loves pouring and puddles, and her week is shared between two homes, a nanny and a grandparent." },
+  { name: "We plan", body: "Bianca and Alex plan a Rain and Puddles week. On Wednesday the nanny and Juniper make Cloud in a Jar: twenty minutes, a jar, some foam and colour." },
+  { name: "Explore & share", body: "Anyone on the plan checks in from their phone. One tap, and a note if they like. Next week changes with it." },
 ];
 
 export const adaptations: Record<string, { title: string; body: string; why: string }> = {

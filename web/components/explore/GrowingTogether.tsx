@@ -11,12 +11,15 @@ const R = 122;
 const C = 2 * Math.PI * R;
 
 /**
- * Growing Together: the personalised learning cycle, Explore → Observe →
- * Share → Adapt → Explore again. At Share the visitor picks how the activity
- * went (the portal's real check-in answers) and sees next week change.
+ * Growing Together: the same three steps as "How it works" (Tell us → We
+ * plan → Explore & share), walked through Juniper's week. At the last step
+ * the visitor picks how the activity went (the portal's real check-in
+ * answers) and sees next week change right away.
  */
 export function GrowingTogether() {
-  const [step, setStep] = useState(2);
+  const total = cycleSteps.length;
+  const last = total - 1;
+  const [step, setStep] = useState(last);
   const [part, setPart] = useState("joined_some");
   const [note, setNote] = useState("");
   const s = cycleSteps[step];
@@ -31,7 +34,7 @@ export function GrowingTogether() {
           <h2 id="growing-title" className="ve-h2">
             Your feedback <em>writes next week</em>
           </h2>
-          <p className="ve-lede">Plans aren&apos;t fixed. What your child actually did this week shapes what comes next. Walk the cycle and try a check-in.</p>
+          <p className="ve-lede">Plans aren&apos;t fixed. What your child actually did this week shapes what comes next. Walk the three steps and try a check-in.</p>
           <ol className={styles.howShort}>
             {howSteps.map((h, n) => (
               <li key={h.title}>
@@ -56,14 +59,14 @@ export function GrowingTogether() {
                 stroke="var(--ve-honey)"
                 strokeWidth="6"
                 strokeLinecap="round"
-                strokeDasharray={`${((C * (step + 1)) / 5).toFixed(1)} ${C.toFixed(1)}`}
+                strokeDasharray={`${((C * (step + 1)) / total).toFixed(1)} ${C.toFixed(1)}`}
                 transform="rotate(-90 170 170)"
                 className={styles.ringWalk}
               />
             </svg>
             <ol className={styles.ringNodes} aria-label="The learning cycle">
               {cycleSteps.map((c, n) => {
-                const ang = -Math.PI / 2 + (n * 2 * Math.PI) / 5;
+                const ang = -Math.PI / 2 + (n * 2 * Math.PI) / total;
                 return (
                   <li key={c.name} style={{ left: `${50 + 36 * Math.cos(ang)}%`, top: `${50 + 36 * Math.sin(ang)}%` }}>
                     <button type="button" aria-current={n === step ? "step" : undefined} onClick={() => setStep(n)}>
@@ -74,7 +77,7 @@ export function GrowingTogether() {
               })}
             </ol>
             <p className={styles.ringCenter} aria-hidden="true">
-              Step {step + 1} of 5
+              Step {step + 1} of {total}
             </p>
           </div>
 
@@ -84,7 +87,7 @@ export function GrowingTogether() {
             </p>
             <h3 className="ve-h2">{s.name}</h3>
             <p className="ve-muted">{s.body}</p>
-            {step === 2 ? (
+            {step === last ? (
               <>
                 <fieldset className={styles.opts}>
                   <legend>How did Cloud in a Jar go?</legend>
@@ -106,7 +109,7 @@ export function GrowingTogether() {
                 </fieldset>
               </>
             ) : null}
-            {step >= 3 ? (
+            {step === last ? (
               <>
                 <div className={styles.compare}>
                   <div className={styles.mini}>
@@ -135,8 +138,8 @@ export function GrowingTogether() {
               <button type="button" className="ve-btn ve-btn--secondary ve-btn--small" onClick={() => setStep((n) => Math.max(0, n - 1))} disabled={step === 0}>
                 Back
               </button>
-              <button type="button" className="ve-btn ve-btn--small" onClick={() => setStep((n) => (n + 1) % 5)}>
-                {step === 4 ? "Start again" : "Next step"}
+              <button type="button" className="ve-btn ve-btn--small" onClick={() => setStep((n) => (n + 1) % total)}>
+                {step === last ? "Start again" : "Next step"}
               </button>
             </div>
           </div>
