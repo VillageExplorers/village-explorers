@@ -2,6 +2,7 @@ import Link from "next/link";
 import { hero, join, founders } from "@/content/site";
 import { Leafy } from "@/components/ui/Leafy";
 import styles from "./explore.module.css";
+import { CloudHeadline, CloudPaint, SkyClouds, SkySun } from "./CloudSky";
 
 /* Shapes from the woodland kit, drawn wide for a full-bleed landscape. */
 function Tree({ x, y, s = 1, fill }: { x: number; y: number; s?: number; fill: string }) {
@@ -38,7 +39,6 @@ function Leaf({ x, y, r, s, fill }: { x: number; y: number; r: number; s: number
 function Landscape() {
   return (
     <svg className={styles.landscape} viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <circle data-scene="sun" cx="1130" cy="120" r="66" fill="var(--ve-honey-tint)" />
       <g data-scene="far">
         <path d="M0 300C220 230 430 214 640 250C860 288 1060 222 1440 190V520H0Z" fill="#dde7d4" />
         <Pine x={980} y={262} s={0.75} fill="#b9cbaa" />
@@ -76,22 +76,21 @@ const posts = [
 ];
 
 /**
- * Welcome to the Village: the approved headline over an illustrated
- * trailhead. Wooden signposts lead into the page; a short note from
+ * Welcome to the Village: the approved headline, sculpted from cloud, in a
+ * sunlit sky over an illustrated trailhead. Wooden signposts lead into the page; a short note from
  * Bianca and Alex puts trust in the first screen.
  */
 export function TrailheadHero() {
   return (
     <section id="welcome" className={styles.trailhead} aria-labelledby="hero-title" data-hero>
+      <CloudPaint />
+      <SkySun />
+      <SkyClouds />
       <Landscape />
       <div className={`ve-container ${styles.trailheadInner}`}>
         <div className={styles.trailheadCopy} data-hero-copy>
           <p className="ve-eyebrow">Welcome to the Village · {hero.eyebrow.toLowerCase()}</p>
-          <h1 id="hero-title" className="ve-display">
-            {hero.line1}
-            <br />
-            <em>{hero.line2}</em>
-          </h1>
+          <CloudHeadline id="hero-title" text={`${hero.line1} ${hero.line2}`} />
           <p className="ve-lede">{hero.lede}</p>
           <div className="ve-actions">
             <Leafy arrangement="a">

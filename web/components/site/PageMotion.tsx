@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { heroSkyMotion } from "./heroSkyMotion";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,7 +12,9 @@ gsap.registerPlugin(ScrollTrigger);
   Playful motion for the public website (GSAP, https://gsap.com).
 
   - Every page arrives with a gentle rise.
-  - The homepage hero builds its woodland: the sun comes up, hills rise,
+  - The homepage hero's sky comes alive (heroSkyMotion.ts): the cloud
+    lettering billows into place, the sun rises from behind its clouds and
+    the atmosphere drifts. Below it the woodland builds: hills rise,
     trees pop up, leaves drift down, and "Today's Discovery" is pinned on.
     Scrolling past it, the hills move at different depths.
   - Section headings, cards and list stops float in as they scroll into view.
@@ -51,14 +54,14 @@ export function PageMotion() {
       }
 
       /* ---------- homepage hero ---------- */
+      let heroCleanup = () => {};
       if (hero) {
         const q = gsap.utils.selector(hero);
-        const copy = q("[data-hero-copy] > *");
+        const copy = q("[data-hero-copy] > *:not([data-cloud-headline])");
         const card = q("[data-hero-card]");
         gsap.set(hero, { visibility: "visible" });
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        tl.from(copy, { y: 34, opacity: 0, duration: 0.8, stagger: 0.12, clearProps: "transform,opacity" })
-          .from(q('[data-scene="sun"]'), { scale: 0.2, y: 60, opacity: 0, transformOrigin: "50% 50%", duration: 1, ease: "back.out(1.8)" }, 0.1)
+        tl.from(copy, { y: 34, opacity: 0, duration: 0.8, stagger: 0.12, clearProps: "transform,opacity" }, 0.9)
           .from(q('[data-scene="far"]'), { y: 70, duration: 0.9 }, 0.15)
           .from(q('[data-scene="mid"]'), { y: 80, duration: 0.9 }, 0.25)
           .from(q('[data-scene="near"]'), { y: 90, duration: 0.9 }, 0.35)
@@ -68,9 +71,10 @@ export function PageMotion() {
           .from(card, { y: -40, rotation: -9, opacity: 0, transformOrigin: "50% 0%", duration: 0.9, ease: "back.out(2)", clearProps: "transform,opacity" }, 0.7)
           .from(q('[data-hero-card] [aria-hidden="true"]'), { scaleX: 0, duration: 0.35, ease: "power2.out" }, 1.25);
 
-        // Idle life: the sun breathes, the leaves sway.
+        heroCleanup = heroSkyMotion(hero, tl);
+
+        // Idle life: the leaves sway.
         tl.add(() => {
-          gsap.to(q('[data-scene="sun"]'), { scale: 1.06, transformOrigin: "50% 50%", duration: 2.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
           q('[data-scene="leaf"]').forEach((leaf, i) =>
             gsap.to(leaf, { rotation: i % 2 ? 9 : -9, transformOrigin: "50% 100%", duration: 1.8 + i * 0.4, repeat: -1, yoyo: true, ease: "sine.inOut" }),
           );
@@ -78,16 +82,19 @@ export function PageMotion() {
 
         // Depth on scroll: near layers move further than far ones.
         const depth: [string, number][] = [
-          ['[data-scene="sun"]', -10],
+          ["[data-sun]", -14],
+          ['[data-depth="far"]', -40],
+          ['[data-depth="mid"]', -80],
+          ['[data-depth="near"]', -120],
           ['[data-scene="far"]', 8],
           ['[data-scene="mid"]', 18],
           ['[data-scene="near"]', 30],
         ];
         for (const [sel, y] of depth) {
-          const el = q(sel)[0];
-          if (!el) continue;
+          const els = q(sel);
+          if (!els.length) continue;
           // yPercent is a separate channel from the intro's y, so the two add up.
-          gsap.to(el, { yPercent: y, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
+          gsap.to(els, { yPercent: y, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
         }
       }
 
@@ -187,6 +194,7 @@ export function PageMotion() {
       return () => {
         window.removeEventListener("load", refresh);
         cleanups.forEach((fn) => fn());
+        heroCleanup();
       };
     });
 

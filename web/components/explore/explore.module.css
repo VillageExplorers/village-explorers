@@ -59,7 +59,8 @@
 .trailhead {
   position: relative;
   overflow: hidden;
-  background: var(--ve-parchment);
+  /* A soft morning sky that warms into parchment at the horizon. */
+  background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 68%, var(--ve-parchment) 84%);
   padding-top: clamp(2rem, 1rem + 4vw, 4.5rem);
 }
 .landscape {
@@ -80,9 +81,12 @@
 .trailheadCopy {
   display: grid;
   gap: var(--ve-space-4);
-  max-width: 36rem;
 }
-.trailheadCopy :global(.ve-display) { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.1rem); line-height: 1.02; }
+.trailheadCopy > :not(h1) { max-width: 36rem; }
+/* On the sky the eyebrow and lede move to deeper ink to keep AA contrast. */
+.trailheadCopy :global(.ve-eyebrow) { color: var(--ve-forest-deep); }
+.trailheadCopy :global(.ve-lede) { color: var(--ve-forest); }
+.trailheadCopy :global(.ve-btn--secondary) { background: rgb(255 253 248 / 0.72); }
 .signpost { position: relative; margin-top: 4.5rem; }
 .signpost ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
 .signpole { display: none; }
@@ -130,7 +134,9 @@
   .trailhead { min-height: min(92vh, 860px); }
   .landscape { height: 70%; }
   .trailheadInner { min-height: min(86vh, 800px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; }
-  .signpost { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 6rem 4vw 0 0; }
+  /* The cloud headline takes the full width of the sky; the signposts stand in the meadow below. */
+  .trailheadCopy { grid-column: 1 / -1; }
+  .signpost { grid-column: 2; grid-row: 2; align-self: center; margin: 0 4vw 0 0; }
   .signpost ul { flex-direction: column; align-items: flex-start; gap: var(--ve-space-3); }
   .signpost li:nth-child(2) { margin-left: 26px; }
   .signpost li:nth-child(3) { margin-left: 10px; }

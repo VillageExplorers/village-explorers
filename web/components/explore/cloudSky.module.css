@@ -1,0 +1,66 @@
+/* Cloud-lettered hero sky (components/explore/CloudSky.tsx). Hero only. */
+
+.paint { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+
+/* ---------- the headline ---------- */
+.headline {
+  /* One knob sizes the whole headline: roughly the cap height of the old type. */
+  --cloud-em: clamp(2.45rem, 0.9rem + 5.6vw, 5.5rem);
+  margin: 0;
+  display: grid;
+  justify-items: start;
+  font-size: var(--cloud-em);
+  line-height: 1;
+  padding-bottom: 0.32em;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.16em;
+}
+.word {
+  position: relative;
+  display: block;
+  height: 1.34em;
+  width: auto;
+  /* The word frames include descender room; tuck the rows together. */
+  margin-bottom: -0.32em;
+  overflow: visible;
+}
+.letter {
+  position: absolute;
+  overflow: visible;
+  will-change: transform;
+}
+
+/* ---------- atmosphere ---------- */
+.atmosphere { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.drift { position: absolute; }
+.drift { will-change: transform; }
+.drift svg { display: block; width: 100%; height: auto; overflow: visible; }
+.d1 { top: -1%; left: 46%; width: clamp(120px, 14vw, 220px); opacity: 0.85; }
+.d2 { top: 50%; left: 60%; width: clamp(100px, 12vw, 190px); opacity: 0.8; }
+.d3 { top: 47%; right: -4%; width: clamp(180px, 24vw, 360px); opacity: 0.9; }
+.d4 { top: 62%; left: 44%; width: clamp(120px, 15vw, 230px); opacity: 0.75; }
+
+/* ---------- sun ---------- */
+.sunWrap {
+  position: absolute;
+  top: -4rem;
+  right: -4.5rem;
+  width: clamp(180px, 20vw, 290px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.sun { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sun g, .sun circle { transform-box: fill-box; transform-origin: 50% 50%; }
+.sunBank { position: absolute; left: -6%; right: -40%; bottom: -30%; }
+.sunBank svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+@media (max-width: 40rem) {
+  .sunWrap { right: -3.2rem; top: -3.6rem; width: 150px; }
+  .sunBank { left: 18%; right: -55%; bottom: 8%; }
+  .d2, .d4 { display: none; }
+  .d3 { top: 40%; }
+}
