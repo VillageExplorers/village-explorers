@@ -22,12 +22,16 @@ const finds: Record<string, React.ReactNode> = {
  * The Woodland Trail: a slim trail in the left margin on wide screens. It
  * fills as you read, and each stop you pass leaves a small discovery. Every
  * stop is also a link to its section. Nothing pins the page or scrolls it
- * for you. Phones keep the dotted reading trail at the top instead.
+ * for you. A small sun rides down it as you read, warming toward evening
+ * and turning into the moon at the lantern (the page is one day, see
+ * components/storybook/DaySky.tsx). Phones keep the dotted reading trail
+ * at the top instead.
  */
 export function WoodlandTrail() {
   const [seen, setSeen] = useState<Set<string>>(() => new Set(["welcome"]));
   const [current, setCurrent] = useState("welcome");
   const fill = useRef<HTMLSpanElement>(null);
+  const sky = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const els = trailStops.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[];
@@ -48,7 +52,10 @@ export function WoodlandTrail() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - innerHeight;
-        if (fill.current) fill.current.style.transform = `scaleY(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+        const p = max > 0 ? Math.min(1, scrollY / max) : 0;
+        if (fill.current) fill.current.style.transform = `scaleY(${p})`;
+        // The trail sun rides the tip of the fill and sets into the moon.
+        sky.current?.style.setProperty("--day", p.toFixed(4));
       });
     };
     onScroll();
@@ -64,6 +71,11 @@ export function WoodlandTrail() {
     <nav className={styles.trailRail} aria-label="Woodland trail: sections of this page">
       <span className={styles.trailLine} aria-hidden="true">
         <span ref={fill} className={styles.trailFill} />
+      </span>
+      <span ref={sky} className={styles.trailSky} aria-hidden="true">
+        <span className={styles.trailSun}>
+          <span className={styles.trailMoon} />
+        </span>
       </span>
       <ol>
         {trailStops.map((s) => (

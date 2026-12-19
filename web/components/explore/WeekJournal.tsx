@@ -30,7 +30,7 @@ export function WeekJournal() {
   const d = sampleWeek.days[i];
 
   return (
-    <Section id="week" ground="sage" seam="torn" labelledBy="week-title">
+    <Section id="week" ground="sage" seam="torn" time="noon" labelledBy="week-title">
       <div className={styles.weekLayout}>
         <SectionHead
           eyebrow="A week in the village"

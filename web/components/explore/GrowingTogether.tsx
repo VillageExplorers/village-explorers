@@ -24,7 +24,7 @@ export function GrowingTogether() {
   const extra = checkInNotes.find((n) => n.id === note)?.extra ?? "";
 
   return (
-    <Section id="how-it-works" ground="parchment" seam="stones" labelledBy="growing-title">
+    <Section id="how-it-works" ground="parchment" seam="stones" time="golden" labelledBy="growing-title">
       <div className={styles.growing}>
         <header className={styles.growingHead}>
           <p className="ve-eyebrow">Growing together · how it works</p>
