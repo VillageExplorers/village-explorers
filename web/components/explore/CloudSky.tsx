@@ -47,7 +47,7 @@ function CloudFilter(l: Light) {
       <feGaussianBlur in="domes" stdDeviation={f(l.blur * 0.55)} result="billow" />
       <feComposite in="pillow" in2="billow" operator="arithmetic" k2="0.5" k3="0.62" result="surface" />
       <feDiffuseLighting in="surface" surfaceScale={l.height} diffuseConstant="1.12" lightingColor="#ffffff" result="diffuse">
-        <feDistantLight azimuth="-38" elevation="52" />
+        <feDistantLight data-sun-light azimuth="-22" elevation="48" />
       </feDiffuseLighting>
       <feComponentTransfer in="diffuse" result="tint">
         <feFuncR type="table" tableValues={table(l, 0)} />
@@ -58,7 +58,7 @@ function CloudFilter(l: Light) {
       {l.spec ? (
         <>
           <feSpecularLighting in="surface" surfaceScale={l.height} specularConstant={l.spec} specularExponent="16" lightingColor="#fff1cf" result="sheen">
-            <feDistantLight azimuth="-38" elevation="58" />
+            <feDistantLight data-sun-light data-sheen azimuth="-22" elevation="54" />
           </feSpecularLighting>
           <feComposite in="sheen" in2="SourceAlpha" operator="in" result="sheenIn" />
           <feComposite in="sheenIn" in2="body" operator="arithmetic" k2="0.45" k3="1" result="lit" />
@@ -80,31 +80,56 @@ function CloudFilter(l: Light) {
   );
 }
 
-const LETTER_DAWN: Light = { id: "ve-cl-dawn", blur: 2.6, height: 9, shade: [0.7, 0.75, 0.84], mid: [0.88, 0.9, 0.94], light: [0.97, 0.97, 0.98], shadow: 0.14 };
-const LETTER_SUN: Light = { id: "ve-cl-sun", blur: 2.6, height: 9, shade: [0.78, 0.8, 0.86], mid: [0.98, 0.95, 0.9], light: [1, 0.99, 0.95], spec: 0.55, shadow: 0.14 };
-const BANK_DAWN: Light = { id: "ve-cb-dawn", blur: 3.2, height: 8, shade: [0.72, 0.76, 0.85], mid: [0.88, 0.9, 0.94], light: [0.97, 0.97, 0.98], shadow: 0.1 };
-const BANK_SUN: Light = { id: "ve-cb-sun", blur: 3.2, height: 8, shade: [0.82, 0.8, 0.85], mid: [0.98, 0.93, 0.87], light: [1, 0.98, 0.93], spec: 0.32, shadow: 0.08 };
+/*
+  One palette of light for every cloud, letters included: parchment
+  highlights, warm gold where the sun strikes, atmospheric blue in the shade.
+  Letters differ only in pillow size, because their puffs are smaller.
+*/
+const DAWN = { shade: [0.68, 0.77, 0.87], mid: [0.88, 0.9, 0.94], light: [0.97, 0.97, 0.98] } as const;
+const SUN = { shade: [0.78, 0.85, 0.92], mid: [0.98, 0.93, 0.86], light: [1, 0.98, 0.92] } as const;
+type Tones = Pick<Light, "shade" | "mid" | "light">;
+const tones = (t: typeof DAWN | typeof SUN): Tones => ({ shade: [...t.shade], mid: [...t.mid], light: [...t.light] });
+const BANK_DAWN: Light = { id: "ve-cb-dawn", blur: 3.2, height: 8, ...tones(DAWN), shadow: 0.1 };
+const BANK_SUN: Light = { id: "ve-cb-sun", blur: 3.2, height: 8, ...tones(SUN), spec: 0.32, shadow: 0.08 };
+const LETTER_DAWN: Light = { ...BANK_DAWN, id: "ve-cl-dawn", blur: 2.6, height: 6.5 };
+const LETTER_SUN: Light = { ...BANK_SUN, id: "ve-cl-sun", blur: 2.6, height: 6.5 };
 
 /* ---------- geometry ---------- */
 
 const letterId = (w: number, l: number) => `ve-cl-${w}-${l}`;
 
 /**
- * A letter's cloud: its exact Fraunces outline, softly outset; an even
- * cumulus edge drawn as round dots along the outline; billow domes inside.
+ * A cloud's body, drawn the same way for a letter and for a sky cloud:
+ * overlapping cumulus puffs as a black silhouette, then a white dome on
+ * each puff, nudged toward the light, as the height map the filter lights.
+ */
+function Puffs({ puffs }: { puffs: Puff[] }) {
+  return (
+    <>
+      <g fill="#000">
+        {puffs.map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+      </g>
+      <g fill="url(#ve-dome)">
+        {puffs.map(([x, y, r], i) => (
+          <circle key={i} cx={f(x + r * 0.08)} cy={f(y - r * 0.1)} r={f(r * 0.86)} />
+        ))}
+      </g>
+    </>
+  );
+}
+
+/**
+ * A letter's cloud: its exact Fraunces outline as the core, so the letter
+ * stays recognisable, and on it the overlapping cumulus puffs the build
+ * script placed along each stroke's spine and billowing past its edges.
  */
 function LetterShape({ letter, id }: { letter: CloudLetter; id: string }) {
   return (
     <g id={id}>
-      <path d={letter.d} fill="#000" stroke="#000" strokeWidth={CLOUD_INFLATE * 2.6} strokeLinejoin="round" />
-      <path d={letter.d} fill="none" stroke="#000" strokeWidth="7" strokeLinecap="round" strokeDasharray="0 5.6" />
-      {/* A soft billow riding along the outline, so the edge reads as cloud, not a bead trim. */}
-      <path d={letter.d} fill="none" stroke="url(#ve-dome-edge)" strokeWidth="6" strokeLinecap="round" strokeDasharray="0 5.6" opacity="0.8" />
-      <g fill="url(#ve-dome)">
-        {letter.domes.map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} />
-        ))}
-      </g>
+      <path d={letter.d} fill="#000" stroke="#000" strokeWidth={CLOUD_INFLATE * 2} strokeLinejoin="round" />
+      <Puffs puffs={letter.domes} />
     </g>
   );
 }
@@ -169,18 +194,9 @@ function BankShape({ spec }: { spec: BankSpec }) {
   const { puffs, base } = cumulus(spec.seed, spec.w);
   return (
     <g id={spec.id}>
-      <g fill="#000">
-        {puffs.map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} />
-        ))}
-        <ellipse cx={f(base[0])} cy={f(base[1])} rx={f(base[2])} ry={f(base[3])} />
-      </g>
-      <g fill="url(#ve-dome)">
-        <ellipse cx={f(base[0])} cy={f(base[1] - base[3] * 0.6)} rx={f(base[2] * 0.95)} ry={f(base[3] * 1.4)} opacity="0.7" />
-        {puffs.map(([x, y, r], i) => (
-          <circle key={i} cx={f(x + r * 0.08)} cy={f(y - r * 0.1)} r={f(r * 0.86)} />
-        ))}
-      </g>
+      <ellipse cx={f(base[0])} cy={f(base[1])} rx={f(base[2])} ry={f(base[3])} fill="#000" />
+      <ellipse cx={f(base[0])} cy={f(base[1] - base[3] * 0.6)} rx={f(base[2] * 0.95)} ry={f(base[3] * 1.4)} fill="url(#ve-dome)" opacity="0.7" />
+      <Puffs puffs={puffs} />
     </g>
   );
 }
@@ -195,10 +211,6 @@ export function CloudPaint() {
           <stop offset="0.6" stopColor="#fff" stopOpacity="0.55" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="ve-dome-edge">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
-        </linearGradient>
         {[LETTER_DAWN, LETTER_SUN, BANK_DAWN, BANK_SUN].map(CloudFilter)}
         {cloudWords.map((w, wi) => w.letters.map((l, li) => <LetterShape key={`${wi}-${li}`} letter={l} id={letterId(wi, li)} />))}
         {BANKS.map((b) => (
@@ -229,7 +241,7 @@ function TwoLight({ href, box, dawn, sun }: { href: string; box: [number, number
   );
 }
 
-const PAD = 14;
+const PAD = 18;
 
 function CloudWordView({ word, wi }: { word: CloudWord; wi: number }) {
   const [vx, vy, vw, vh] = word.viewBox;

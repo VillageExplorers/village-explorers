@@ -5,10 +5,12 @@
   site's headline (roman line: weight 600; italic line: weight 400; SOFT 50,
   WONK 1). On top of that outline the script adds what makes it a cloud:
 
-  - an even, soft cumulus edge (drawn in the page as a dotted round-capped
-    stroke along the outline, so it needs no data here)
-  - domes: billows along the spine of each stroke, used only as a height map
-    so the lighting filter can model rounded volume inside the letter
+  overlapping cumulus puffs, the same kind the sky clouds are made of:
+  - core billows along the spine of each stroke, as wide as the stroke
+  - edge billows sitting on the outline, varied in size, swelling past it so
+    the edge billows organically
+  Counters (the holes in a, e, g...) are kept open, so the letter stays
+  readable. The page lights the puffs with the same filter as the sky.
 
   Output: components/explore/cloudLetters.data.ts (committed). Run again only
   if the wording changes:
@@ -41,11 +43,13 @@ const PX = 3; // raster pixels per output unit
 // Same settings as the site's h1 (app/globals.css) and its italic em.
 const ROMAN = { wght: 600, SOFT: 50, WONK: 1, opsz: 80 };
 const ITALIC = { wght: 400, SOFT: 50, WONK: 1, opsz: 80 };
-const TRACK = 0.035 * EM; // room for the cloud edge so letters never touch
+const TRACK = 0.075 * EM; // room for the cloud edge so letters never touch
 export const INFLATE = 1.6; // soft outset of the outline, in units
 // The cumulus edge is drawn in the page as a dotted round-capped stroke on the
 // outline (even puffs, no data needed); this is how far it reaches.
-const EDGE = INFLATE + 2.6;
+const EDGE_MIN = 5, EDGE_MAX = 12.5; // edge billow radius range, in units
+const EDGE = EDGE_MAX * 0.55;
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
 function flatten(cmds, scale, ox) {
   const polys = [];
@@ -117,19 +121,79 @@ function cloudParts(polys) {
   const w = Math.ceil((maxX - minX + 2 * pad) * PX), h = Math.ceil((maxY - minY + 2 * pad) * PX);
   const g = rasterize(polys, x0, y0, w, h);
 
-  // Billows along each stroke's spine, as wide as the stroke there.
   const dist = edt(g, w, h);
-  const cand = [];
-  for (let i = 0; i < w * h; i++) if (g[i] && dist[i] > 1.2 * PX) cand.push(i);
-  cand.sort((a, b) => dist[b] - dist[a]);
-  const domes = [];
-  for (const i of cand) {
-    const cx = x0 + ((i % w) + 0.5) / PX, cy = y0 + (Math.floor(i / w) + 0.5) / PX;
-    const r = dist[i] / PX + INFLATE;
-    let ok = true;
-    for (const p of domes) if (Math.hypot(p[0] - cx, p[1] - cy) < 0.85 * p[2] + 0.35 * r) { ok = false; break; }
-    if (ok) domes.push([r1(cx), r1(cy), r1(r)]);
+  const D = (i) => dist[i] / PX; // depth inside the glyph, in units
+
+  // Counters (the holes in a, e, g, o...) must stay open: find them by
+  // flooding the outside in from the border, then measure how far every
+  // point is from the nearest counter.
+  const outside = new Uint8Array(w * h), stack = [];
+  for (let i = 0; i < w; i++) stack.push(i, (h - 1) * w + i);
+  for (let j = 0; j < h; j++) stack.push(j * w, j * w + w - 1);
+  while (stack.length) {
+    const i = stack.pop();
+    if (outside[i] || g[i]) continue;
+    outside[i] = 1;
+    const x = i % w, y = (i / w) | 0;
+    if (x > 0) stack.push(i - 1); if (x < w - 1) stack.push(i + 1);
+    if (y > 0) stack.push(i - w); if (y < h - 1) stack.push(i + w);
   }
+  const notHole = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) notHole[i] = g[i] || outside[i] ? 1 : 0;
+  const holeDist = edt(notHole, w, h);
+  const toHole = (i) => holeDist[i] / PX;
+  const HOLE_SWELL = 1.2; // how far a billow may swell into a counter
+
+  // Local stroke half-width: the deepest point within a few units.
+  const R = Math.round(4 * PX), thick = new Float64Array(w * h), tmp = new Float64Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let m = 0;
+    for (let k = Math.max(0, i - R); k <= Math.min(w - 1, i + R); k++) m = Math.max(m, dist[j * w + k]);
+    tmp[j * w + i] = m;
+  }
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
+    let m = 0;
+    for (let k = Math.max(0, j - R); k <= Math.min(h - 1, j + R); k++) m = Math.max(m, tmp[k * w + i]);
+    thick[j * w + i] = m / PX;
+  }
+
+  const rand = rng(Math.round(minX * 131 + minY * 17 + w * 7));
+  const puffs = [];
+  const clash = (cx, cy, r, k) => puffs.some((p) => Math.hypot(p[0] - cx, p[1] - cy) < k * Math.min(p[2], r) + 0.25 * Math.abs(p[2] - r));
+  const at = (i) => [x0 + ((i % w) + 0.5) / PX, y0 + (Math.floor(i / w) + 0.5) / PX];
+
+  // 1. Core billows along each stroke's spine, as wide as the stroke there.
+  const core = [];
+  for (let i = 0; i < w * h; i++) if (g[i] && D(i) > 1.2) core.push(i);
+  core.sort((a, b) => dist[b] - dist[a]);
+  for (const i of core) {
+    const [cx, cy] = at(i);
+    const r = Math.min(D(i) + INFLATE, toHole(i) + HOLE_SWELL);
+    if (!clash(cx, cy, r, 1.35)) puffs.push([r1(cx), r1(cy), r1(r)]);
+  }
+  const nCore = puffs.length;
+
+  // 2. Edge billows: overlapping cumulus heads sitting on the outline, each
+  //    centred a little inside it so roughly 40% of it swells past the edge.
+  //    Their size follows the stroke, with some variety, so edges billow.
+  const edge = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!g[i]) continue;
+    const t = thick[i];
+    const r = Math.min(EDGE_MAX, Math.max(EDGE_MIN, t * 1.45));
+    const d = D(i);
+    if (d > 0.42 * r && d < 0.68 * r) edge.push(i);
+  }
+  for (let k = edge.length - 1; k > 0; k--) { const j = Math.floor(rand() * (k + 1)); [edge[k], edge[j]] = [edge[j], edge[k]]; }
+  for (const i of edge) {
+    const [cx, cy] = at(i);
+    const base = Math.min(EDGE_MAX, Math.max(EDGE_MIN, thick[i] * 1.45));
+    const r = Math.min(base * (0.8 + rand() * 0.4), toHole(i) + HOLE_SWELL);
+    if (r < EDGE_MIN * 0.6) continue;
+    if (D(i) < 0.42 * r || D(i) > 0.75 * r) continue;
+    if (!puffs.slice(nCore).some((p) => Math.hypot(p[0] - cx, p[1] - cy) < 1.15 * Math.min(p[2], r))) puffs.push([r1(cx), r1(cy), r1(r)]);
+  }
+  const domes = puffs;
   return { domes, bounds: [r1(minX), r1(minY), r1(maxX - minX), r1(maxY - minY)] };
 }
 
@@ -185,4 +249,4 @@ export const CLOUD_INFLATE = ${INFLATE};
 `;
 const target = new URL("../../components/explore/cloudLetters.data.ts", import.meta.url);
 writeFileSync(target, header + types + `export const cloudWords: CloudWord[] = ${JSON.stringify(out)};\n`);
-console.log(`wrote ${out.length} words: ${n("domes")} domes`);
+console.log(`wrote ${out.length} words: ${n("domes")} puffs`);

@@ -12,7 +12,9 @@ import type { Wind } from "./wind";
     the cloud lettering together (via --sunlight) and dims the bloom.
   - Clouds drift with the shared wind; the wisp in front of the sun crosses
     it now and then, and the light dims while it does.
-  - Cloud lettering forms softly, letter by letter, then floats.
+  - Cloud lettering forms softly, letter by letter, then floats; each
+    letter's cloud swells and settles on its own clock.
+  - Every cloud, letters included, is lit from the sun's current direction.
 
   Called inside PageMotion's reduced-motion check, so it never runs for people
   who prefer less motion. Returns a cleanup.
@@ -27,6 +29,9 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   const haze = q<HTMLElement>("[data-sun-haze]")[0];
   const letters = q<HTMLElement>("[data-cloud-letter]");
   const clouds = q<HTMLElement>("[data-sky-cloud]");
+  const headline = q<HTMLElement>("[data-cloud-headline]")[0];
+  // Every cloud's light source (letters and sky clouds share them).
+  const lights = Array.from(document.querySelectorAll<SVGFEDistantLightElement>("[data-sun-light]"));
   if (!sky || !sun || !core || !bloom || !haze) return () => {};
   const cleanups: (() => void)[] = [];
 
@@ -71,6 +76,30 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   };
   placeVeil();
 
+  // Light the clouds from wherever the sun is: as it climbs out of the bank
+  // the light swings round and rises from a low glancing angle. Stepped,
+  // because each change relights every cloud.
+  let az = NaN, el = NaN;
+  const aimLight = () => {
+    if (!headline || !lights.length) return;
+    const h = headline.getBoundingClientRect(), s = core.getBoundingClientRect();
+    const a = (Math.atan2(s.top + s.height / 2 - (h.top + h.height * 0.45), s.left + s.width / 2 - (h.left + h.width * 0.5)) * 180) / Math.PI;
+    const e = 24 + 26 * light.rise;
+    if (Math.abs(a - az) < 1.5 && Math.abs(e - el) < 1.5) return;
+    az = a;
+    el = e;
+    lights.forEach((l) => {
+      l.setAttribute("azimuth", a.toFixed(1));
+      l.setAttribute("elevation", (l.hasAttribute("data-sheen") ? e + 6 : e).toFixed(1));
+    });
+  };
+  cleanups.push(() =>
+    lights.forEach((l) => {
+      l.setAttribute("azimuth", "-22");
+      l.setAttribute("elevation", l.hasAttribute("data-sheen") ? "54" : "48");
+    }),
+  );
+
   let last = gsap.ticker.time;
   let shown = -1;
   const tick = (time: number) => {
@@ -102,6 +131,7 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
       shown = sunlight;
       hero.style.setProperty("--sunlight", sunlight.toFixed(3));
     }
+    aimLight();
     const b = (0.12 + 0.88 * light.rise * (1 - 0.6 * light.cover)).toFixed(3);
     if (bloom.style.opacity !== b) bloom.style.opacity = b;
   };
@@ -128,6 +158,19 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
         transformOrigin: "50% 65%",
         duration: rand(3, 5.2),
         delay: rand(0, 1.5),
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+      // The cloud inside each letter keeps churning on its own clock:
+      // a slow swell and settle, too small to blur the letterform.
+      gsap.to(el, {
+        scaleX: rand(1.012, 1.024),
+        scaleY: rand(0.985, 0.994),
+        x: rand(-1.2, 1.2),
+        transformOrigin: "50% 70%",
+        duration: rand(4.5, 7.5),
+        delay: rand(0, 2),
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
