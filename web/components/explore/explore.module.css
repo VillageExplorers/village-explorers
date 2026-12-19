@@ -59,17 +59,9 @@
 .trailhead {
   position: relative;
   overflow: hidden;
-  background: var(--ve-parchment);
+  /* A soft morning sky that warms into parchment at the horizon. */
+  background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 68%, var(--ve-parchment) 84%);
   padding-top: clamp(2rem, 1rem + 4vw, 4.5rem);
-}
-.landscape {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 62%;
-  min-height: 300px;
 }
 .trailheadInner {
   position: relative;
@@ -80,27 +72,17 @@
 .trailheadCopy {
   display: grid;
   gap: var(--ve-space-4);
-  max-width: 36rem;
 }
-.trailheadCopy :global(.ve-display) { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.1rem); line-height: 1.02; }
-.signpost { position: relative; margin-top: 4.5rem; }
-.signpost ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
-.signpole { display: none; }
-.sign {
-  display: inline-flex;
-  align-items: center;
-  min-height: 46px;
-  padding: 0.55rem 1.6rem 0.55rem 1rem;
-  background: #8a6a45; /* 4.7:1 with the cream text */
-  color: #fff8e6;
-  font-weight: 800;
-  text-decoration: none;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18);
-  transition: transform 0.2s var(--ve-ease), background 0.2s;
+.trailheadCopy > :not(h1) { max-width: 36rem; }
+@media (max-width: 40rem) {
+  /* Room in the sky above the words for the sunrise. */
+  .trailhead { padding-top: 5.25rem; }
 }
-.sign:hover { background: #765a39; transform: translateX(4px); }
-.sign:focus-visible { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
+/* On the sky the eyebrow and lede move to deeper ink to keep AA contrast. */
+.trailheadCopy :global(.ve-eyebrow) { color: var(--ve-forest-deep); }
+.trailheadCopy :global(.ve-lede) { color: var(--ve-forest); }
+.trailheadCopy :global(.ve-btn--secondary) { background: rgb(255 253 248 / 0.72); }
+.signpost { justify-self: center; margin-top: var(--ve-space-4); }
 .founderNote {
   position: relative;
   display: grid;
@@ -128,13 +110,10 @@
 
 @media (min-width: 60rem) {
   .trailhead { min-height: min(92vh, 860px); }
-  .landscape { height: 70%; }
   .trailheadInner { min-height: min(86vh, 800px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; }
-  .signpost { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 6rem 4vw 0 0; }
-  .signpost ul { flex-direction: column; align-items: flex-start; gap: var(--ve-space-3); }
-  .signpost li:nth-child(2) { margin-left: 26px; }
-  .signpost li:nth-child(3) { margin-left: 10px; }
-  .signpole { display: block; position: absolute; left: 20px; top: -28px; bottom: -150px; width: 14px; border-radius: 7px; background: #6e5338; z-index: -1; }
+  /* The cloud headline takes the full width of the sky; the signposts stand in the meadow below. */
+  .trailheadCopy { grid-column: 1 / -1; }
+  .trailheadInner > .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 
