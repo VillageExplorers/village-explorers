@@ -38,7 +38,7 @@ export function TableTaster() {
   };
 
   return (
-    <Section id="table" ground="clay" hill={1} labelledBy="table-title" className={styles.tableSection}>
+    <Section id="table" ground="clay" hill={1} time="golden" clouds labelledBy="table-title" className={styles.tableSection}>
       <div className={styles.table}>
         <div className={styles.tableCopy}>
           <p className="ve-eyebrow">Around the table</p>

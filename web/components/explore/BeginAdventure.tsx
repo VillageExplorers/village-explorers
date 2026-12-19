@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Section } from "@/components/ui/Section";
 import { Leafy } from "@/components/ui/Leafy";
 import { join } from "@/content/site";
+import { NightSky } from "@/components/storybook/DaySky";
 import styles from "./explore.module.css";
 
-/** The end of the trail: a lantern, and one clear way to join. */
+/** The end of the trail, and the end of the day: night falls, the lantern is lit, and one clear way to join. */
 export function BeginAdventure() {
   return (
-    <Section id="join" ground="forest" hill={3} labelledBy="join-title">
+    <Section id="join" ground="forest" hill={3} time="night" clouds labelledBy="join-title" className="sb-nightfall">
+      <NightSky />
       <div className={styles.begin}>
         <svg className={styles.lantern} viewBox="0 0 120 160" aria-hidden="true" focusable="false">
           <circle cx="60" cy="96" r="54" fill="var(--ve-honey)" opacity="0.12" />

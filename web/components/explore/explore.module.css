@@ -336,6 +336,39 @@
   .trailRail ol { position: relative; list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   .trailLine { position: absolute; left: 21px; top: 22px; bottom: 22px; width: 4px; border-radius: 2px; background: radial-gradient(circle, var(--ve-line-strong) 1.6px, transparent 2px) 0 0 / 4px 10px repeat-y; }
   .trailFill { position: absolute; inset: 0; transform-origin: 50% 0; transform: scaleY(0); background: radial-gradient(circle, var(--ve-honey) 2px, transparent 2.4px) 0 0 / 4px 10px repeat-y; }
+  /* The sun rides beside the trail, clear of the stops. */
+  .trailSky { position: absolute; left: 52px; top: 22px; bottom: 22px; width: 0; z-index: 2; pointer-events: none; }
+  .trailSun {
+    position: absolute;
+    left: 0;
+    top: calc(var(--day, 0) * 100%);
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--ve-honey);
+    box-shadow: 0 0 0 3px rgb(234 198 107 / 0.25), 0 0 14px 4px rgb(234 198 107 / 0.4);
+    pointer-events: none;
+  }
+  /* Warming toward clay as the day goes on. */
+  .trailSun::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ve-clay);
+    opacity: calc(var(--day, 0) * 1.2);
+  }
+  /* Near the end of the page the sun becomes the moon. */
+  .trailMoon {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 70% 30%, transparent 5px, #f7f3e8 5.5px);
+    box-shadow: 0 0 10px 2px rgb(247 243 232 / 0.45);
+    opacity: clamp(0, calc((var(--day, 0) - 0.86) * 9), 1);
+  }
   .trailRail a {
     position: relative;
     display: grid;
