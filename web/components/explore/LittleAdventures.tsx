@@ -14,7 +14,7 @@ export function LittleAdventures() {
   const lead = philosophy[3];
   const rest = philosophy.slice(0, 3);
   return (
-    <Section id="philosophy" ground="parchment" hill={2} labelledBy="philosophy-title">
+    <Section id="philosophy" ground="parchment" hill={2} time="morning" clouds labelledBy="philosophy-title">
       <div className={styles.adventures}>
         <header className={styles.adventuresHead}>
           <p className="ve-eyebrow">How we think about learning</p>

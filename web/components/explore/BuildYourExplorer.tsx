@@ -51,7 +51,7 @@ export function BuildYourExplorer() {
   const leafTone = interest === "art" || interest === "move" ? "clay" : interest === "build" || interest === "story" ? "honey" : "sage";
 
   return (
-    <Section id="sample-activity" ground="sage" seam="treeline" labelledBy="explorer-title" className={styles.section}>
+    <Section id="sample-activity" ground="sage" seam="treeline" time="morning" labelledBy="explorer-title" className={styles.section}>
       <SectionHead
         eyebrow="Build your explorer"
         titleId="explorer-title"

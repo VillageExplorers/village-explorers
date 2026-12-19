@@ -8,15 +8,20 @@ import { GrowingTogether } from "@/components/explore/GrowingTogether";
 import { InsideYourVillage } from "@/components/explore/InsideYourVillage";
 import { BeginAdventure } from "@/components/explore/BeginAdventure";
 import { WoodlandTrail } from "@/components/explore/WoodlandTrail";
+import { DayPaint } from "@/components/storybook/DaySky";
 
 // The homepage as a walk through the woods: Discover, Understand, Participate,
 // Trust, Decide, Join. Try first (Build Your Explorer straight after the hero),
 // then see a real week, the table, the cycle, the portal, the people, and join.
 // Ground rhythm: parchment, sage, parchment, sage, clay, parchment, forest,
 // clay, parchment, sage, forest. No two neighbours share a ground.
+// The page is also one day: sunrise in the hero, noon at the week, golden
+// hour at the table, dusk with the founders, night at the lantern
+// (components/storybook/DaySky.tsx).
 export default function HomePage() {
   return (
     <>
+      <DayPaint />
       <WoodlandTrail />
       <TrailheadHero />
       <BuildYourExplorer />

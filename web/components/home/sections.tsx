@@ -120,7 +120,7 @@ export function HowItWorks({ asPage = false }: { asPage?: boolean }) {
 /* ---------- Founders ---------- */
 export function Founders({ asPage = false }: { asPage?: boolean }) {
   return (
-    <Section id="founders" ground="clay" hill={asPage ? undefined : 3} labelledBy="founders-title">
+    <Section id="founders" ground="clay" hill={asPage ? undefined : 3} time={asPage ? undefined : "dusk"} clouds={!asPage} labelledBy="founders-title">
       <SectionHead
         as={asPage ? "h1" : "h2"}
         eyebrow="Meet the founders"
@@ -181,7 +181,7 @@ export function Founders({ asPage = false }: { asPage?: boolean }) {
 /* ---------- Membership preview ---------- */
 export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
   return (
-    <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} labelledBy="membership-title">
+    <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} time={asPage ? undefined : "dusk"} labelledBy="membership-title">
       <div className={styles.memberGrid}>
         <div className={styles.memberIntro}>
         <SectionHead
@@ -229,7 +229,7 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
 export function Faq({ asPage = false, limit }: { asPage?: boolean; limit?: number }) {
   const items = limit ? faqs.slice(0, limit) : faqs;
   return (
-    <Section id="faq" ground="sage" hill={asPage ? undefined : 2} labelledBy="faq-title">
+    <Section id="faq" ground="sage" hill={asPage ? undefined : 2} time={asPage ? undefined : "dusk"} labelledBy="faq-title">
       <div className={styles.faqGrid}>
         <SectionHead
           as={asPage ? "h1" : "h2"}
