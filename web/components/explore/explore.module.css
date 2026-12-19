@@ -42,18 +42,7 @@
   border-radius: var(--ve-radius-panel);
   background: var(--ve-honey-tint);
 }
-.chips { display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
 .badges { display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
-.tapeStrip {
-  position: absolute;
-  top: -12px;
-  left: 44%;
-  width: 92px;
-  height: 24px;
-  transform: rotate(-4deg);
-  background: rgb(234 198 107 / 0.8);
-  border-radius: 3px;
-}
 
 /* ---------- Trailhead hero ---------- */
 .trailhead {
@@ -117,78 +106,9 @@
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 
-/* ---------- Build your explorer ---------- */
-.explorer { display: grid; gap: var(--ve-space-5); align-items: start; }
-.explorerPick { display: grid; gap: var(--ve-space-5); }
-.explorerPick fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--ve-space-2); }
-.explorerPick legend { padding: 0; margin-bottom: var(--ve-space-2); font-weight: 800; }
-.waySigns { display: grid; gap: var(--ve-space-2); }
-.waySign { position: relative; }
-.waySign input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
-.waySign span {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 46px;
-  padding: 0.5rem 1.6rem 0.5rem 1rem;
-  background: #8a6a45;
-  color: #fff8e6;
-  font-weight: 800;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
-  transition: transform 0.2s var(--ve-ease), background 0.2s;
-}
-.waySign:nth-child(even) span { margin-left: 14px; }
-.waySign small { font-weight: 600; font-size: 0.85rem; }
-.waySign input:checked + span { background: var(--ve-forest); transform: translateX(6px); }
-.waySign input:focus-visible + span { outline: 3px solid var(--ve-focus); outline-offset: 2px; }
-.explorerResult {
-  position: relative;
-  display: grid;
-  gap: var(--ve-space-4);
-  padding: clamp(1.25rem, 1rem + 2vw, 2.25rem);
-}
-.explorerWho { font: italic 500 1.0625rem/1.4 var(--ve-font-display); color: var(--ve-sage-ink); }
-.explorerCols { display: grid; gap: var(--ve-space-5); }
-.gather { list-style: none; padding: 0; display: grid; }
-.gather label { display: flex; align-items: center; gap: var(--ve-space-3); min-height: 44px; cursor: pointer; }
-.gather input { width: 24px; height: 24px; accent-color: var(--ve-forest); flex-shrink: 0; }
-.gather input:checked + span { text-decoration: line-through; color: var(--ve-text-muted); }
+/* Shared with other sections (Build Your Explorer has its own workshop.module.css). */
 .progress { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; color: var(--ve-text-muted); }
-.explorerSteps { list-style: none; padding: 0; display: grid; gap: var(--ve-space-2); }
-.explorerSteps label { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: var(--ve-space-3); align-items: center; cursor: pointer; }
-.explorerSteps input { position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin: -22px 0 0; opacity: 0; cursor: pointer; }
-.stepMark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid var(--ve-forest);
-  background: var(--ve-card);
-  font: 600 1.05rem/1 var(--ve-font-display);
-  transition: background 0.2s, color 0.2s;
-}
-.explorerSteps input:focus-visible + .stepMark { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
-.explorerSteps li[data-done="true"] .stepMark { background: var(--ve-forest); color: var(--ve-parchment); }
-.explorerSteps li[data-done="true"] label > span:last-child { color: var(--ve-text-muted); text-decoration: line-through; }
-.explorerSteps li[data-extra="true"] .stepMark { border-style: dashed; border-color: var(--ve-sage-ink); }
-.more { margin-top: var(--ve-space-2); font-size: 0.875rem; color: var(--ve-sage-ink); font-weight: 700; }
-.ways { display: grid; gap: var(--ve-space-3); }
-.ways p { padding: var(--ve-space-3) var(--ve-space-4); border-radius: var(--ve-radius-panel); font-size: 0.9375rem; }
-.ways strong { display: block; font: 600 1.05rem/1.3 var(--ve-font-display); margin-bottom: 0.15rem; }
-.wayMain { background: var(--ve-sage-tint); }
-.wayAlt { background: var(--ve-clay-tint); }
 .finished { display: grid; gap: var(--ve-space-3); justify-items: start; padding: var(--ve-space-4); border-radius: var(--ve-radius-panel); background: var(--ve-sage-tint); }
-
-@media (min-width: 40rem) {
-  .explorerCols { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
-  .ways { grid-template-columns: 1fr 1fr; }
-}
-@media (min-width: 64rem) {
-  .explorer { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--ve-space-7); }
-  .explorerPick { position: sticky; top: calc(var(--ve-header-h) + 1.5rem); }
-  .explorerResult { transform: rotate(0.4deg); }
-}
 
 /* ---------- Little adventures ---------- */
 .adventures { display: grid; gap: var(--ve-space-6); }
@@ -457,5 +377,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tableCard, .deck[data-shuffling="true"] .under, .deck[data-shuffling="true"] .under2 { animation: none; }
-  .ringWalk, .sign, .waySign span, .trailRail a svg, .trailLabel { transition: none; }
+  .ringWalk, .sign, .trailRail a svg, .trailLabel { transition: none; }
 }

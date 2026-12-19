@@ -1,0 +1,329 @@
+/*
+  Build Your Explorer as an explorer's workshop (BuildYourExplorer.tsx).
+  Uses the shared storybook materials in styles/storybook.css: wooden
+  shelves, ruled journal paper, tape, ink stamps. Light from the upper right.
+*/
+.section { overflow-x: clip; }
+
+.workshop { display: grid; gap: var(--ve-space-6); align-items: start; }
+
+/* ---------- the workshop shelves ---------- */
+.bench { display: grid; gap: var(--ve-space-5); }
+
+.shelf {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--ve-space-4);
+}
+.row { position: relative; padding-bottom: 18px; }
+.shelfLabel {
+  padding: 0;
+  margin-bottom: var(--ve-space-3);
+  font: italic 600 1.15rem/1.3 var(--ve-font-display);
+  color: var(--ve-forest);
+}
+.pieces {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--per-row, 3), minmax(0, 1fr));
+  gap: var(--ve-space-2);
+  align-items: end;
+}
+/* Wide pieces lie on their side: art beside the words. */
+.shelf[data-wide] .tile { grid-template-columns: 2.75rem 1fr; justify-items: start; align-items: center; text-align: left; min-height: 5rem; padding: 0.6rem 0.7rem; gap: 0.6rem; }
+.shelf[data-wide] .art { width: 2.75rem; height: 2.75rem; }
+/* The plank the pieces stand on, with its bracket shadow. */
+.plank {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: 0;
+  height: 22px;
+  border-radius: 4px 4px 6px 6px;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2), inset 0 3px 0 rgb(255 230 190 / 0.25), -4px 10px 14px -8px rgb(36 40 28 / 0.45);
+}
+
+.piece { position: relative; display: block; }
+.piece input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-height: 6.5rem;
+  padding: 0.6rem 0.4rem 0.7rem;
+  border-radius: 12px 12px 6px 6px;
+  background: var(--sb-paper);
+  box-shadow: var(--sb-shadow-paper), inset 0 0 0 1.5px var(--ve-line);
+  text-align: center;
+  transition: transform 0.35s var(--sb-settle), box-shadow 0.25s, background-color 0.25s;
+}
+.art { display: block; width: 3.25rem; height: 3.25rem; }
+.art svg { width: 100%; height: 100%; display: block; overflow: visible; filter: var(--sb-shadow-object); transition: transform 0.4s var(--sb-settle); }
+.pieceLabel {
+  display: grid;
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  color: var(--ve-forest);
+}
+.pieceLabel small { font-weight: 600; font-size: 0.78rem; color: var(--ve-text-muted); }
+.chosen {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ve-forest);
+  box-shadow: -1px 2px 3px rgb(0 0 0 / 0.2);
+  display: grid;
+  place-items: center;
+  scale: 0;
+  transition: scale 0.3s var(--sb-settle);
+}
+.chosen svg { width: 15px; height: 15px; fill: none; stroke: var(--ve-parchment); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.piece:hover .tile { transform: translateY(-3px); }
+.piece:hover .art svg { transform: rotate(-4deg) scale(1.04); }
+.piece input:checked + .tile {
+  transform: translateY(-6px);
+  background: #fffdf6;
+  box-shadow: var(--sb-shadow-lift), inset 0 0 0 2.5px var(--ve-forest);
+}
+.piece input:checked + .tile .chosen { scale: 1; }
+.piece input:focus-visible + .tile { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
+
+/* ---------- the field journal ---------- */
+.journal { position: relative; padding-top: 14px; }
+/* Spiral binding along the top edge. */
+.binding {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 30px;
+  background:
+    radial-gradient(circle at 50% 70%, rgb(36 57 44 / 0.55) 0 3.5px, transparent 4px) 0 0 / 34px 30px repeat-x,
+    linear-gradient(90deg, transparent 0 13px, #b9b2a1 13px 21px, transparent 21px) 0 0 / 34px 20px repeat-x;
+  -webkit-mask: linear-gradient(#000, #000);
+  pointer-events: none;
+}
+.page {
+  position: relative;
+  --sb-rule: 1.75rem;
+  border-radius: 6px 6px 14px 10px;
+  padding: 2.25rem clamp(1.1rem, 3vw, 2.25rem) 1.5rem;
+  box-shadow: var(--sb-shadow-lift);
+  overflow: hidden;
+}
+.tape { top: 12px; right: 18%; rotate: 3deg; }
+.pressed {
+  position: absolute;
+  right: -14px;
+  bottom: -18px;
+  width: 92px;
+  height: 126px;
+  rotate: -24deg;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.entry { position: relative; display: grid; gap: var(--ve-space-4); animation: sb-page 0.5s var(--ve-ease) both; }
+@keyframes sb-page {
+  from { opacity: 0; transform: translateY(10px) rotate(-0.4deg); }
+}
+
+.entryHead { display: grid; grid-template-columns: 1fr auto; gap: var(--ve-space-3); align-items: start; }
+.kicker {
+  margin: 0 0 0.25rem;
+  font-weight: 800;
+  font-size: var(--ve-step--1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ve-sage-ink);
+}
+.who { margin: 0; font: italic 500 1.08rem/1.45 var(--ve-font-display); color: var(--ve-forest); }
+.badge { width: 4.5rem; height: 4.5rem; rotate: 6deg; filter: var(--sb-shadow-object); }
+
+.stamps { display: flex; flex-wrap: wrap; gap: var(--ve-space-3); margin: 0; }
+.stampSage { color: var(--ve-sage-ink); --sb-tilt: -2deg; }
+.stampHoney { color: var(--ve-honey-ink); --sb-tilt: 1.5deg; }
+.stampClay { color: var(--ve-clay-ink); --sb-tilt: -1deg; }
+
+.title { margin: 0; font: 700 var(--ve-step-3)/1.1 var(--ve-font-display); color: var(--ve-forest); text-wrap: balance; }
+
+.objective { margin: 0; display: grid; gap: 0.2rem; }
+.objective span {
+  font-weight: 800;
+  font-size: var(--ve-step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ve-honey-ink);
+}
+/* A honey highlighter stroke, drawn slightly unevenly. */
+.objective mark {
+  justify-self: start;
+  padding: 0.1em 0.3em;
+  margin-left: -0.3em;
+  color: var(--ve-forest);
+  font-size: 1.05rem;
+  background: linear-gradient(176deg, transparent 8%, rgb(234 198 107 / 0.55) 12%, rgb(234 198 107 / 0.45) 86%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.cols { display: grid; gap: var(--ve-space-5); }
+.mini {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ve-space-2);
+  margin: 0 0 var(--ve-space-2);
+  font: italic 700 1.15rem/1.2 var(--ve-font-display);
+  color: var(--ve-forest);
+}
+.progress { font: 700 0.8125rem/1 var(--ve-font-body); color: var(--ve-text-muted); }
+
+/* Gather: hand-drawn boxes with a pencil tick. */
+.gather { list-style: none; padding: 0; margin: 0; display: grid; }
+.gather label { position: relative; display: flex; align-items: center; gap: var(--ve-space-3); min-height: 44px; cursor: pointer; }
+.gather input { position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -10px; opacity: 0; cursor: pointer; }
+.box { flex-shrink: 0; width: 26px; height: 26px; }
+.box svg { width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.boxLine { stroke: var(--sb-pencil); stroke-width: 1.6; }
+.tickLine { stroke: var(--ve-forest); stroke-width: 2.6; stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 0.35s var(--ve-ease); }
+.gather input:checked + .box .tickLine { stroke-dashoffset: 0; }
+.gather input:checked ~ span:last-child { color: var(--ve-text-muted); text-decoration: line-through; text-decoration-color: rgb(78 99 85 / 0.6); }
+.gather input:focus-visible + .box { outline: 3px solid var(--ve-focus); outline-offset: 3px; border-radius: 4px; }
+
+/* Explore: a trail of stepping stones joined by a dotted path. */
+.trail { position: relative; list-style: none; padding: 0; margin: 0; display: grid; gap: var(--ve-space-2); }
+.trail::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 22px;
+  bottom: 22px;
+  border-left: 3px dotted rgb(184 144 47 / 0.7);
+}
+.trail label { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: var(--ve-space-3); align-items: center; cursor: pointer; min-height: 48px; }
+.trail input { position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin: -22px 0 0; opacity: 0; cursor: pointer; z-index: 1; }
+.stone {
+  position: relative;
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 48% 52% 46% 54% / 55% 50% 50% 45%;
+  background: #e9e3d2;
+  box-shadow: inset -3px -4px 0 rgb(48 77 59 / 0.12), inset 2px 2px 0 rgb(255 255 255 / 0.6), -2px 3px 4px -2px rgb(36 40 28 / 0.35);
+  font: 700 1.05rem/1 var(--ve-font-display);
+  color: var(--ve-forest);
+  transition: background-color 0.3s, color 0.3s, transform 0.35s var(--sb-settle);
+}
+.foot { position: absolute; width: 16px; height: 19px; fill: var(--ve-honey); opacity: 0; scale: 0.4; rotate: 12deg; transition: opacity 0.25s, scale 0.35s var(--sb-settle); }
+.trail li[data-extra="true"] .stone { background: transparent; box-shadow: inset 0 0 0 2px var(--ve-sage-ink); outline: 2px dashed rgb(79 107 66 / 0.45); outline-offset: -2px; }
+.trail li[data-done="true"] .stone { background: var(--ve-forest); color: transparent; transform: scale(1.04); }
+.trail li[data-done="true"] .stone > span { opacity: 0; }
+.trail li[data-done="true"] .foot { opacity: 1; scale: 1; }
+.trail li[data-done="true"] .stepText { color: var(--ve-text-muted); text-decoration: line-through; text-decoration-color: rgb(78 99 85 / 0.6); }
+.trail input:focus-visible + .stone { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
+.trail label:hover .stone { transform: translateY(-2px); }
+.more { margin: var(--ve-space-2) 0 0; font-size: 0.875rem; color: var(--ve-sage-ink); font-weight: 700; }
+
+/* Ways in: two taped notes. */
+.notes { display: grid; gap: var(--ve-space-4); }
+.note {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 1.1rem 1rem 0.9rem;
+  border-radius: 3px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  box-shadow: var(--sb-shadow-paper);
+}
+.note strong { font: 700 1.02rem/1.25 var(--ve-font-display); }
+.note > span:first-child { top: -10px; left: 50%; translate: -50% 0; width: 70px; rotate: -3deg; }
+.noteSage { background: var(--ve-sage-tint); rotate: -0.8deg; }
+.noteClay { background: var(--ve-clay-tint); rotate: 0.9deg; }
+
+.ask {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding-left: var(--ve-space-4);
+  border-left: 3px solid var(--ve-honey);
+  font: italic 600 1.1rem/1.4 var(--ve-font-display);
+  color: var(--ve-forest);
+}
+.ask span { font: 800 var(--ve-step--1)/1.2 var(--ve-font-body); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ve-honey-ink); }
+
+.quiet { margin: 0; font-size: 0.9375rem; color: var(--ve-text-muted); }
+.finished {
+  position: relative;
+  display: grid;
+  gap: var(--ve-space-3);
+  justify-items: start;
+  padding: var(--ve-space-4) var(--ve-space-4) var(--ve-space-4) 6.5rem;
+  border-radius: var(--ve-radius-panel);
+  background: rgb(230 237 223 / 0.8);
+}
+.finished p { margin: 0; }
+/* A honey wax seal pressed onto the page. */
+.seal {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-top: -2.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: radial-gradient(circle at 65% 30%, #f6dc95, var(--ve-honey) 45%, #c9a043);
+  box-shadow: inset -3px -4px 0 rgb(122 90 18 / 0.3), -2px 3px 5px rgb(36 40 28 / 0.3);
+  rotate: -10deg;
+  animation: sb-seal 0.5s var(--sb-settle) both;
+}
+.seal span { font: italic 800 0.8rem/1 var(--ve-font-display); color: var(--ve-honey-ink); }
+@keyframes sb-seal {
+  from { scale: 1.6; opacity: 0; }
+}
+.sampleNote { position: relative; margin: var(--ve-space-5) 0 0; font-size: 0.78rem; font-style: italic; color: var(--ve-text-muted); }
+
+/* ---------- layout ---------- */
+@media (max-width: 30rem) {
+  .finished { padding: 5.5rem var(--ve-space-4) var(--ve-space-4); }
+  .seal { top: 1rem; margin-top: 0; }
+  .badge { width: 3.6rem; height: 3.6rem; }
+}
+@media (min-width: 40rem) {
+  .cols { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  .notes { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 64rem) {
+  .workshop { grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: var(--ve-space-7); }
+  .bench { position: sticky; top: calc(var(--ve-header-h) + 1.25rem); }
+  .journal { rotate: 0.4deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry, .seal { animation: none; }
+  .tile, .art svg, .stone, .foot, .chosen, .tickLine { transition: none; }
+}
