@@ -1,151 +1,254 @@
-import { cloudWords, type CloudWord, type Puff } from "./cloudLetters.data";
+import { CLOUD_INFLATE, cloudWords, type CloudLetter, type CloudWord, type Puff } from "./cloudLetters.data";
 import styles from "./cloudSky.module.css";
 
 /*
-  The homepage hero's sky: the headline sculpted from cloud, a golden sun
-  and drifting atmospheric clouds. Everything here is drawn on the server as
-  plain SVG; components/site/PageMotion.tsx animates the three layers
-  independently with GSAP (letters, atmosphere, sunlight). Without script, or
-  with reduced motion, the finished sky simply shows.
+  The homepage hero's sky: the headline sculpted from cloud, a sunrise and
+  drifting atmospheric clouds. Everything is drawn on the server as plain
+  SVG and CSS; components/site/heroSkyMotion.ts animates it with GSAP.
+
+  Every cloud is painted twice: a cool "dawn" version and a warm "sunlit"
+  version on top. The sunlit layer's opacity follows --sunlight (set on the
+  hero by the motion code), so as the sun rises, or a cloud crosses it, the
+  sky, the clouds and the lettering warm and cool together. Without script or
+  with reduced motion --sunlight stays at 1: the finished, sunlit sky.
 
   Reserved for the hero. Every other heading on the site keeps the regular
   Fraunces / Nunito Sans typography.
 */
 
-/* Shared paint, defined once for every cloud on the page. */
+const f = (n: number) => +n.toFixed(1);
+
+/* ---------- filters ---------- */
+
+/*
+  How a cloud is lit. The source is drawn as a black silhouette with white
+  "domes" inside it. The filter turns the domes into a height map, adds a
+  soft pillow from the silhouette's edge, lights that surface from the sun's
+  side (upper right) and tints it: soft blue-grey in the shade, cream to warm
+  white in the light. A faint ambient shadow sits underneath.
+*/
+type Light = {
+  id: string;
+  blur: number; // pillow softness, in drawing units
+  height: number; // how domed the surface looks
+  shade: [number, number, number];
+  mid: [number, number, number];
+  light: [number, number, number];
+  spec?: number; // sunlit sheen
+  shadow: number; // ambient shadow strength
+};
+const table = (l: Light, c: 0 | 1 | 2) => `${l.shade[c]} ${l.mid[c]} ${l.light[c]} ${Math.min(1, l.light[c] + 0.02)}`;
+
+function CloudFilter(l: Light) {
+  return (
+    <filter key={l.id} id={l.id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="domes" />
+      <feGaussianBlur in="SourceAlpha" stdDeviation={l.blur} result="pillow" />
+      <feGaussianBlur in="domes" stdDeviation={f(l.blur * 0.55)} result="billow" />
+      <feComposite in="pillow" in2="billow" operator="arithmetic" k2="0.5" k3="0.62" result="surface" />
+      <feDiffuseLighting in="surface" surfaceScale={l.height} diffuseConstant="1.12" lightingColor="#ffffff" result="diffuse">
+        <feDistantLight azimuth="-38" elevation="52" />
+      </feDiffuseLighting>
+      <feComponentTransfer in="diffuse" result="tint">
+        <feFuncR type="table" tableValues={table(l, 0)} />
+        <feFuncG type="table" tableValues={table(l, 1)} />
+        <feFuncB type="table" tableValues={table(l, 2)} />
+      </feComponentTransfer>
+      <feComposite in="tint" in2="SourceAlpha" operator="in" result="body" />
+      {l.spec ? (
+        <>
+          <feSpecularLighting in="surface" surfaceScale={l.height} specularConstant={l.spec} specularExponent="16" lightingColor="#fff1cf" result="sheen">
+            <feDistantLight azimuth="-38" elevation="58" />
+          </feSpecularLighting>
+          <feComposite in="sheen" in2="SourceAlpha" operator="in" result="sheenIn" />
+          <feComposite in="sheenIn" in2="body" operator="arithmetic" k2="0.45" k3="1" result="lit" />
+        </>
+      ) : (
+        <feMerge result="lit">
+          <feMergeNode in="body" />
+        </feMerge>
+      )}
+      <feGaussianBlur in="SourceAlpha" stdDeviation={f(l.blur * 1.6)} result="sb" />
+      <feOffset in="sb" dy={f(l.blur * 1.2)} result="so" />
+      <feFlood floodColor="#5d7c95" floodOpacity={l.shadow} />
+      <feComposite in2="so" operator="in" result="shadow" />
+      <feMerge>
+        <feMergeNode in="shadow" />
+        <feMergeNode in="lit" />
+      </feMerge>
+    </filter>
+  );
+}
+
+const LETTER_DAWN: Light = { id: "ve-cl-dawn", blur: 2.6, height: 9, shade: [0.7, 0.75, 0.84], mid: [0.88, 0.9, 0.94], light: [0.97, 0.97, 0.98], shadow: 0.14 };
+const LETTER_SUN: Light = { id: "ve-cl-sun", blur: 2.6, height: 9, shade: [0.78, 0.8, 0.86], mid: [0.98, 0.95, 0.9], light: [1, 0.99, 0.95], spec: 0.55, shadow: 0.14 };
+const BANK_DAWN: Light = { id: "ve-cb-dawn", blur: 3.2, height: 8, shade: [0.72, 0.76, 0.85], mid: [0.88, 0.9, 0.94], light: [0.97, 0.97, 0.98], shadow: 0.1 };
+const BANK_SUN: Light = { id: "ve-cb-sun", blur: 3.2, height: 8, shade: [0.82, 0.8, 0.85], mid: [0.98, 0.93, 0.87], light: [1, 0.98, 0.93], spec: 0.32, shadow: 0.08 };
+
+/* ---------- geometry ---------- */
+
+const letterId = (w: number, l: number) => `ve-cl-${w}-${l}`;
+
+/**
+ * A letter's cloud: its exact Fraunces outline, softly outset; an even
+ * cumulus edge drawn as round dots along the outline; billow domes inside.
+ */
+function LetterShape({ letter, id }: { letter: CloudLetter; id: string }) {
+  return (
+    <g id={id}>
+      <path d={letter.d} fill="#000" stroke="#000" strokeWidth={CLOUD_INFLATE * 2.6} strokeLinejoin="round" />
+      <path d={letter.d} fill="none" stroke="#000" strokeWidth="7" strokeLinecap="round" strokeDasharray="0 5.6" />
+      {/* A soft billow riding along the outline, so the edge reads as cloud, not a bead trim. */}
+      <path d={letter.d} fill="none" stroke="url(#ve-dome-edge)" strokeWidth="6" strokeLinecap="round" strokeDasharray="0 5.6" opacity="0.8" />
+      <g fill="url(#ve-dome)">
+        {letter.domes.map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+}
+/**
+ * A cumulus heap, drawn at a common scale (100 units tall): a calm flat
+ * base, a crown of billows along a domed skyline, and small cauliflower
+ * puffs on the biggest billows.
+ */
+function cumulus(seed: number, w: number): { puffs: Puff[]; base: [number, number, number, number] } {
+  const rand = rng(seed);
+  const H = 100;
+  const puffs: Puff[] = [];
+  const n = Math.max(6, Math.round(w / 26));
+  const sky = (x: number) => {
+    const u = (x - w / 2) / (w / 2);
+    return Math.pow(Math.max(0, 1 - u * u), 0.6);
+  };
+  // The crown.
+  for (let i = 0; i < n; i++) {
+    const x = w * (0.08 + 0.84 * (i / (n - 1))) + (rand() - 0.5) * (w / n) * 0.4;
+    const d = sky(x);
+    const r = H * (0.13 + 0.17 * d) * (0.85 + rand() * 0.3);
+    const top = H * (0.82 - 0.72 * d * (0.82 + rand() * 0.18));
+    puffs.push([f(x), f(top + r), f(r)]);
+    // Cauliflower: one or two little puffs on the upper rim of the bigger billows.
+    if (r > H * 0.2) {
+      const k = 1 + Math.round(rand());
+      for (let j = 0; j < k; j++) {
+        const a = -Math.PI / 2 + (rand() - 0.5) * 1.6;
+        const rr = r * (0.38 + rand() * 0.14);
+        puffs.push([f(x + Math.cos(a) * r * 0.78), f(top + r + Math.sin(a) * r * 0.78), f(rr)]);
+      }
+    }
+  }
+  // Body fill underneath the crown.
+  for (let i = 0; i < Math.round(n * 0.7); i++) {
+    const x = w * (0.18 + 0.64 * rand());
+    const d = sky(x);
+    const r = H * (0.2 + 0.14 * d);
+    puffs.push([f(x), f(H * 0.86 - r * 0.9), f(r)]);
+  }
+  return { puffs, base: [w / 2, H * 0.84, w * 0.4, H * 0.14] };
+}
+
+/* Widths in units of a 100-unit-tall cloud; the page sets the size. */
+type BankSpec = { id: string; seed: number; w: number };
+const BANKS: BankSpec[] = [
+  { id: "ve-cb-sunbank", seed: 71, w: 210 },
+  { id: "ve-cb-veil", seed: 5, w: 330 },
+  { id: "ve-cb-1", seed: 11, w: 270 },
+  { id: "ve-cb-2", seed: 23, w: 240 },
+  { id: "ve-cb-3", seed: 37, w: 260 },
+  { id: "ve-cb-4", seed: 53, w: 250 },
+];
+
+function BankShape({ spec }: { spec: BankSpec }) {
+  const { puffs, base } = cumulus(spec.seed, spec.w);
+  return (
+    <g id={spec.id}>
+      <g fill="#000">
+        {puffs.map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y} r={r} />
+        ))}
+        <ellipse cx={f(base[0])} cy={f(base[1])} rx={f(base[2])} ry={f(base[3])} />
+      </g>
+      <g fill="url(#ve-dome)">
+        <ellipse cx={f(base[0])} cy={f(base[1] - base[3] * 0.6)} rx={f(base[2] * 0.95)} ry={f(base[3] * 1.4)} opacity="0.7" />
+        {puffs.map(([x, y, r], i) => (
+          <circle key={i} cx={f(x + r * 0.08)} cy={f(y - r * 0.1)} r={f(r * 0.86)} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+/** Shared paint and shapes, defined once for every cloud on the page. */
 export function CloudPaint() {
   return (
     <svg className={styles.paint} aria-hidden="true" focusable="false">
       <defs>
-        {/*
-          Cloud volume. The puffs arrive as one flat shape; this filter
-          roughens the edges with fractal noise so they billow, lights the
-          shape from the sun's side (upper right) so every bump gets volume,
-          tints the shade a cool lilac blue and lays a soft sky shadow under it.
-          Units are the drawing's own, so it scales with the headline.
-        */}
-        {/* Each puff is a dome: opaque in the middle, thinner at the edge. */}
         <radialGradient id="ve-dome">
           <stop offset="0" stopColor="#fff" stopOpacity="1" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0.82" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.3" />
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
-        <filter id="ve-cloud" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="noise" />
-          <feDisplacementMap in="SourceAlpha" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="domes" />
-          <feComponentTransfer in="domes" result="shape">
-            <feFuncA type="linear" slope="8" intercept="-1" />
-          </feComponentTransfer>
-          <feGaussianBlur in="domes" stdDeviation="1.5" result="bump" />
-          <feDiffuseLighting in="bump" surfaceScale="9" diffuseConstant="1.25" lightingColor="#ffffff" result="light">
-            <feDistantLight azimuth="-55" elevation="42" />
-          </feDiffuseLighting>
-          <feComponentTransfer in="light" result="tint">
-            <feFuncR type="table" tableValues="0.64 0.84 0.96 1 1 1" />
-            <feFuncG type="table" tableValues="0.65 0.82 0.93 0.98 1 1" />
-            <feFuncB type="table" tableValues="0.8 0.88 0.92 0.94 0.96 0.97" />
-          </feComponentTransfer>
-          <feComposite in="tint" in2="shape" operator="in" result="lit" />
-          <feGaussianBlur in="shape" stdDeviation="4" result="sb" />
-          <feOffset in="sb" dx="-1.5" dy="5" result="so" />
-          <feFlood floodColor="#3f6585" floodOpacity="0.34" />
-          <feComposite in2="so" operator="in" result="shadow" />
-          <feMerge>
-            <feMergeNode in="shadow" />
-            <feMergeNode in="lit" />
-          </feMerge>
-        </filter>
-        {/* Softer, warmer and further away: the sky's own clouds. */}
-        <filter id="ve-cloud-soft" x="-20%" y="-40%" width="140%" height="190%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="8" result="noise" />
-          <feDisplacementMap in="SourceAlpha" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="domes" />
-          <feComponentTransfer in="domes" result="hard">
-            <feFuncA type="linear" slope="6" intercept="-0.8" />
-          </feComponentTransfer>
-          <feGaussianBlur in="hard" stdDeviation="0.8" result="shape" />
-          <feGaussianBlur in="domes" stdDeviation="2" result="bump" />
-          <feDiffuseLighting in="bump" surfaceScale="10" diffuseConstant="1.2" lightingColor="#ffffff" result="light">
-            <feDistantLight azimuth="-55" elevation="45" />
-          </feDiffuseLighting>
-          <feComponentTransfer in="light" result="tint">
-            <feFuncR type="table" tableValues="0.72 0.9 1 1 1" />
-            <feFuncG type="table" tableValues="0.72 0.85 0.94 0.98 1" />
-            <feFuncB type="table" tableValues="0.84 0.86 0.88 0.91 0.94" />
-          </feComponentTransfer>
-          <feComposite in="tint" in2="shape" operator="in" />
-        </filter>
-        <radialGradient id="ve-sun-core" cx="0.42" cy="0.38" r="0.62">
-          <stop offset="0" stopColor="#fffbe8" />
-          <stop offset="0.35" stopColor="#ffe9a3" />
-          <stop offset="0.75" stopColor="#f3cf6c" />
-          <stop offset="1" stopColor="#e7b04f" />
-        </radialGradient>
-        <radialGradient id="ve-sun-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#fff2c2" stopOpacity="0.95" />
-          <stop offset="0.35" stopColor="#f8dc8a" stopOpacity="0.55" />
-          <stop offset="0.7" stopColor="#eac66b" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#eac66b" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="ve-ray" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff4cc" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#eac66b" stopOpacity="0" />
+        <linearGradient id="ve-dome-edge">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.6" />
         </linearGradient>
+        {[LETTER_DAWN, LETTER_SUN, BANK_DAWN, BANK_SUN].map(CloudFilter)}
+        {cloudWords.map((w, wi) => w.letters.map((l, li) => <LetterShape key={`${wi}-${li}`} letter={l} id={letterId(wi, li)} />))}
+        {BANKS.map((b) => (
+          <BankShape key={b.id} spec={b} />
+        ))}
       </defs>
     </svg>
   );
 }
 
-const f = (n: number) => +n.toFixed(1);
+/* ---------- rendering ---------- */
 
-/** One cloud mass: its puffs as a single shape, given volume by a filter. */
-function Puffs({ puffs }: { puffs: Puff[] }) {
+/** One cloud drawn twice, dawn underneath and sunlit on top. */
+function TwoLight({ href, box, dawn, sun }: { href: string; box: [number, number, number, number]; dawn: string; sun: string }) {
+  const [x, y, w, h] = box;
   return (
     <>
-      {puffs.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} />
+      {[dawn, sun].map((filter, i) => (
+        <svg key={filter} className={i ? styles.lit : styles.dawn} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true" focusable="false">
+          <g filter={`url(#${filter})`}>
+            {/* Invisible frame: makes the filter cover the whole padded box. */}
+            <rect x={x} y={y} width={w} height={h} fill="none" />
+            <use href={`#${href}`} />
+          </g>
+        </svg>
       ))}
     </>
   );
 }
 
-/* Room around each letter for the billowing edge and the soft shadow below it. */
-const PAD = 16;
+const PAD = 14;
 
-/**
- * A word is a row of letters, and each letter is its own small SVG. The
- * cloud filter is drawn once per letter; GSAP then moves the letters as
- * whole layers, so the browser never has to repaint the clouds while they
- * float.
- */
-function CloudWordView({ word }: { word: CloudWord }) {
+function CloudWordView({ word, wi }: { word: CloudWord; wi: number }) {
   const [vx, vy, vw, vh] = word.viewBox;
   const pct = (n: number, of: number) => `${+((n / of) * 100).toFixed(3)}%`;
   return (
     <span className={styles.word} style={{ aspectRatio: `${vw} / ${vh}` }} data-cloud-word>
-      {word.letters.map((l, i) => {
-        if (!l.puffs.length) return null;
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const [x, y, r] of l.puffs) {
-          x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r);
-        }
-        x0 = f(x0 - PAD); y0 = f(y0 - PAD); x1 = f(x1 + PAD); y1 = f(y1 + PAD * 1.4);
-        const w = f(x1 - x0), h = f(y1 - y0);
+      {word.letters.map((l, li) => {
+        if (!l.box[2]) return null;
+        const x0 = f(l.box[0] - PAD), y0 = f(l.box[1] - PAD);
+        const w = f(l.box[2] + PAD * 2), h = f(l.box[3] + PAD * 2.3);
         return (
-          <svg
-            key={i}
+          <span
+            key={li}
             className={styles.letter}
-            viewBox={`${x0} ${y0} ${w} ${h}`}
             style={{ left: pct(x0 - vx, vw), top: pct(y0 - vy, vh), width: pct(w, vw), height: pct(h, vh) }}
-            aria-hidden="true"
-            focusable="false"
             data-cloud-letter
           >
-            <g filter="url(#ve-cloud)" fill="url(#ve-dome)">
-              {/* Invisible frame: makes the filter cover the whole padded letter. */}
-              <rect x={x0} y={y0} width={w} height={h} fill="none" stroke="none" opacity="0" />
-              <Puffs puffs={l.puffs} />
-            </g>
-          </svg>
+            <TwoLight href={letterId(wi, li)} box={[x0, y0, w, h]} dawn={LETTER_DAWN.id} sun={LETTER_SUN.id} />
+          </span>
         );
       })}
     </span>
@@ -153,18 +256,18 @@ function CloudWordView({ word }: { word: CloudWord }) {
 }
 
 /**
- * The approved headline, each letter a Fraunces silhouette built from cloud.
+ * The approved headline, each letter its Fraunces form sculpted from cloud.
  * Screen readers and search engines get the words as plain text.
  */
 export function CloudHeadline({ id, text }: { id: string; text: string }) {
-  const lines = [1, 2, 3].map((n) => cloudWords.filter((w) => w.line === n));
+  const lines = [1, 2, 3].map((n) => cloudWords.map((w, wi) => ({ w, wi })).filter(({ w }) => w.line === n));
   return (
     <h1 id={id} className={styles.headline} data-cloud-headline>
       <span className="ve-sr-only">{text}</span>
       {lines.map((words, i) => (
-        <span key={i} className={styles.line} data-italic={words[0]?.italic || undefined}>
-          {words.map((w) => (
-            <CloudWordView key={w.text} word={w} />
+        <span key={i} className={styles.line}>
+          {words.map(({ w, wi }) => (
+            <CloudWordView key={w.text} word={w} wi={wi} />
           ))}
         </span>
       ))}
@@ -172,90 +275,55 @@ export function CloudHeadline({ id, text }: { id: string; text: string }) {
   );
 }
 
-/* ---------- atmospheric clouds ---------- */
-
-function rng(seed: number) {
-  let s = seed >>> 0 || 1;
-  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-}
-
-/** A cumulus heap: a calm base and a billowing dome of big, overlapping puffs. */
-function cumulus(seed: number, w: number, h: number): Puff[] {
-  const rand = rng(seed);
-  const puffs: Puff[] = [];
-  const n = Math.max(7, Math.round(w / 22));
-  for (let i = 0; i < n; i++) {
-    const x = w * (0.08 + 0.84 * (i / (n - 1))) + (rand() - 0.5) * (w / n);
-    const dome = Math.pow(Math.max(0, 1 - ((x - w / 2) / (w / 2)) ** 2), 0.7);
-    const r = h * (0.22 + 0.34 * dome) * (0.85 + rand() * 0.3);
-    puffs.push([f(x), f(h - r * (0.9 + dome * 0.5)), f(r)]);
-  }
-  // A second, smaller tier of billows on top of the dome.
-  for (let i = 0; i < Math.round(n / 2.5); i++) {
-    const x = w * (0.25 + 0.5 * rand());
-    const r = h * (0.16 + rand() * 0.14);
-    puffs.push([f(x), f(h * (0.2 + rand() * 0.25)), f(r)]);
-  }
-  // Flat underside.
-  puffs.push([f(w * 0.3), f(h * 0.8), f(h * 0.24)], [f(w * 0.55), f(h * 0.82), f(h * 0.22)], [f(w * 0.75), f(h * 0.8), f(h * 0.22)]);
-  return puffs;
-}
-
-type Bank = { seed: number; w: number; h: number };
-function Bank({ seed, w, h }: Bank) {
-  const puffs = cumulus(seed, w, h);
-  const pad = h * 0.4;
+function Bank({ id }: { id: string }) {
+  const spec = BANKS.find((b) => b.id === id)!;
+  const pad = 34;
   return (
-    <svg viewBox={`${-pad} ${-pad} ${w + pad * 2} ${h + pad * 1.6}`} aria-hidden="true" focusable="false">
-      <g filter="url(#ve-cloud-soft)" fill="url(#ve-dome)">
-        <Puffs puffs={puffs} />
-      </g>
-    </svg>
-  );
-}
-
-/** Soft clouds drifting across the sky, at three depths. */
-export function SkyClouds() {
-  return (
-    <div className={styles.atmosphere} aria-hidden="true">
-      <div className={`${styles.drift} ${styles.d1}`} data-sky-cloud data-depth="far">
-        <Bank seed={11} w={220} h={46} />
-      </div>
-      <div className={`${styles.drift} ${styles.d2}`} data-sky-cloud data-depth="far">
-        <Bank seed={23} w={150} h={34} />
-      </div>
-      <div className={`${styles.drift} ${styles.d3}`} data-sky-cloud data-depth="mid">
-        <Bank seed={37} w={260} h={58} />
-      </div>
-      <div className={`${styles.drift} ${styles.d4}`} data-sky-cloud data-depth="near">
-        <Bank seed={53} w={180} h={40} />
-      </div>
+    <div className={styles.bank} style={{ aspectRatio: `${spec.w + pad * 2} / ${100 + pad * 2}` }}>
+      <TwoLight href={id} box={[-pad, -pad, f(spec.w + pad * 2), 100 + pad * 2]} dawn={BANK_DAWN.id} sun={BANK_SUN.id} />
     </div>
   );
 }
 
-/** The golden sun, tucked behind its own cloud bank so it can rise out of it. */
-export function SkySun() {
-  const rays = Array.from({ length: 18 }, (_, i) => i * 20);
+/**
+ * Everything behind the content, back to front: the warm wash of sunlight,
+ * the sun, the large cloud it rises from, and the drifting atmosphere
+ * (including the wisp that sometimes crosses the sun).
+ */
+export function HeroSky() {
   return (
-    <div className={styles.sunWrap} aria-hidden="true">
-      <svg className={styles.sun} viewBox="-200 -200 400 400" focusable="false" data-sun>
-        <circle r="196" fill="url(#ve-sun-glow)" data-sun-glow />
-        <g data-sun-rays>
-          {rays.map((a, i) => (
-            <path
-              key={a}
-              d={i % 2 ? "M-5 -88 L0 -172 L5 -88 Z" : "M-8 -90 L0 -196 L8 -90 Z"}
-              fill="url(#ve-ray)"
-              transform={`rotate(${a})`}
-            />
-          ))}
-        </g>
-        <circle r="74" fill="url(#ve-sun-core)" data-sun-disc />
-        <circle r="74" fill="none" stroke="#fff6d6" strokeOpacity="0.55" strokeWidth="3" />
-      </svg>
-      <div className={styles.sunBank} data-sun-bank>
-        <Bank seed={71} w={300} h={110} />
+    <div className={styles.sky} aria-hidden="true">
+      <div className={styles.skyWarm} />
+      <div className={styles.sunStage} data-sun-stage>
+        <div className={styles.sun} data-sun>
+          <div className={styles.sunBloom} data-sun-bloom />
+          <div className={styles.sunHaze} data-sun-haze />
+          <div className={styles.sunCore} data-sun-core />
+        </div>
+      </div>
+      <div className={styles.sunBankWrap} data-depth="mid">
+        <div data-sun-bank>
+          <Bank id="ve-cb-sunbank" />
+        </div>
+      </div>
+      {(
+        [
+          ["d1", "ve-cb-1", "far", 0.55],
+          ["d2", "ve-cb-2", "far", 0.4],
+          ["d3", "ve-cb-3", "mid", 0.8],
+          ["d4", "ve-cb-4", "near", 1.1],
+        ] as const
+      ).map(([cls, id, depth, speed]) => (
+        <div key={id} className={`${styles.drift} ${styles[cls]}`} data-depth={depth}>
+          <div data-sky-cloud data-speed={speed}>
+            <Bank id={id} />
+          </div>
+        </div>
+      ))}
+      <div className={`${styles.drift} ${styles.veil}`}>
+        <div data-sky-cloud data-veil data-speed="1.7">
+          <Bank id="ve-cb-veil" />
+        </div>
       </div>
     </div>
   );

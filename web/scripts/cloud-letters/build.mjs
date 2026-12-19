@@ -1,10 +1,14 @@
 /*
   Builds the cloud lettering for the homepage hero.
 
-  Every letter is drawn from Fraunces (the approved headline face) at its
-  softest, heaviest cut, then filled with overlapping "puffs": circles that sit
-  on the letter's spine and are as wide as the stroke there. Drawn together
-  they read as the Fraunces letter sculpted from billowing cloud.
+  Each letter keeps its exact Fraunces outline, at the same settings as the
+  site's headline (roman line: weight 600; italic line: weight 400; SOFT 50,
+  WONK 1). On top of that outline the script adds what makes it a cloud:
+
+  - an even, soft cumulus edge (drawn in the page as a dotted round-capped
+    stroke along the outline, so it needs no data here)
+  - domes: billows along the spine of each stroke, used only as a height map
+    so the lighting filter can model rounded volume inside the letter
 
   Output: components/explore/cloudLetters.data.ts (committed). Run again only
   if the wording changes:
@@ -33,15 +37,15 @@ const WORDS = [
 ];
 
 const EM = 100; // output units per em
-const PX = 2.2; // raster pixels per output unit
-const AXES = { wght: 720, SOFT: 100, opsz: 48, WONK: 0 };
-const TRACK = 0.06 * EM; // clouds are plumper than ink: open the spacing a little
-const MIN_R = 0.066 * EM; // thin hairlines still get a full puff
-
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
+const PX = 3; // raster pixels per output unit
+// Same settings as the site's h1 (app/globals.css) and its italic em.
+const ROMAN = { wght: 600, SOFT: 50, WONK: 1, opsz: 80 };
+const ITALIC = { wght: 400, SOFT: 50, WONK: 1, opsz: 80 };
+const TRACK = 0.035 * EM; // room for the cloud edge so letters never touch
+export const INFLATE = 1.6; // soft outset of the outline, in units
+// The cumulus edge is drawn in the page as a dotted round-capped stroke on the
+// outline (even puffs, no data needed); this is how far it reaches.
+const EDGE = INFLATE + 2.6;
 
 function flatten(cmds, scale, ox) {
   const polys = [];
@@ -52,15 +56,15 @@ function flatten(cmds, scale, ox) {
     else if (command === "lineTo") { cur.push(P(args[0], args[1])); [x, y] = args; }
     else if (command === "quadraticCurveTo") {
       const [cx, cy, ex, ey] = args;
-      for (let t = 1; t <= 8; t++) { const u = t / 8, a = (1 - u) ** 2, b = 2 * u * (1 - u), c = u * u; cur.push(P(a * x + b * cx + c * ex, a * y + b * cy + c * ey)); }
+      for (let t = 1; t <= 10; t++) { const u = t / 10, a = (1 - u) ** 2, b = 2 * u * (1 - u), c = u * u; cur.push(P(a * x + b * cx + c * ex, a * y + b * cy + c * ey)); }
       [x, y] = [ex, ey];
     } else if (command === "bezierCurveTo") {
       const [c1x, c1y, c2x, c2y, ex, ey] = args;
-      for (let t = 1; t <= 10; t++) { const u = t / 10, v = 1 - u; cur.push(P(v ** 3 * x + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u ** 3 * ex, v ** 3 * y + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u ** 3 * ey)); }
+      for (let t = 1; t <= 12; t++) { const u = t / 12, v = 1 - u; cur.push(P(v ** 3 * x + 3 * v * v * u * c1x + 3 * v * u * u * c2x + u ** 3 * ex, v ** 3 * y + 3 * v * v * u * c1y + 3 * v * u * u * c2y + u ** 3 * ey)); }
       [x, y] = [ex, ey];
     }
   }
-  return polys;
+  return polys.filter((p) => p.length > 2);
 }
 
 function rasterize(polys, x0, y0, w, h) {
@@ -84,10 +88,8 @@ function rasterize(polys, x0, y0, w, h) {
   return g;
 }
 
-// Exact Euclidean distance (pixels) from each inside pixel to the outside.
 function edt(g, w, h) {
-  const INF = 1e12, f = new Float64Array(Math.max(w, h)), d = new Float64Array(w * h);
-  const out = new Float64Array(w * h);
+  const INF = 1e12, f = new Float64Array(Math.max(w, h)), d = new Float64Array(w * h), out = new Float64Array(w * h);
   const one = (n, get, set) => {
     const v = new Int32Array(n), z = new Float64Array(n + 1);
     for (let i = 0; i < n; i++) f[i] = get(i);
@@ -105,67 +107,52 @@ function edt(g, w, h) {
   return out;
 }
 
-function puffsFor(polys, rand) {
+const r1 = (n) => Math.round(n * 10) / 10;
+
+function cloudParts(polys) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of polys) for (const [x, y] of p) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-  if (!isFinite(minX)) return [];
-  const pad = 2, x0 = minX - pad, y0 = minY - pad;
+  if (!isFinite(minX)) return { domes: [], bounds: [0, 0, 0, 0] };
+  const pad = 4, x0 = minX - pad, y0 = minY - pad;
   const w = Math.ceil((maxX - minX + 2 * pad) * PX), h = Math.ceil((maxY - minY + 2 * pad) * PX);
   const g = rasterize(polys, x0, y0, w, h);
+
+  // Billows along each stroke's spine, as wide as the stroke there.
   const dist = edt(g, w, h);
-  // Counters (the holes in a, e, o...) must stay open: find outside pixels
-  // that can't reach the border, and keep puffs from spilling into them.
-  const outside = new Uint8Array(w * h);
-  const stack = [];
-  for (let i = 0; i < w; i++) stack.push(i, (h - 1) * w + i);
-  for (let j = 0; j < h; j++) stack.push(j * w, j * w + w - 1);
-  while (stack.length) {
-    const i = stack.pop();
-    if (outside[i] || g[i]) continue;
-    outside[i] = 1;
-    const x = i % w, y = (i - x) / w;
-    if (x > 0) stack.push(i - 1);
-    if (x < w - 1) stack.push(i + 1);
-    if (y > 0) stack.push(i - w);
-    if (y < h - 1) stack.push(i + w);
-  }
-  const hole = new Uint8Array(w * h);
-  let hasHole = false;
-  for (let i = 0; i < w * h; i++) if (!g[i] && !outside[i]) { hole[i] = 1; hasHole = true; }
-  // Distance to the nearest hole pixel (EDT of the inverse mask).
-  const toHole = hasHole ? edt(hole.map((v) => 1 - v), w, h) : null;
   const cand = [];
-  for (let i = 0; i < w * h; i++) if (g[i] && dist[i] > 0.9) cand.push(i);
+  for (let i = 0; i < w * h; i++) if (g[i] && dist[i] > 1.2 * PX) cand.push(i);
   cand.sort((a, b) => dist[b] - dist[a]);
-  const puffs = [];
+  const domes = [];
   for (const i of cand) {
     const cx = x0 + ((i % w) + 0.5) / PX, cy = y0 + (Math.floor(i / w) + 0.5) / PX;
-    const d = dist[i] / PX;
-    let r = Math.max(d * 1.16, MIN_R);
-    if (toHole) r = Math.min(r, (toHole[i] / PX) * 0.92);
-    if (r < MIN_R * 0.55) continue;
+    const r = dist[i] / PX + INFLATE;
     let ok = true;
-    for (const p of puffs) {
-      const dd = Math.hypot(p[0] - cx, p[1] - cy);
-      if (dd < 0.95 * p[2] + 0.3 * r) { ok = false; break; }
-    }
-    if (ok) puffs.push([cx, cy, r]);
+    for (const p of domes) if (Math.hypot(p[0] - cx, p[1] - cy) < 0.85 * p[2] + 0.35 * r) { ok = false; break; }
+    if (ok) domes.push([r1(cx), r1(cy), r1(r)]);
   }
-  // Billow: vary the size a little and nudge each puff, so no two letters
-  // look stamped from the same mould.
-  return puffs.map(([x, y, r]) => {
-    const k = 0.9 + rand() * 0.24;
-    return [+(x + (rand() - 0.5) * r * 0.25).toFixed(1), +(y + (rand() - 0.5) * r * 0.25).toFixed(1), +(r * k).toFixed(1)];
-  });
+  return { domes, bounds: [r1(minX), r1(minY), r1(maxX - minX), r1(maxY - minY)] };
+}
+
+// The glyph outline itself, curves kept, in drawing units.
+function pathString(cmds, scale, ox) {
+  const X = (v) => r1(ox + v * scale), Y = (v) => r1(-v * scale);
+  let d = "";
+  for (const { command, args } of cmds) {
+    if (command === "moveTo") d += `M${X(args[0])} ${Y(args[1])}`;
+    else if (command === "lineTo") d += `L${X(args[0])} ${Y(args[1])}`;
+    else if (command === "quadraticCurveTo") d += `Q${X(args[0])} ${Y(args[1])} ${X(args[2])} ${Y(args[3])}`;
+    else if (command === "bezierCurveTo") d += `C${X(args[0])} ${Y(args[1])} ${X(args[2])} ${Y(args[3])} ${X(args[4])} ${Y(args[5])}`;
+    else if (command === "closePath") d += "Z";
+  }
+  return d;
 }
 
 const fonts = {
-  false: fontkit.openSync(path.join(files, "fraunces-latin-full-normal.woff2")).getVariation(AXES),
-  true: fontkit.openSync(path.join(files, "fraunces-latin-full-italic.woff2")).getVariation(AXES),
+  false: fontkit.openSync(path.join(files, "fraunces-latin-full-normal.woff2")).getVariation(ROMAN),
+  true: fontkit.openSync(path.join(files, "fraunces-latin-full-italic.woff2")).getVariation(ITALIC),
 };
 
 const out = [];
-let seed = 7;
 for (const word of WORDS) {
   const font = fonts[word.italic];
   const scale = EM / font.unitsPerEm;
@@ -174,33 +161,28 @@ for (const word of WORDS) {
   const letters = [];
   run.glyphs.forEach((glyph, i) => {
     const polys = flatten(glyph.path.commands, scale, pen + (run.positions[i].xOffset || 0) * scale);
-    const puffs = puffsFor(polys, rng(seed++ * 7919));
-    letters.push({ ch: String.fromCodePoint(...glyph.codePoints), puffs });
+    const ox = pen + (run.positions[i].xOffset || 0) * scale;
+    const { domes, bounds } = cloudParts(polys);
+    letters.push({ ch: String.fromCodePoint(...glyph.codePoints), d: pathString(glyph.path.commands, scale, ox), box: bounds, domes });
     pen += run.positions[i].xAdvance * scale + TRACK;
   });
-  // Frame the word tightly around its puffs.
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const l of letters) for (const [x, y, r] of l.puffs) { minX = Math.min(minX, x - r); maxX = Math.max(maxX, x + r); minY = Math.min(minY, y - r); maxY = Math.max(maxY, y + r); }
+  let minX = Infinity, maxX = -Infinity;
+  for (const l of letters) if (l.box[2]) { minX = Math.min(minX, l.box[0] - EDGE); maxX = Math.max(maxX, l.box[0] + l.box[2] + EDGE); }
   const m = 4;
-  out.push({
-    text: word.text,
-    line: word.line,
-    italic: word.italic,
-    // Shared vertical frame for every word so baselines line up:
-    // cap height above the baseline, descenders below.
-    box: [+(minX - m).toFixed(1), +(maxX - minX + 2 * m).toFixed(1)],
-    yFrame: [Math.min(minY, -92) - m, Math.max(maxY, 34) + m].map((v) => +v.toFixed(1)),
-    letters: letters.map((l) => ({ ch: l.ch, puffs: l.puffs })),
-  });
+  out.push({ text: word.text, line: word.line, italic: word.italic, box: [r1(minX - m), r1(maxX - minX + 2 * m)], letters });
 }
-// One vertical frame for all words.
-const top = Math.min(...out.map((w) => w.yFrame[0])), bottom = Math.max(...out.map((w) => w.yFrame[1]));
-for (const w of out) { w.viewBox = [w.box[0], top, w.box[1], +(bottom - top).toFixed(1)]; delete w.box; delete w.yFrame; }
+// One vertical frame for every word so baselines line up.
+const TOP = -100, BOTTOM = 36;
+for (const w of out) { w.viewBox = [w.box[0], TOP, w.box[1], BOTTOM - TOP]; delete w.box; }
 
-const total = out.reduce((n, w) => n + w.letters.reduce((m, l) => m + l.puffs.length, 0), 0);
-const header = `/* Generated by scripts/cloud-letters/build.mjs from Fraunces (wght 720, SOFT 100, opsz 48). Do not edit by hand. ${total} puffs. */\n`;
-const types = `export type Puff = [x: number, y: number, r: number];\nexport type CloudWord = { text: string; line: number; italic: boolean; viewBox: [number, number, number, number]; letters: { ch: string; puffs: Puff[] }[] };\n`;
+const n = (k) => out.reduce((s, w) => s + w.letters.reduce((t, l) => t + l[k].length, 0), 0);
+const header = `/* Generated by scripts/cloud-letters/build.mjs from Fraunces (roman wght 600, italic wght 400, SOFT 50, WONK 1). Do not edit by hand. */\n`;
+const types = `export type Puff = [x: number, y: number, r: number];
+export type CloudLetter = { ch: string; d: string; box: [number, number, number, number]; domes: Puff[] };
+export type CloudWord = { text: string; line: number; italic: boolean; viewBox: [number, number, number, number]; letters: CloudLetter[] };
+/** Soft outset of each outline, in drawing units. */
+export const CLOUD_INFLATE = ${INFLATE};
+`;
 const target = new URL("../../components/explore/cloudLetters.data.ts", import.meta.url);
 writeFileSync(target, header + types + `export const cloudWords: CloudWord[] = ${JSON.stringify(out)};\n`);
-console.log(`wrote ${out.length} words, ${total} puffs`);
-for (const w of out) console.log(w.text, w.viewBox, w.letters.map((l) => l.puffs.length).join(","));
+console.log(`wrote ${out.length} words: ${n("domes")} domes`);

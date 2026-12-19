@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { heroSkyMotion } from "./heroSkyMotion";
+import { heroWind } from "./heroWind";
+import { createWind } from "./wind";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,10 +14,11 @@ gsap.registerPlugin(ScrollTrigger);
   Playful motion for the public website (GSAP, https://gsap.com).
 
   - Every page arrives with a gentle rise.
-  - The homepage hero's sky comes alive (heroSkyMotion.ts): the cloud
-    lettering billows into place, the sun rises from behind its clouds and
-    the atmosphere drifts. Below it the woodland builds: hills rise,
-    trees pop up, leaves drift down, and "Today's Discovery" is pinned on.
+  - The homepage hero comes alive: the sun rises from behind its cloud and
+    warms the sky, the cloud lettering and the hills (heroSkyMotion.ts); one
+    shared breeze moves trees, grasses, leaves and clouds (heroWind.ts,
+    wind.ts). The landscape builds: hills rise,
+    trees pop up and the founders' note is pinned on.
     Scrolling past it, the hills move at different depths.
   - Section headings, cards and list stops float in as they scroll into view.
   - The "how it works" step numbers bounce in one after the other.
@@ -62,40 +65,35 @@ export function PageMotion() {
         gsap.set(hero, { visibility: "visible" });
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
         tl.from(copy, { y: 34, opacity: 0, duration: 0.8, stagger: 0.12, clearProps: "transform,opacity" }, 0.9)
-          .from(q('[data-scene="far"]'), { y: 70, duration: 0.9 }, 0.15)
-          .from(q('[data-scene="mid"]'), { y: 80, duration: 0.9 }, 0.25)
-          .from(q('[data-scene="near"]'), { y: 90, duration: 0.9 }, 0.35)
-          .from(q('[data-scene="tree"]'), { scale: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: { each: 0.07, from: "random" }, ease: "back.out(2.2)" }, 0.6)
-          .from(q('[data-scene="trail"] path'), { opacity: 0, duration: 0.4, stagger: 0.18 }, 0.9)
-          .from(q('[data-scene="leaf"]'), { y: -220, rotation: () => gsap.utils.random(-200, 200), opacity: 0, transformOrigin: "50% 50%", duration: 1.4, stagger: 0.18, ease: "bounce.out" }, 0.9)
+          .from(q("[data-hill]"), { y: (i) => 50 + i * 16, duration: 1.1, stagger: 0.08 }, 0.1)
+          .from(q('[data-scene="tree"]'), { scale: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: { each: 0.05, from: "random" }, ease: "back.out(2.2)" }, 0.6)
+          .from(q('[data-scene="trail-dot"]'), { opacity: 0, duration: 0.5, stagger: 0.2 }, 1)
+          .from(q("[data-signpost]"), { y: 30, opacity: 0, duration: 0.8, clearProps: "transform,opacity" }, 1)
           .from(card, { y: -40, rotation: -9, opacity: 0, transformOrigin: "50% 0%", duration: 0.9, ease: "back.out(2)", clearProps: "transform,opacity" }, 0.7)
           .from(q('[data-hero-card] [aria-hidden="true"]'), { scaleX: 0, duration: 0.35, ease: "power2.out" }, 1.25);
 
-        heroCleanup = heroSkyMotion(hero, tl);
+        // One breeze for the sky and the landscape.
+        const wind = createWind();
+        const skyCleanup = heroSkyMotion(hero, tl, wind);
+        const windCleanup = heroWind(hero, wind);
+        heroCleanup = () => {
+          skyCleanup();
+          windCleanup();
+        };
 
-        // Idle life: the leaves sway.
-        tl.add(() => {
-          q('[data-scene="leaf"]').forEach((leaf, i) =>
-            gsap.to(leaf, { rotation: i % 2 ? 9 : -9, transformOrigin: "50% 100%", duration: 1.8 + i * 0.4, repeat: -1, yoyo: true, ease: "sine.inOut" }),
-          );
-        });
-
-        // Depth on scroll: near layers move further than far ones.
-        const depth: [string, number][] = [
-          ["[data-sun]", -14],
-          ['[data-depth="far"]', -40],
-          ['[data-depth="mid"]', -80],
-          ['[data-depth="near"]', -120],
-          ['[data-scene="far"]', 8],
-          ['[data-scene="mid"]', 18],
-          ['[data-scene="near"]', 30],
-        ];
-        for (const [sel, y] of depth) {
+        // Depth on scroll, kept very restrained. These move wrapper elements
+        // that nothing else animates, so they never fight the intro (the old
+        // sun jumped back behind its cloud because both used the same property).
+        const scrollDepth = (sel: string, vars: gsap.TweenVars) => {
           const els = q(sel);
-          if (!els.length) continue;
-          // yPercent is a separate channel from the intro's y, so the two add up.
-          gsap.to(els, { yPercent: y, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
-        }
+          if (els.length) gsap.to(els, { ...vars, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
+        };
+        scrollDepth("[data-sun-stage]", { y: -30 });
+        scrollDepth('[data-depth="far"]', { y: -16 });
+        scrollDepth('[data-depth="mid"]', { y: -30 });
+        scrollDepth('[data-depth="near"]', { y: -46 });
+        // Landscape layers: a few drawing units apart, nearest moving most.
+        [2, 3, 4, 5].forEach((n) => scrollDepth(`[data-hill="${n}"]`, { yPercent: (n - 1) * 0.9 }));
       }
 
       /* ---------- section headings ---------- */
