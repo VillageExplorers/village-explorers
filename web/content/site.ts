@@ -32,7 +32,7 @@ export const familyLinks = [
 ] as const;
 
 export const hero = {
-  eyebrow: "Weekly plans for ages 2–6",
+  eyebrow: "Weekly plans from birth to age 5",
   line1: "Playful learning",
   line2: "that fits your family's week.",
   lede: "Guided activities, printables and gentle prompts for parents and caregivers. Built around the time you actually have.",
@@ -163,7 +163,7 @@ export const membershipIncludes = [
 export const faqs = [
   {
     q: "What ages is Village Explorers for?",
-    a: "Our plans are written for children aged 2 to 6. Activities come in versions for different ages, and for siblings learning together.",
+    a: "Our plans are written for children from birth to age 5: 0–6 months, 6–12 months, 1–2, 2–3 and 4–5. Activities come in versions for different ages, and for siblings learning together.",
   },
   {
     q: "Is this a school or a homeschool curriculum?",

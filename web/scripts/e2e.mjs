@@ -558,7 +558,7 @@ try {
   check("Sign up: the page explains the steps and links back to sign in",
     await visitor.eval(`document.querySelectorAll(".ve-signup-steps li").length === 4 && !!document.querySelector("main a[href='/sign-in']")`));
   await sleep(3500); // the form must be open a few seconds (anti-spam stamp)
-  await visitor.submit("form:has(#inq-name)", { name: "Skye", email: E.skye, ages: ["3"], time: "Mostly weekends", hopes: "Fictional: outdoor ideas.", consent: true }, { expectNav: false });
+  await visitor.submit("form:has(#inq-name)", { name: "Skye", email: E.skye, ages: ["2–3"], time: "Mostly weekends", hopes: "Fictional: outdoor ideas.", consent: true }, { expectNav: false });
   await visitor.waitFor(`!!document.querySelector("[data-testid=inquiry-sent]")`, 20000, "inquiry confirmation");
   check("Enrollment: the public inquiry form stores an inquiry", true);
   await admin.go("/admin/inquiries");

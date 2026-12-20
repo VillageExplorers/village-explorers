@@ -18,7 +18,7 @@ import { clientAddress } from "@/lib/server/clientAddress";
 
 export type InquiryState = { ok?: boolean; error?: string; fields?: Partial<Record<"name" | "email" | "ages" | "consent", string>> } | undefined;
 
-const AGES = ["2", "3", "4", "5", "6"];
+const AGES = ["0–6 months", "6–12 months", "1–2", "2–3", "4–5"];
 const TIMES = ["A few minutes most days", "A couple of longer sessions", "Mostly weekends", "It changes every week"];
 
 async function allow(bucket: string, key: string, limit: number, windowSec: number) {
