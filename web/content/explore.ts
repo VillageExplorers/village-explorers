@@ -4,14 +4,16 @@
   launch. Nothing here is about a real child or family.
 */
 
-export type Age = "2-3" | "4-5" | "6";
+export type Age = "0-6m" | "6-12m" | "1-2" | "2-3" | "4-5";
 export type Interest = "nature" | "build" | "art" | "move" | "story";
 export type Way = "mover" | "watcher" | "talker" | "maker";
 
 export const ages: { id: Age; label: string; phrase: string }[] = [
+  { id: "0-6m", label: "0–6 months", phrase: "aged 0–6 months" },
+  { id: "6-12m", label: "6–12 months", phrase: "aged 6–12 months" },
+  { id: "1-2", label: "Ages 1–2", phrase: "aged 1–2" },
   { id: "2-3", label: "Ages 2–3", phrase: "aged 2–3" },
   { id: "4-5", label: "Ages 4–5", phrase: "aged 4–5" },
-  { id: "6", label: "Age 6", phrase: "aged 6" },
 ];
 
 export const interests: { id: Interest; label: string }[] = [
@@ -48,9 +50,11 @@ export const explorerActivities: Record<Interest, ExplorerActivity> = {
     title: "Leaf Rubbing Treasure Map",
     theme: "Outdoor",
     objective: {
+      "0-6m": "Watch leaves move overhead and hear gentle words: big, small, crunchy.",
+      "6-12m": "Crinkle a leaf, then watch a shape appear under the crayon.",
+      "1-2": "Hold a leaf, pat the paper and point to the shape that appears.",
       "2-3": "Notice and name shapes: big, small, pointy, round.",
       "4-5": "Look closely, count and compare the lines on each leaf.",
-      "6": "Plan a map in order and record what you find at each stop.",
     },
     materials: ["Three or more leaves", "Crayons with the paper peeled off", "One sheet of plain paper", "A flat surface"],
     steps: [
@@ -72,9 +76,11 @@ export const explorerActivities: Record<Interest, ExplorerActivity> = {
     title: "Tallest Tower Challenge",
     theme: "Building",
     objective: {
+      "0-6m": "Watch a tower go up and hear the whoosh when it tumbles.",
+      "6-12m": "Knock a tower down, reach for a block and do it again.",
+      "1-2": "Stack two or three blocks and find out what makes them fall.",
       "2-3": "Stack, balance and find out what makes things fall.",
       "4-5": "Guess, then test: is a wide base or a narrow one steadier?",
-      "6": "Plan a tower and measure it in hands or string.",
     },
     materials: ["Blocks, plastic cups or empty boxes", "A small toy figure", "A piece of string"],
     steps: [
@@ -96,9 +102,11 @@ export const explorerActivities: Record<Interest, ExplorerActivity> = {
     title: "Kitchen Colour Mixing",
     theme: "Art",
     objective: {
+      "0-6m": "Follow bold colours with their eyes as they move slowly.",
+      "6-12m": "Squish paint in a sealed bag and watch the colour spread.",
+      "1-2": "Make marks with two colours and watch them mix.",
       "2-3": "Name colours and watch one change into another.",
       "4-5": "Predict what two colours make, then check.",
-      "6": "Make a light-to-dark strip and put the shades in order.",
     },
     materials: ["Three cups of water", "Food colouring or watercolours: red, yellow, blue", "A spoon and paper"],
     steps: [
@@ -120,9 +128,11 @@ export const explorerActivities: Record<Interest, ExplorerActivity> = {
     title: "Animal Parade Band",
     theme: "Music",
     objective: {
+      "0-6m": "Feel a gentle beat: rocking, patting and swaying to music.",
+      "6-12m": "Shake, tap and bang to hear the sounds they can make.",
+      "1-2": "Copy a beat with claps and stomps.",
       "2-3": "Copy a beat and move big.",
       "4-5": "Match movement to sound: fast and slow, loud and quiet.",
-      "6": "Make up a beat pattern and repeat it.",
     },
     materials: ["A plastic bottle with a little dry rice, lid taped", "Two wooden spoons and a pot", "Space to march"],
     steps: [
@@ -144,9 +154,11 @@ export const explorerActivities: Record<Interest, ExplorerActivity> = {
     title: "Story Stones",
     theme: "Stories",
     objective: {
+      "0-6m": "Hear a familiar voice tell a short story and look at faces and pictures.",
+      "6-12m": "Touch pictures and hear their names, again and again.",
+      "1-2": "Point to pictures and name them together.",
       "2-3": "Name pictures and build new words.",
       "4-5": "Tell a story with a beginning, a middle and an end.",
-      "6": "Tell a story with a problem and a fix.",
     },
     materials: ["Five smooth stones or bottle caps", "Markers or stickers", "A bag or sock"],
     steps: [

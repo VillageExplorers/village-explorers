@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s · Village Explorers",
   },
   description:
-    "Weekly learning plans for children aged 2 to 6: guided activities, printables and gentle prompts for parents and caregivers.",
+    "Weekly learning plans for children from birth to age 5: guided activities, printables and gentle prompts for parents and caregivers.",
   // Development build: keep the whole site out of search until launch is approved.
   robots: { index: false, follow: false },
 };

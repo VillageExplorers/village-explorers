@@ -38,7 +38,21 @@ export function AgePlant({ age, ...p }: { age: Age } & SvgProps) {
   return (
     <svg {...box(p)}>
       <ellipse cx="24" cy="43" rx="13" ry="3" fill={C.woodLo} opacity="0.35" />
-      {age === "2-3" ? (
+      {age === "0-6m" ? (
+        <>
+          <ellipse cx="24" cy="40" rx="7" ry="4" fill={C.wood} />
+          <ellipse cx="22.5" cy="39" rx="3" ry="1.4" fill={C.hi} opacity="0.5" />
+          <path d="M24 38 C24 34 25 31 27 29" stroke={C.sageInk} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+          <path d="M27 29 C31 29 33 26 33 23 C29 23 27 26 27 29Z" fill={C.sage} />
+        </>
+      ) : age === "6-12m" ? (
+        <>
+          <path d="M24 42 C24 38 24 35 24 32" stroke={C.sageInk} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+          <path d="M24 34 C20 34 17 31 17 27 C21 27 24 30 24 34Z" fill={C.sage} />
+          <path d="M24 34 C20 34 17 31 17 27 C19 30 21 32 24 34Z" fill={C.sageInk} opacity="0.55" />
+          <path d="M24 33 C28 33 31 30 31 26 C27 26 24 29 24 33Z" fill={C.sage} />
+        </>
+      ) : age === "1-2" ? (
         <>
           <path d="M24 42 C24 36 24 33 24 30" stroke={C.sageInk} strokeWidth="2.4" strokeLinecap="round" fill="none" />
           <path d="M24 32 C18 32 14 28 14 23 C20 23 24 26 24 32Z" fill={C.sage} />
@@ -46,7 +60,7 @@ export function AgePlant({ age, ...p }: { age: Age } & SvgProps) {
           <path d="M24 30 C30 30 34 25 34 19 C28 19 24 23 24 30Z" fill={C.sage} />
           <path d="M26 27 C29 26 32 23 33 20" stroke={C.hi} strokeWidth="1.2" strokeLinecap="round" fill="none" opacity="0.8" />
         </>
-      ) : age === "4-5" ? (
+      ) : age === "2-3" ? (
         <>
           <path d="M24 42 L24 22" stroke={C.wood} strokeWidth="3" strokeLinecap="round" />
           <path d="M24 31 L18 26 M24 27 L30 22" stroke={C.wood} strokeWidth="2" strokeLinecap="round" />

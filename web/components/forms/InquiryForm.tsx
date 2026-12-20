@@ -12,7 +12,7 @@ import { Leafy } from "@/components/ui/Leafy";
   to use made-up details.
 */
 
-const ages = ["2", "3", "4", "5", "6"];
+const ages = ["0–6 months", "6–12 months", "1–2", "2–3", "4–5"];
 const timeOptions = ["A few minutes most days", "A couple of longer sessions", "Mostly weekends", "It changes every week"];
 
 function Submit() {
@@ -78,8 +78,8 @@ export function InquiryForm({ stamp }: { stamp: string }) {
       <fieldset className="ve-chips" aria-describedby={errors.ages ? "inq-ages-err" : "inq-ages-hint"}>
         <legend className="ve-label">How old are your children?</legend>
         <p className="ve-hint" id="inq-ages-hint" style={{ width: "100%", marginTop: "-0.25rem" }}>Ages only. Choose all that apply.</p>
-        {ages.map((a) => (
-          <label key={a} className="ve-chip"><input type="checkbox" name="ages" value={a} id={`inq-age-${a}`} /><span>{a}</span></label>
+        {ages.map((a, i) => (
+          <label key={a} className="ve-chip"><input type="checkbox" name="ages" value={a} id={`inq-age-${i}`} /><span>{a}</span></label>
         ))}
         {errors.ages ? <p className="ve-error" id="inq-ages-err" style={{ width: "100%" }}>{errors.ages}</p> : null}
       </fieldset>
