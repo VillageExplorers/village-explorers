@@ -42,34 +42,15 @@
   border-radius: var(--ve-radius-panel);
   background: var(--ve-honey-tint);
 }
-.chips { display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
 .badges { display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
-.tapeStrip {
-  position: absolute;
-  top: -12px;
-  left: 44%;
-  width: 92px;
-  height: 24px;
-  transform: rotate(-4deg);
-  background: rgb(234 198 107 / 0.8);
-  border-radius: 3px;
-}
 
 /* ---------- Trailhead hero ---------- */
 .trailhead {
   position: relative;
   overflow: hidden;
-  background: var(--ve-parchment);
+  /* A soft morning sky that warms into parchment at the horizon. */
+  background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 68%, var(--ve-parchment) 84%);
   padding-top: clamp(2rem, 1rem + 4vw, 4.5rem);
-}
-.landscape {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 62%;
-  min-height: 300px;
 }
 .trailheadInner {
   position: relative;
@@ -80,27 +61,17 @@
 .trailheadCopy {
   display: grid;
   gap: var(--ve-space-4);
-  max-width: 36rem;
 }
-.trailheadCopy :global(.ve-display) { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.1rem); line-height: 1.02; }
-.signpost { position: relative; margin-top: 4.5rem; }
-.signpost ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ve-space-2); }
-.signpole { display: none; }
-.sign {
-  display: inline-flex;
-  align-items: center;
-  min-height: 46px;
-  padding: 0.55rem 1.6rem 0.55rem 1rem;
-  background: #8a6a45; /* 4.7:1 with the cream text */
-  color: #fff8e6;
-  font-weight: 800;
-  text-decoration: none;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18);
-  transition: transform 0.2s var(--ve-ease), background 0.2s;
+.trailheadCopy > :not(h1) { max-width: 36rem; }
+@media (max-width: 40rem) {
+  /* Room in the sky above the words for the sunrise. */
+  .trailhead { padding-top: 5.25rem; }
 }
-.sign:hover { background: #765a39; transform: translateX(4px); }
-.sign:focus-visible { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
+/* On the sky the eyebrow and lede move to deeper ink to keep AA contrast. */
+.trailheadCopy :global(.ve-eyebrow) { color: var(--ve-forest-deep); }
+.trailheadCopy :global(.ve-lede) { color: var(--ve-forest); }
+.trailheadCopy :global(.ve-btn--secondary) { background: rgb(255 253 248 / 0.72); }
+.signpost { justify-self: center; margin-top: var(--ve-space-4); }
 .founderNote {
   position: relative;
   display: grid;
@@ -128,88 +99,16 @@
 
 @media (min-width: 60rem) {
   .trailhead { min-height: min(92vh, 860px); }
-  .landscape { height: 70%; }
   .trailheadInner { min-height: min(86vh, 800px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; }
-  .signpost { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 6rem 4vw 0 0; }
-  .signpost ul { flex-direction: column; align-items: flex-start; gap: var(--ve-space-3); }
-  .signpost li:nth-child(2) { margin-left: 26px; }
-  .signpost li:nth-child(3) { margin-left: 10px; }
-  .signpole { display: block; position: absolute; left: 20px; top: -28px; bottom: -150px; width: 14px; border-radius: 7px; background: #6e5338; z-index: -1; }
+  /* The cloud headline takes the full width of the sky; the signposts stand in the meadow below. */
+  .trailheadCopy { grid-column: 1 / -1; }
+  .trailheadInner > .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 
-/* ---------- Build your explorer ---------- */
-.explorer { display: grid; gap: var(--ve-space-5); align-items: start; }
-.explorerPick { display: grid; gap: var(--ve-space-5); }
-.explorerPick fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--ve-space-2); }
-.explorerPick legend { padding: 0; margin-bottom: var(--ve-space-2); font-weight: 800; }
-.waySigns { display: grid; gap: var(--ve-space-2); }
-.waySign { position: relative; }
-.waySign input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
-.waySign span {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 46px;
-  padding: 0.5rem 1.6rem 0.5rem 1rem;
-  background: #8a6a45;
-  color: #fff8e6;
-  font-weight: 800;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
-  transition: transform 0.2s var(--ve-ease), background 0.2s;
-}
-.waySign:nth-child(even) span { margin-left: 14px; }
-.waySign small { font-weight: 600; font-size: 0.85rem; }
-.waySign input:checked + span { background: var(--ve-forest); transform: translateX(6px); }
-.waySign input:focus-visible + span { outline: 3px solid var(--ve-focus); outline-offset: 2px; }
-.explorerResult {
-  position: relative;
-  display: grid;
-  gap: var(--ve-space-4);
-  padding: clamp(1.25rem, 1rem + 2vw, 2.25rem);
-}
-.explorerWho { font: italic 500 1.0625rem/1.4 var(--ve-font-display); color: var(--ve-sage-ink); }
-.explorerCols { display: grid; gap: var(--ve-space-5); }
-.gather { list-style: none; padding: 0; display: grid; }
-.gather label { display: flex; align-items: center; gap: var(--ve-space-3); min-height: 44px; cursor: pointer; }
-.gather input { width: 24px; height: 24px; accent-color: var(--ve-forest); flex-shrink: 0; }
-.gather input:checked + span { text-decoration: line-through; color: var(--ve-text-muted); }
+/* Shared with other sections (Build Your Explorer has its own workshop.module.css). */
 .progress { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; color: var(--ve-text-muted); }
-.explorerSteps { list-style: none; padding: 0; display: grid; gap: var(--ve-space-2); }
-.explorerSteps label { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: var(--ve-space-3); align-items: center; cursor: pointer; }
-.explorerSteps input { position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin: -22px 0 0; opacity: 0; cursor: pointer; }
-.stepMark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid var(--ve-forest);
-  background: var(--ve-card);
-  font: 600 1.05rem/1 var(--ve-font-display);
-  transition: background 0.2s, color 0.2s;
-}
-.explorerSteps input:focus-visible + .stepMark { outline: 3px solid var(--ve-focus); outline-offset: 3px; }
-.explorerSteps li[data-done="true"] .stepMark { background: var(--ve-forest); color: var(--ve-parchment); }
-.explorerSteps li[data-done="true"] label > span:last-child { color: var(--ve-text-muted); text-decoration: line-through; }
-.explorerSteps li[data-extra="true"] .stepMark { border-style: dashed; border-color: var(--ve-sage-ink); }
-.more { margin-top: var(--ve-space-2); font-size: 0.875rem; color: var(--ve-sage-ink); font-weight: 700; }
-.ways { display: grid; gap: var(--ve-space-3); }
-.ways p { padding: var(--ve-space-3) var(--ve-space-4); border-radius: var(--ve-radius-panel); font-size: 0.9375rem; }
-.ways strong { display: block; font: 600 1.05rem/1.3 var(--ve-font-display); margin-bottom: 0.15rem; }
-.wayMain { background: var(--ve-sage-tint); }
-.wayAlt { background: var(--ve-clay-tint); }
 .finished { display: grid; gap: var(--ve-space-3); justify-items: start; padding: var(--ve-space-4); border-radius: var(--ve-radius-panel); background: var(--ve-sage-tint); }
-
-@media (min-width: 40rem) {
-  .explorerCols { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
-  .ways { grid-template-columns: 1fr 1fr; }
-}
-@media (min-width: 64rem) {
-  .explorer { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--ve-space-7); }
-  .explorerPick { position: sticky; top: calc(var(--ve-header-h) + 1.5rem); }
-  .explorerResult { transform: rotate(0.4deg); }
-}
 
 /* ---------- Little adventures ---------- */
 .adventures { display: grid; gap: var(--ve-space-6); }
@@ -478,5 +377,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tableCard, .deck[data-shuffling="true"] .under, .deck[data-shuffling="true"] .under2 { animation: none; }
-  .ringWalk, .sign, .waySign span, .trailRail a svg, .trailLabel { transition: none; }
+  .ringWalk, .sign, .trailRail a svg, .trailLabel { transition: none; }
 }

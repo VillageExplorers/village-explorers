@@ -1,0 +1,100 @@
+/*
+  The storybook layer: one set of materials for the whole public site, so
+  every section looks drawn by the same hand as the hero.
+
+  Light: the morning sun sits up and to the right (as in the hero), so
+  highlights fall on the top/right of things and shadows drop down/left.
+  Materials: paper (parchment with a fine grain), wood (warm planks with
+  grain), foliage (palette greens), tape and ink stamps.
+  Motion: small, settling, never looping on its own; anything that does
+  loop pauses when its section is off screen (see [data-sb-paused]).
+
+  The grain images are tiled SVG data, rendered once by the browser and
+  never filtered live, so they cost nothing to repaint or scroll.
+*/
+:root {
+  --sb-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.2 0 0 0 0 0.12 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* The same grain, lighter, for paper you read on. */
+  --sb-grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.22 -0.06'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sb-woodgrain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.32' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.12 0 0 0 0 0.05 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='240' height='60' filter='url(%23g)'/%3E%3C/svg%3E");
+  --sb-wood-hi: #a07a50;
+  --sb-wood: #8f6a44;
+  --sb-wood-mid: #7d5a37;
+  --sb-wood-lo: #6c4c2e;
+  --sb-wood-ink: #3b2a1a;
+  --sb-on-wood: #f6ead0; /* 5:1 on the darkest wood */
+  --sb-paper: #fbf7ec;
+  --sb-ink: var(--ve-forest);
+  --sb-pencil: #6d7b70;
+  /* Shadows fall down and to the left, away from the sun. */
+  --sb-shadow-paper: -1px 2px 0 rgb(48 77 59 / 0.05), -6px 14px 26px -16px rgb(36 57 44 / 0.42);
+  --sb-shadow-lift: -2px 4px 0 rgb(48 77 59 / 0.06), -10px 22px 34px -18px rgb(36 57 44 / 0.5);
+  --sb-shadow-object: drop-shadow(-1px 2px 1.5px rgb(36 40 28 / 0.28));
+  --sb-settle: cubic-bezier(0.25, 1.35, 0.5, 1);
+}
+
+/* Paper: parchment with grain and a faint warm sheen from the upper right. */
+.sb-paper {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(255 244 214 / 0.55), transparent 60%),
+    var(--sb-grain-soft) 0 0 / 160px 160px,
+    var(--sb-paper);
+  box-shadow: var(--sb-shadow-paper);
+}
+/* Ruled field-journal paper. */
+.sb-ruled {
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgb(255 244 214 / 0.55), transparent 60%),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--sb-rule, 2rem) - 1px), rgb(79 107 66 / 0.13) calc(var(--sb-rule, 2rem) - 1px) var(--sb-rule, 2rem)),
+    var(--sb-grain-soft);
+  background-size: auto, auto, 160px 160px;
+  background-color: var(--sb-paper);
+}
+
+/* Wood: a warm plank with grain, lit from above. */
+.sb-wood {
+  background:
+    linear-gradient(180deg, rgb(255 230 190 / 0.16), transparent 30%),
+    var(--sb-woodgrain) 0 0 / 240px 60px,
+    linear-gradient(180deg, var(--sb-wood) 0%, var(--sb-wood-mid) 55%, var(--sb-wood-lo) 100%);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18), inset 0 2px 0 rgb(255 230 190 / 0.2);
+  color: var(--sb-on-wood);
+}
+
+/* Washi tape holding paper down. */
+.sb-tape {
+  position: absolute;
+  width: 92px;
+  height: 22px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.18) 0 6px, transparent 6px 12px),
+    rgb(234 198 107 / 0.82);
+  clip-path: polygon(2% 8%, 98% 0, 100% 92%, 1% 100%);
+  box-shadow: -1px 1px 0 rgb(0 0 0 / 0.05);
+  pointer-events: none;
+}
+.sb-tape--sage { background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.2) 0 6px, transparent 6px 12px), rgb(145 173 128 / 0.8); }
+.sb-tape--clay { background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.2) 0 6px, transparent 6px 12px), rgb(213 139 112 / 0.78); }
+
+/* An inked rubber stamp. */
+.sb-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.2em 0.6em;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font: 800 0.75rem/1.2 var(--ve-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: var(--sb-tilt, -2deg);
+  mix-blend-mode: multiply;
+}
+
+/* Hand-drawn objects sit on the page with a soft contact shadow. */
+.sb-object { filter: var(--sb-shadow-object); }
+
+/* Sections off screen hold their looping animations (set by PageMotion). */
+[data-sb-paused] *,
+[data-sb-paused] *::before,
+[data-sb-paused] *::after { animation-play-state: paused !important; }
