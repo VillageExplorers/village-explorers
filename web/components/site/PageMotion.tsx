@@ -184,6 +184,17 @@ export function PageMotion() {
         });
       }
 
+      // Looping storybook animations pause while their section is off screen.
+      const sleepy = new IntersectionObserver(
+        (entries) => entries.forEach((e) => e.target.toggleAttribute("data-sb-paused", !e.isIntersecting)),
+        { rootMargin: "120px 0px" },
+      );
+      document.querySelectorAll("main section").forEach((s) => sleepy.observe(s));
+      cleanups.push(() => {
+        sleepy.disconnect();
+        document.querySelectorAll("[data-sb-paused]").forEach((s) => s.removeAttribute("data-sb-paused"));
+      });
+
       // Images and fonts can shift layout after the first paint.
       const refresh = () => ScrollTrigger.refresh();
       window.addEventListener("load", refresh);

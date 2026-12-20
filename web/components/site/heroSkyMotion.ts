@@ -79,13 +79,15 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   // Light the clouds from wherever the sun is: as it climbs out of the bank
   // the light swings round and rises from a low glancing angle. Stepped,
   // because each change relights every cloud.
-  let az = NaN, el = NaN;
+  let az = NaN, el = NaN, settled = false;
   const aimLight = () => {
-    if (!headline || !lights.length) return;
+    // Only while the sun climbs: afterwards the light is fixed, so scrolling
+    // (which moves the sun a little for parallax) never relights the clouds.
+    if (!headline || !lights.length || settled) return;
     const h = headline.getBoundingClientRect(), s = core.getBoundingClientRect();
     const a = (Math.atan2(s.top + s.height / 2 - (h.top + h.height * 0.45), s.left + s.width / 2 - (h.left + h.width * 0.5)) * 180) / Math.PI;
     const e = 24 + 26 * light.rise;
-    if (Math.abs(a - az) < 1.5 && Math.abs(e - el) < 1.5) return;
+    if (Math.abs(a - az) < 3 && Math.abs(e - el) < 3) return;
     az = a;
     el = e;
     lights.forEach((l) => {
@@ -102,9 +104,15 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
 
   let last = gsap.ticker.time;
   let shown = -1;
+  // Off screen, the sky holds still (and costs nothing).
+  let visible = true;
+  const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+  io.observe(hero);
+  cleanups.push(() => io.disconnect());
   const tick = (time: number) => {
     const dt = Math.min(0.1, time - last);
     last = time;
+    if (!visible) return;
     const w = wind.at(time, 0.5);
     const W = heroW();
     drift.forEach((d, i) => {
@@ -127,11 +135,12 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
     }
     const sunlight = 0.08 + 0.92 * light.rise * (1 - 0.5 * light.cover);
     // Step in small increments: each change repaints the sunlit layers.
-    if (Math.abs(sunlight - shown) > 0.02 || (sunlight > 0.995 && shown < 0.995)) {
+    if (Math.abs(sunlight - shown) > 0.03 || (sunlight > 0.995 && shown < 0.995)) {
       shown = sunlight;
       hero.style.setProperty("--sunlight", sunlight.toFixed(3));
     }
     aimLight();
+    if (light.rise >= 1 && !Number.isNaN(az)) settled = true;
     const b = (0.12 + 0.88 * light.rise * (1 - 0.6 * light.cover)).toFixed(3);
     if (bloom.style.opacity !== b) bloom.style.opacity = b;
   };
