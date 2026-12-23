@@ -896,7 +896,9 @@ try {
   await press("Publish");
   await flash("Published");
   check("Website: a new sample activity and a longer step list appear", (await visitorSees("/sample-activities", "Sock Match Parade"))
-    && (await siteVisitor.eval(`(async () => { document.querySelector('input[value="2-3"]').click(); await new Promise((r) => setTimeout(r, 300)); return document.body.innerText.includes("0 of 5 done"); })()`)));
+    && (await siteVisitor.eval(`(async () => { const el = document.querySelector('input[value="2-3"]');
+      for (let i = 0; i < 100 && !Object.keys(el).some((k) => k.startsWith("__reactProps")); i++) await new Promise((r) => setTimeout(r, 50));
+      el.click(); await new Promise((r) => setTimeout(r, 300)); return document.body.innerText.includes("0 of 5 done"); })()`)));
   await siteVisitor.both("website-sample-activities");
   check("Website: families and signed-out visitors can't open the editor", (await nia.status("/admin/website")) === 404 && (await siteVisitor.status("/admin/website")) === 307);
 
