@@ -7,6 +7,7 @@ import { TableTaster } from "@/components/explore/TableTaster";
 import { GrowingTogether } from "@/components/explore/GrowingTogether";
 import { InsideYourVillage } from "@/components/explore/InsideYourVillage";
 import { BeginAdventure } from "@/components/explore/BeginAdventure";
+import { siteContent } from "@/lib/site/content";
 import { WoodlandTrail } from "@/components/explore/WoodlandTrail";
 
 // The homepage as a walk through the woods: Discover, Understand, Participate,
@@ -14,7 +15,8 @@ import { WoodlandTrail } from "@/components/explore/WoodlandTrail";
 // then see a real week, the table, the cycle, the portal, the people, and join.
 // Ground rhythm: parchment, sage, parchment, sage, clay, parchment, forest,
 // clay, parchment, sage, forest. No two neighbours share a ground.
-export default function HomePage() {
+export default async function HomePage() {
+  const { how_it_works: how } = await siteContent();
   return (
     <>
       <WoodlandTrail />
@@ -23,7 +25,7 @@ export default function HomePage() {
       <LittleAdventures />
       <WeekJournal />
       <TableTaster />
-      <GrowingTogether />
+      <GrowingTogether steps={how.steps} />
       <InsideYourVillage />
       <Founders />
       <MembershipPreview />

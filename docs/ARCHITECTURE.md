@@ -15,7 +15,7 @@ village-explorers/          git repo (own history, separate from astroe-group)
     app/portal/             family portal (placeholder, not built)
     app/admin/              admin portal (placeholder, not built)
     components/             site shell, home sections, forms, illustrations, ui
-    content/site.ts         all public copy in one reviewable file
+    content/site.ts         starting public copy; published edits come from the admin portal (D24)
     styles/tokens.css       design tokens shared by every environment
     styles/components.css   reusable buttons, badges, forms, notices, layout
     scripts/sync-brand.mjs  copies approved logo files into web/public/brand
@@ -297,6 +297,19 @@ See `docs/SUPABASE-INTEGRATION.md` for the hosted switch-over process and `docs/
 - **Content review** lists every sample item. **Help and tour** holds the optional founder tour, with progress kept in `staff_onboarding`.
 - **Release and recovery:** `docs/RUNBOOK-DEPLOY.md`.
 - **Launch status:** `docs/LAUNCH-CHECKLIST.md` and `docs/OPERATIONAL-READINESS-REPORT.md`.
+
+## Website management
+
+### D24. Founders edit the public website inside the admin portal
+
+- **No separate CMS.** Sign-in, roles, authenticator checks, storage and the audit log already exist here. An outside CMS would add a second login, another place to secure and possibly a bill.
+- **`lib/site/sections.ts` is the contract.** It lists every editable field. The editor draws its form from it and the server validates against it. Values are plain text, never HTML. Logo, colors, fonts, layout, links and the hand-shaped headline aren't in it, so they can't be changed.
+- **`content/site.ts` is the starting wording.** A section shows it until it's first published, so a site with no database still works.
+- **Drafts and history.** `site_sections` holds one draft and one published copy per section; `site_revisions` keeps every published version. Writes go only through `save_site_draft`, `publish_site_section` and `discard_site_draft`, which require an owner or admin (`is_staff_admin()`), refuse stale edits and write to the audit log.
+- **Preview** uses Next's draft mode. The cookie alone shows nothing: `lib/site/content.ts` checks the signed-in session again on every request.
+- **Prices** are refused at publish until every row in `membership_plans` is confirmed.
+- **Photos** are framed to 4:5 in the browser, checked and stripped of metadata on the server, kept in the private bucket, and served by `/media/[id]` only while a published section uses them. Replaced photos are kept so earlier versions can be restored.
+- **Public pages stay static.** Publishing refreshes them; a five-minute timer lets announcements expire.
 
 ## Children's data
 

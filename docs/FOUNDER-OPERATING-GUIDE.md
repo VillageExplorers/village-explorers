@@ -9,6 +9,7 @@ This is a short guide to running the portal day to day. The same steps, with lin
 | **Families** | Today, Families, Messages, Forms & documents, Caregiver feedback and Inquiries: the daily work with families |
 | **Learning content** | The Learning library (activities and lessons), Family resources (Around the Table, On the Go and the rest), and Content review |
 | **Business** | Operations: enrollment, memberships, what's waiting, the team, planning time and costs |
+| **Website** (under Business) | The public website: founder bios and photos, FAQ, sample activities, announcements, membership information and other wording |
 | **Technical** | Health and support: whether the platform is working, launch readiness, and technical help requests from families |
 | **You** | Notifications, Help and tour, Account |
 
@@ -34,6 +35,9 @@ The bell at the top shows notifications that need you: new inquiries, forms to r
 | Plan a child's week | The child → Weekly plans → **Create week** → add activities and set days → choose this week's Around the Table card → **Publish**. |
 | Publish a resource | Family resources → the collection → **New** → **Save as draft** → **Preview as a family** → **Publish**. |
 | Your own content instead of samples | **Content review** → **Edit** (rewrite it) → **Mark as ours**, or **Archive**. |
+| Change the website | Website → the section → edit → **Save draft** → **Preview** → **Publish**. Visitors see nothing until you publish. |
+| Undo a website change | Website → the section → Earlier versions → **Load as a draft** → **Publish**. |
+| Put up an announcement | Website → Announcement → write it, tick **Show the announcement**, choose a last day → **Publish**. |
 | Send a form | Families → the family → Forms → **Send form**. Review it when it comes back: accept it, or send it back with a note. |
 | Answer feedback | Caregiver feedback → reply → mark reviewed. To change next week for that child, use *Adapt the next activity*. |
 | A parent lost their email | Families → the family → Account recovery. Confirm who they are another way first. A **different** owner or admin approves it. |
