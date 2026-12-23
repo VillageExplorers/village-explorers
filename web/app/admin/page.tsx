@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { mondayOf, shortDate, todayISO } from "@/lib/lesson";
@@ -7,6 +8,7 @@ export const metadata = { title: "Today" };
 
 export default async function AdminHome() {
   const s = await requireStaff();
+  if (s.technical) redirect("/admin/technical");
   const week = mondayOf(todayISO());
   const data = await asUser(asSessionUser(s), async (q) => {
     const families = (await q.query<{ id: string; name: string; children: number }>(

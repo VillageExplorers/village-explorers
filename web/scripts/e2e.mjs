@@ -209,6 +209,10 @@ const E = {
   dana: "dana.brookside@test.invalid",
   skye: "skye.meadowlark@test.invalid",
   tech: "tech@test.villageexplorers.invalid",
+  bianca: "bianca@test.villageexplorers.invalid",
+  alex: "alex@test.villageexplorers.invalid",
+  jet: "jet@test.villageexplorers.invalid",
+  river: "river.newteammate@test.villageexplorers.invalid",
 };
 
 /** Put a local file into a file input (DevTools only; a page script can't). */
@@ -441,7 +445,8 @@ try {
   const adminThread = (await rowan.path()).match(/messages\/([0-9a-f-]{36})/)?.[1];
   const people = await rowan.eval(`[...document.querySelectorAll("[data-testid=thread-people] li")].map(li => li.textContent)`);
   check("Comms: an owners-and-admins thread lists exactly who can read it",
-    people.length === 2 && people.some((p) => p.includes("Rowan Thistlewood (you)")) && people.some((p) => p.includes("Test Admin") && p.includes("owner or admin")), people.join(" | "));
+    people.length === 4 && people.some((p) => p.includes("Rowan Thistlewood (you)")) &&
+      ["Test Admin", "Bianca (preview)", "Alex (preview)"].every((n) => people.some((p) => p.includes(n) && p.includes("owner or admin"))), people.join(" | "));
   check("Comms: the nanny can't open the private thread by URL", (await nia.status(`/portal/messages/${adminThread}`)) === 404);
   await admin.go("/admin");
   const unreadAfter = await admin.eval(`Number(document.querySelector(".ve-admin-nav [data-testid=nav-unread] [aria-hidden]")?.textContent ?? 0)`);
@@ -808,6 +813,84 @@ try {
   await rowan.go("/portal/support");
   check("Support: the family sees the technical team's reply", (await rowan.text()).includes("resent the code"));
   await tech.both("tech-operations");
+
+  // ======== Team access: individual accounts, routing by permission, owners only ========
+  const ADMIN_PAGES = ["/admin", "/admin/account", "/admin/content", "/admin/families", `/admin/families/${famId}`, "/admin/feedback", "/admin/forms",
+    "/admin/forms/templates/new", "/admin/help", "/admin/inquiries", "/admin/library", "/admin/library/new", "/admin/messages", "/admin/notifications",
+    "/admin/operations", "/admin/resources", "/admin/resources/new", "/admin/team", "/admin/technical", `/admin/children/${fernId}`];
+  const sweep = async (actor, want) => {
+    const got = await Promise.all(ADMIN_PAGES.map(async (p) => [p, await actor.status(p)]));
+    return got.filter(([, st]) => st !== want).map(([p, st]) => `${p}=${st}`).join(" ");
+  };
+  /** First team sign-in: code, authenticator, recovery codes. Returns the authenticator key. */
+  async function firstStaffSignIn(actor, email, next = "") {
+    await actor.go(`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+    await actor.submit("form:has(#email)", { email });
+    await enterCode(actor, email);
+    await actor.waitFor(`location.pathname === "/sign-in/mfa/setup"`);
+    return actor.eval(`document.querySelector("[data-testid=mfa-secret]").dataset.secret`);
+  }
+  async function finishMfa(actor, key) {
+    await actor.submit("form:has(#code)", { code: totp(key) }, { expectNav: false });
+    await actor.waitFor(`!!document.querySelector("[data-testid=recovery-codes]")`);
+    await actor.submit("form:not(:has(input))", {});
+    await actor.waitFor(`location.pathname.startsWith("/admin")`);
+  }
+  const nobody = await Actor.create("signed-out");
+  let odd = await sweep(nobody, 307);
+  check(`Signed out: all ${ADMIN_PAGES.length} admin pages send you to sign in`, !odd, odd);
+  await nobody.cmd("Network.setCookie", { name: "ve_session", value: "made-up-session-value", url: BASE, httpOnly: true });
+  odd = await sweep(nobody, 307);
+  check("A made-up session cookie opens no admin page", !odd, odd);
+  odd = await sweep(rowan, 404);
+  check("Family account: every admin page is 'not found'", !odd, odd);
+
+  const bianca = await Actor.create("bianca");
+  const biancaKey = await firstStaffSignIn(bianca, E.bianca, "/admin/families");
+  odd = await sweep(bianca, 307);
+  check("Owner with only the email code: no admin page opens before two-step sign-in", !odd, odd);
+  check("Two-step setup shows a QR code drawn by our own server", await bianca.eval(`!!document.querySelector("svg[data-testid=mfa-qr] path")`));
+  await bianca.both("auth-mfa-setup-qr");
+  await finishMfa(bianca, biancaKey);
+  check("Sign-in returns an owner to the admin page they asked for, after two-step", (await bianca.path()) === "/admin/families", await bianca.path());
+
+  const jet = await Actor.create("jet");
+  await finishMfa(jet, await firstStaffSignIn(jet, E.jet));
+  check("Technical administrator lands on Health and support", (await jet.path()) === "/admin/technical", await jet.path());
+  check("Team access is owners only: 404 for an admin and for the technical administrator",
+    (await admin.status("/admin/team")) === 404 && (await jet.status("/admin/team")) === 404);
+
+  const redirected = await Actor.create("family-asks-for-admin");
+  await redirected.go("/sign-in?next=/admin/families");
+  await redirected.submit("form:has(#email)", { email: "morgan.fernhollow@test.invalid" });
+  await enterCode(redirected, "morgan.fernhollow@test.invalid");
+  await redirected.waitFor(`location.pathname === "/portal"`);
+  check("A family member who asked for an admin page lands in the family portal", true);
+
+  await bianca.go("/admin/team");
+  const row = (email) => `li[data-email="${email}"]`;
+  check("Team access: Bianca and Alex are owners, Jet is technical administrator",
+    /Owner/.test(await bianca.eval(`document.querySelector('${row(E.alex)}').innerText`)) && /Technical administrator/.test(await bianca.eval(`document.querySelector('${row(E.jet)}').innerText`)));
+  check("Team access: owners can't change their own access", !(await bianca.eval(`!!document.querySelector('${row(E.bianca)} form')`)));
+  await bianca.submit("#add-teammate", { name: "River (fictional)", email: E.river, access: "educator" });
+  check("Team access: an owner adds a teammate", (await bianca.text()).includes("River (fictional)") && Boolean(await latestMail(E.river, "added you")));
+  await bianca.both("admin-team");
+  const river = await Actor.create("river");
+  await finishMfa(river, await firstStaffSignIn(river, E.river));
+  check("A new teammate signs in with their own email and authenticator", (await river.path()) === "/admin");
+  await bianca.submit(`${row(E.river)} form[data-form=mfa]`, { confirm: true });
+  check("Resetting two-step sign-in signs the teammate out at once", (await river.status("/admin")) === 307);
+  const riverKey = await firstStaffSignIn(river, E.river);
+  check("After a reset, a new authenticator is required", Boolean(riverKey));
+  await bianca.submit(`${row(E.river)} form[data-form=remove]`, { confirm: true });
+  check("Removing access ends the session on the next request", (await river.status("/sign-in/mfa/setup")) === 307);
+  await river.go("/sign-in");
+  await river.submit("form:has(#email)", { email: E.river });
+  await enterCode(river, E.river);
+  await river.waitFor(`location.pathname === "/sign-in/no-access"`);
+  odd = await sweep(river, 404);
+  check("A removed teammate sees a plain explanation and no admin page", !odd && (await river.text()).includes("isn't active"), odd);
+  await river.shot("auth-no-access", { full: false });
 
   // ======== 11. Revoke one caregiver ========
   await admin.go(`/admin/families/${famId}`);

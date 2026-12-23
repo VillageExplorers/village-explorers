@@ -1,0 +1,14 @@
+// Private preview of the whole app with fictional records only, in the
+// browser: GitHub → Code → Codespaces → Create. The forwarded address is
+// private to the GitHub account that opened it
+// (GitHub's default; leave it that way). Holds no keys or real data.
+{
+  "name": "Village Explorers private preview",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm --prefix web ci",
+  "forwardPorts": [4500],
+  "portsAttributes": {
+    "4500": { "label": "Village Explorers preview", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

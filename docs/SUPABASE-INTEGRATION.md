@@ -95,6 +95,12 @@ The app keeps its own sessions and uses Supabase Auth as the identity store and 
 
 Supabase's own MFA is deliberately not used, so there is one enforcement point, not two. If that ever changes, `session_aal()` is the only function to adapt.
 
+### Team accounts
+
+- Only an owner can add, change or remove a teammate, or reset their two-step sign-in (`/admin/team`, migration 0009). The database refuses everyone else, including admins.
+- The first owners are created once with `npm run hosted:team -- --confirm-first-owners`, which refuses if a real owner already exists. See `docs/ADMIN-ACCESS.md`.
+- The test mailbox (`/dev/mail`) never opens on a deployed build. A hosted deployment needs `VE_EMAIL_MODE=resend` before anyone can sign in.
+
 ## 6. Invitation-based enrollment
 
 Accounts exist only through invitations:
