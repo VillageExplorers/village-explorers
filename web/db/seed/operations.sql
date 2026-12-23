@@ -45,6 +45,9 @@ insert into staff_assignments (staff_id, family_id, reason, assigned_by)
 select s.user_id, f.id, 'Seed: sample family', s.user_id
 from staff_members s, families f
 where s.active and s.role in ('owner', 'admin') and f.id in (select pg_temp.u(x) from unnest(array['1101','1102','1103','1104','1105']) x);
+-- The founder tour opens Fernhollow, so owners need it too.
+insert into staff_assignments (staff_id, family_id, reason, assigned_by)
+select s.user_id, pg_temp.u('f1'), 'Seed: founder tour', s.user_id from staff_members s where s.active and s.role = 'owner';
 insert into staff_assignments (staff_id, family_id, reason, assigned_by)
 select pg_temp.u('a2'), pg_temp.u(x), 'Seed: sample family', pg_temp.u('a1') from unnest(array['1101','1102']) x;
 

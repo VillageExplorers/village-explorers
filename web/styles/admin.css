@@ -54,13 +54,15 @@
 
 /* ---------- Page pieces ---------- */
 .ve-admin .ve-page-head { align-items: flex-start; margin-bottom: 1.25rem; }
-.ve-admin .ve-page-head > div { flex: 1 1 22rem; }
+.ve-admin .ve-page-head > div:not(.ve-actions) { flex: 1 1 22rem; }
 .ve-admin .ve-page-head h1 + p { margin-top: 0.4rem; max-width: 44rem; }
 .ve-admin .ve-page-head > .ve-btn, .ve-admin .ve-page-head > form { flex: none; }
 .ve-admin .ve-notice { margin-bottom: 1rem; }
 .ve-admin .ve-card { box-shadow: 0 1px 0 rgb(48 77 59 / 0.05), 0 8px 20px -18px rgb(36 57 44 / 0.4); }
 .ve-admin .ve-box { min-width: 0; }
 .ve-admin .ve-dl { grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); }
+.ve-admin .ve-box[aria-labelledby="what-h"] { grid-column: 1 / -1; }
+@media (min-width: 64rem) { .ve-admin .ve-grid:has(> [aria-labelledby="team-h"]) { grid-template-columns: 1.4fr 1fr; } }
 .ve-admin .ve-dl dd { overflow-wrap: anywhere; }
 .ve-admin .ve-stats--row { margin-bottom: 1.25rem; }
 .ve-admin .ve-stat b { font-size: 1.75rem; }
@@ -148,7 +150,7 @@ a.ve-tag:hover { text-decoration: underline; }
 /* ---------- Weekly planner ---------- */
 .ve-admin .ve-planner thead th span { display: block; margin-top: 0.2rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .ve-admin .ve-planner tbody :is(th, td) { vertical-align: middle; padding-block: 0.6rem; }
-.ve-planner tbody th > span:last-child { display: inline-block; vertical-align: middle; margin-left: 0.6rem; }
+.ve-planner tbody th > span:last-child { display: inline-block; vertical-align: middle; margin-left: 0.6rem; max-width: calc(100% - 3.2rem); }
 .ve-week-cell { display: grid; gap: 1px; width: 100%; min-height: 52px; align-content: center; padding: 0.4rem 0.75rem; border: 1.5px solid transparent; border-radius: 12px; font: 600 0.8125rem/1.35 var(--ve-font-body); text-align: left; text-decoration: none; color: var(--ve-forest); transition: border-color 140ms ease-out, background 140ms ease-out; }
 .ve-week-cell strong { font-size: 0.9375rem; }
 .ve-week-cell.is-published { background: var(--ve-sage-tint); }
