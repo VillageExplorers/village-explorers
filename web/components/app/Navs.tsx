@@ -49,7 +49,7 @@ export function AdminNav({ admin, technical = false, unread = 0 }: { admin: bool
       { href: "/admin/resources", label: "Family resources" },
       ...(admin ? [{ href: "/admin/content", label: "Content review" }] : []),
     ] },
-    ...(admin ? [{ label: "Business", items: [{ href: "/admin/operations", label: "Operations" }] }] : []),
+    ...(admin ? [{ label: "Business", items: [{ href: "/admin/operations", label: "Operations" }, { href: "/admin/website", label: "Website" }] }] : []),
     ...(admin || technical ? [{ label: "Technical", items: [{ href: "/admin/technical", label: "Health and support" }] }] : []),
     { label: "You", items: [
       { href: "/admin/notifications", label: "Notifications" },
