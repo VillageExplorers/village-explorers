@@ -1,6 +1,6 @@
 import { Section } from "@/components/ui/Section";
 import { Vignette } from "@/components/illustrations/Woodland";
-import { philosophy } from "@/content/site";
+import { siteContent } from "@/lib/site/content";
 import styles from "./explore.module.css";
 
 const kinds = ["question", "drawer", "village", "ways"] as const;
@@ -10,9 +10,10 @@ const kinds = ["question", "drawer", "village", "ways"] as const;
  * editorial spread. "Their own way" leads, because adapting every activity
  * so more children can join in is what sets Village Explorers apart.
  */
-export function LittleAdventures() {
-  const lead = philosophy[3];
-  const rest = philosophy.slice(0, 3);
+export async function LittleAdventures() {
+  const { learn } = await siteContent();
+  const lead = learn.cards[3];
+  const rest = learn.cards.slice(0, 3);
   return (
     <Section id="philosophy" ground="parchment" hill={2} labelledBy="philosophy-title">
       <div className={styles.adventures}>
@@ -21,7 +22,7 @@ export function LittleAdventures() {
           <h2 id="philosophy-title" className="ve-h2">
             Little Adventures. <em>Big discoveries.</em>
           </h2>
-          <p className="ve-lede">Young children learn by doing, wondering and repeating. Our job is to make that easy to do at home, in the time families really have.</p>
+          <p className="ve-lede">{learn.lede}</p>
         </header>
         <figure className={styles.adventureLead}>
           <div className={styles.adventureArt}>
@@ -30,7 +31,7 @@ export function LittleAdventures() {
           <figcaption>
             <h3 className="ve-h2">{lead.title}</h3>
             <p>{lead.body}</p>
-            <p className={styles.adventureAside}>Bianca and Alex adapt activities for children with disabilities and different learning needs, and both use American Sign Language.</p>
+            <p className={styles.adventureAside}>{learn.aside}</p>
           </figcaption>
         </figure>
         <ol className={styles.adventureStops}>

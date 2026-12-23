@@ -140,8 +140,10 @@ test("guards: every admin page checks the session itself, and every admin action
   for (const f of all.filter((x) => /actions\.ts$/.test(x))) {
     const src = readFileSync(f, "utf8");
     assert.match(src, /^"use server";/);
+    // The website editor's own guard has to rest on the staff check.
+    if (src.includes("requireWebsiteEditor")) assert.match(src, /function requireWebsiteEditor\([^]*?await requireStaff\([^]*?\n}/);
     for (const body of src.split(/^export async function /m).slice(1)) {
-      assert.match(body, /\b(requireStaff|requireOwner|runStaff|run)\(/, `${f}: ${body.split("(")[0]} has no server-side guard`);
+      assert.match(body, /\b(requireStaff|requireOwner|requireWebsiteEditor|runStaff|run)\(/, `${f}: ${body.split("(")[0]} has no server-side guard`);
     }
   }
 });

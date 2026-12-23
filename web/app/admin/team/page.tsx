@@ -43,7 +43,6 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ o
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Owners only</p>
           <h1>Team access</h1>
           <p className="ve-muted">Everyone has their own account, and everyone uses two-step sign-in. Changes are recorded in the history.</p>
         </div>

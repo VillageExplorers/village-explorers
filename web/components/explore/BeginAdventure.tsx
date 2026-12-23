@@ -2,10 +2,12 @@ import Link from "next/link";
 import { Section } from "@/components/ui/Section";
 import { Leafy } from "@/components/ui/Leafy";
 import { join } from "@/content/site";
+import { siteContent } from "@/lib/site/content";
 import styles from "./explore.module.css";
 
 /** The end of the trail: a lantern, and one clear way to join. */
-export function BeginAdventure() {
+export async function BeginAdventure() {
+  const { home } = await siteContent();
   return (
     <Section id="join" ground="forest" hill={3} labelledBy="join-title">
       <div className={styles.begin}>
@@ -21,7 +23,7 @@ export function BeginAdventure() {
         <h2 id="join-title" className="ve-h2">
           Begin your <em>adventure</em>
         </h2>
-        <p className="ve-lede">Joining starts with a few questions about your family&apos;s week. There&apos;s no payment and no account yet. Bianca and Alex read every inquiry and reply by email.</p>
+        <p className="ve-lede">{home.closing}</p>
         <div className="ve-actions">
           <Leafy arrangement="c" tones={["s", "f", "s", "f", "s"]}>
             <Link href={join.href} className="ve-btn ve-btn--honey">

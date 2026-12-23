@@ -41,6 +41,9 @@ The bell at the top shows notifications that need you: new inquiries, forms to r
 | Plan a child's week | Learning Studio → Weekly planner → **Plan it** on the child's row → add activities and set days → choose this week's Around the Table card → **Publish**. |
 | Publish a resource | Resource Library → Family resources → the collection → **New** → **Save as draft** → **Preview as a family** → **Publish**. |
 | Your own content instead of samples | Resource Library → **Content review** → **Edit** (rewrite it) → **Mark as ours**, or **Archive**. |
+| Change the website | Website Management → the section → edit → **Save draft** → **Preview** → **Publish**. Visitors see nothing until you publish. |
+| Undo a website change | Website Management → the section → Earlier versions → **Load as a draft** → **Publish**. |
+| Put up an announcement | Website Management → Announcement → write it, tick **Show the announcement**, choose a last day → **Publish**. |
 | Send a form | Families & Enrollment → the family → Forms → **Send form**. Review it when it comes back: accept it, or send it back with a note. |
 | Answer feedback | Communication → Caregiver feedback → reply → mark reviewed. To change next week for that child, use *Adapt the next activity*. |
 | A parent lost their email | Families & Enrollment → the family → Account recovery. Confirm who they are another way first. A **different** owner or admin approves it. |
