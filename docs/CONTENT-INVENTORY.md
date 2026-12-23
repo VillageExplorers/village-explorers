@@ -70,7 +70,9 @@ Leading a leaf rubbing · Pausing for a response · Redirecting a toddler · Cou
 
 **Total: 26 items.** This count includes the Ocean Week draft. The Content review page counts what is not yet archived.
 
+The local preview also loads six fictional activities so the departments look used (`web/db/seed/operations.sql`), so its Content review shows 32. They are never loaded on a hosted database.
+
 ## Other test data
 
-- Fictional families (Fernhollow, Brookside and any created by tests) and all `@test.invalid` / `@test.villageexplorers.invalid` accounts exist only in local and development databases.
+- Fictional families (Fernhollow, Brookside, Thistledown, Larkspur, Winterbourne, Saltmarsh, Cedarwick and any created by tests) and all `@test.invalid` / `@test.villageexplorers.invalid` accounts exist only in local and development databases.
 - `hosted:seed` and the database tests refuse production. A production database also refuses `.invalid` accounts.

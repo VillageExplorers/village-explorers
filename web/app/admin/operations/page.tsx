@@ -71,7 +71,7 @@ export default async function Operations({ searchParams }: { searchParams: Promi
     if (!admin) return { health, latency, support, summary: null, costs: [], audit: [], center: null };
     const summary = (await q.query<{ s: Summary }>("select ops_summary() s")).rows[0].s;
     const costs = (await q.query<Cost>("select id, service, purpose, plan, monthly_cents, launch_estimate_cents, status, owner_note, updated_at::text from operating_costs order by service")).rows;
-    const audit = await recentAudit(q, 40);
+    const audit = await recentAudit(q, 8, { peopleOnly: true });
     const center = (await q.query<{ c: Center }>("select ops_center() c")).rows[0].c;
     return { health, latency, support, summary, costs, audit, center };
   });
@@ -92,13 +92,15 @@ export default async function Operations({ searchParams }: { searchParams: Promi
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">For Bianca and Alex</p>
-          <h1>Operations</h1>
+          <h1>Business overview</h1>
           <p className="ve-muted">The business at a glance: enrollment, families, what&apos;s waiting, content, the team, planning workload, running costs and recent changes. Counts and family names only; no children&apos;s records.</p>
         </div>
       </div>
       <Flash ok={sp.ok} error={sp.error} />
       <div className="ve-stack">
+        <nav className="ve-jump" aria-label="On this page">
+          <a href="#pipeline">Enrollment</a><a href="#families">Families</a><a href="#waiting">Waiting</a><a href="#content">Content</a><a href="#staff">Team</a><a href="#workload">Planning time</a><a href="#costs">Costs</a>
+        </nav>
         <div className="ve-stats">
           <div className="ve-stat"><b>{problems === 0 ? "Healthy" : `${problems} problem${problems === 1 ? "" : "s"}`}</b><span>Platform status</span></div>
           <div className="ve-stat"><b>{dollars(monthly)}</b><span>Spending per month now</span></div>
@@ -115,7 +117,7 @@ export default async function Operations({ searchParams }: { searchParams: Promi
           {c.pipeline_recent.length > 0 && (
             <ul className="ve-list">
               {c.pipeline_recent.map((i) => (
-                <li key={i.id}><p><Link className="ve-textlink" href={`/admin/inquiries/${i.id}`}>{i.parent_name}</Link> <span className="ve-tag">{INQUIRY_STATUS[i.status] ?? i.status}</span>{i.flagged && <span className="ve-tag ve-tag--clay" style={{ marginLeft: 4 }}>Flagged</span>}</p>
+                <li key={i.id} className="ve-row"><p><Link className="ve-textlink" href={`/admin/inquiries/${i.id}`}>{i.parent_name}</Link> <span className="ve-tag">{INQUIRY_STATUS[i.status] ?? i.status}</span>{i.flagged && <span className="ve-tag ve-tag--clay" style={{ marginLeft: 4 }}>Flagged</span>}</p>
                   <p className="ve-meta">{shortDate(i.created_at)}</p></li>
               ))}
             </ul>
@@ -259,12 +261,9 @@ export default async function Operations({ searchParams }: { searchParams: Promi
         </section>
 
         <section className="ve-card ve-box ve-stack-sm" aria-labelledby="audit-h">
-          <h2 id="audit-h">What the team and families changed</h2>
-          <p className="ve-muted">The latest 40 entries from the audit history. It can&apos;t be edited or deleted. Details stay in the database; only owners and admins can see this list.</p>
-          <ol className="ve-timeline" data-testid="audit">
-            {d.audit.map((a) => (
-              <li key={a.id}><span className="ve-meta">{shortDate(a.at)} {new Date(a.at).toISOString().slice(11, 16)} UTC</span> {describe(a)}</li>
-            ))}
+          <header><h2 id="audit-h">What the team and families changed</h2><Link className="ve-textlink" href="/admin/operations/activity">Activity history</Link></header>
+          <ol className="ve-audit">
+            {d.audit.map((a) => <li key={a.id}><time>{shortDate(a.at)}</time><span>{describe(a)}</span></li>)}
           </ol>
         </section>
       </div>

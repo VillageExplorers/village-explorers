@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
+import { MEMBERSHIP_STATE, MEMBERSHIP_STATE_SQL, type MembershipState } from "@/lib/admin/membership";
 import { assignSelfAction, createFamilyAction } from "../actions";
 
 export const metadata = { title: "Families" };
 
-type Row = { id: string; name: string; plan: string | null; status: string | null; holder: string | null; assigned: boolean; children: number | null };
+type Row = { id: string; name: string; plan: string | null; state: MembershipState; holder: string | null; assigned: boolean; children: number | null };
 
 export default async function Families({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -14,7 +15,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
   const isAdmin = s.staffRole !== "educator";
   const { rows, plans } = await asUser(asSessionUser(s), async (q) => ({
     rows: (await q.query<Row>(
-      `select f.id, f.name, p.name plan, m.status::text,
+      `select f.id, f.name, p.name plan, ${MEMBERSHIP_STATE_SQL} state,
               (select pr.display_name from family_members fm join profiles pr on pr.id = fm.user_id
                 where fm.family_id = f.id and fm.role = 'account_holder') holder,
               staff_family(f.id) assigned,
@@ -30,7 +31,6 @@ export default async function Families({ searchParams }: { searchParams: Promise
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Family directory</p>
           <h1>Families</h1>
           <p className="ve-muted">You can open a family&apos;s records only when you&apos;re assigned to it. Assignments are recorded in the audit history.</p>
         </div>
@@ -47,7 +47,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
                   <tr key={r.id}>
                     <td data-label="Family">{r.assigned ? <Link className="ve-textlink" href={`/admin/families/${r.id}`}>{r.name}</Link> : <strong>{r.name}</strong>}</td>
                     <td data-label="Account holder">{r.holder ?? <span className="ve-muted">Not yet invited</span>}</td>
-                    <td data-label="Membership">{r.plan ? `${r.plan} · ${r.status}` : "None"}</td>
+                    <td data-label="Membership">{r.plan ? <>{r.plan} <span className={`ve-tag${MEMBERSHIP_STATE[r.state].tag}`}>{MEMBERSHIP_STATE[r.state].label}</span></> : "None"}</td>
                     <td data-label="Children">{r.children ?? <span className="ve-muted">Hidden</span>}</td>
                     <td data-label="Your access">
                       {r.assigned ? <span className="ve-tag">Assigned</span> : isAdmin ? (

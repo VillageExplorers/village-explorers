@@ -13,7 +13,7 @@ export default async function AdminAccount({ searchParams }: { searchParams: Pro
   const prefs = await asUser(asSessionUser(s), (q) => preferences(q, "staff"));
   return (
     <>
-      <div className="ve-page-head"><div><p className="ve-eyebrow">Account</p><h1>{s.displayName ?? s.email}</h1></div></div>
+      <div className="ve-page-head"><div><h1>Your account</h1><p className="ve-muted">Signed in as {s.displayName ?? s.email}.</p></div></div>
       <Flash ok={sp.ok} error={sp.error} />
       <div className="ve-grid">
         <section className="ve-card ve-box">

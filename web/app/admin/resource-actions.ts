@@ -243,7 +243,7 @@ export async function logPlanningTimeAction(fd: FormData) {
 
 // ---------- Support requests ----------
 export async function updateSupportAction(fd: FormData) {
-  await runStaff("/admin/operations#support", "Support request updated.", async (q) => {
+  await runStaff("/admin/technical#support", "Support request updated.", async (q) => {
     await q.query("select update_support_request($1, $2, $3)", [uuid(fd.get("id")), String(fd.get("status") ?? ""), text(fd.get("note"), 2000)]);
   });
 }

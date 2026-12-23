@@ -1,0 +1,181 @@
+/*
+  Admin portal. Same tokens, type and ve- pieces as everywhere else, tuned
+  for work: denser, still, and quick to scan. No atmospheric motion here;
+  the only movement is a short response to the pointer.
+*/
+
+/* ---------- Shell ---------- */
+.ve-admin { min-height: 100vh; background: var(--ve-parchment); }
+.ve-admin-side { position: relative; z-index: 30; background: var(--ve-forest); color: var(--ve-on-dark); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 0.5rem 1rem; }
+.ve-admin-side a { color: inherit; text-decoration: none; }
+.ve-admin-brand { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex: 1; }
+.ve-admin-brand img { width: 160px; height: auto; display: block; }
+.ve-admin-side :focus-visible { outline: 3px solid var(--ve-honey); outline-offset: 2px; }
+
+.ve-admin-side nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ve-admin-side nav a { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; padding: 0.35rem 0.75rem; border-radius: 12px; font-weight: 700; line-height: 1.2; color: var(--ve-on-dark-muted); transition: background 140ms ease-out, color 140ms ease-out; }
+.ve-admin-side nav a svg { flex: none; transition: transform 220ms var(--ve-ease); }
+.ve-admin-side nav a:hover { background: rgb(247 243 232 / 0.09); color: var(--ve-parchment); }
+.ve-admin-side nav a:hover svg { transform: rotate(-6deg) scale(1.08); }
+.ve-admin-side nav a[aria-current] { background: var(--ve-parchment); color: var(--ve-forest); font-weight: 800; }
+.ve-admin-side nav a .ve-badge { margin-left: auto; }
+.ve-admin-nav, .ve-admin-who { display: none; }
+
+.ve-admin-menu > summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; margin-left: 0.5rem; padding: 0 0.9rem; border: 1.5px solid rgb(247 243 232 / 0.4); border-radius: 12px; font-weight: 800; cursor: pointer; list-style: none; }
+.ve-admin-menu > summary::-webkit-details-marker { display: none; }
+.ve-admin-menu > summary svg { width: 20px; height: 20px; }
+.ve-admin-menu > nav { position: absolute; left: 0; right: 0; top: 100%; padding: 0.5rem 0.75rem 1rem; background: var(--ve-forest); box-shadow: 0 24px 30px -18px rgb(36 57 44 / 0.6); max-height: calc(100vh - 4rem); overflow-y: auto; }
+@media (min-width: 34rem) { .ve-admin-menu > nav ul { grid-template-columns: 1fr 1fr; } }
+
+.ve-admin-main { padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 3rem; max-width: 80rem; }
+.ve-admin-main:focus { outline: none; }
+
+@media (min-width: 64rem) {
+  .ve-admin { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); }
+  .ve-admin-side { position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; gap: 0.75rem; padding: 1rem 0.75rem; }
+  .ve-admin-brand { flex: none; padding: 0 0.25rem 0 0.5rem; }
+  .ve-admin-nav { display: block; }
+  .ve-admin-menu { display: none; }
+  .ve-admin-who { display: grid; gap: 0.35rem; margin-top: auto; padding: 0.75rem 0.75rem 0; font-size: 0.875rem; color: var(--ve-on-dark-muted); border-top: 1px solid rgb(247 243 232 / 0.16); }
+  .ve-admin-who a { display: flex; justify-content: space-between; gap: 0.5rem; padding-block: 0.25rem; }
+  .ve-admin-who a strong { color: var(--ve-parchment); overflow-wrap: anywhere; }
+  .ve-admin-who button { color: var(--ve-honey); min-height: 28px; }
+}
+
+/* ---------- Department bar ---------- */
+.ve-deptbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; min-height: 3.75rem; padding: 0.5rem clamp(1rem, 3vw, 2.25rem) 0; background: var(--ve-sage-tint); border-bottom: 1px solid var(--ve-line); }
+.ve-deptbar-name { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding-bottom: 0.5rem; font: 600 1.125rem/1.2 var(--ve-font-display); color: var(--ve-forest); }
+.ve-deptbar nav { align-self: flex-end; max-width: 100%; overflow-x: auto; }
+.ve-deptbar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.25rem; }
+.ve-deptbar nav a { display: flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.85rem; border-bottom: 3px solid transparent; font-weight: 800; white-space: nowrap; text-decoration: none; color: var(--ve-sage-ink); transition: border-color 140ms ease-out, color 140ms ease-out; }
+.ve-deptbar nav a:hover { color: var(--ve-forest); border-color: var(--ve-sage); }
+.ve-deptbar nav a[aria-current] { color: var(--ve-forest); border-color: var(--ve-forest); }
+.ve-deptbar nav a:focus-visible { outline-offset: -3px; }
+
+/* ---------- Page pieces ---------- */
+.ve-admin .ve-page-head { align-items: flex-start; margin-bottom: 1.25rem; }
+.ve-admin .ve-page-head > div { flex: 1 1 22rem; }
+.ve-admin .ve-page-head h1 + p { margin-top: 0.4rem; max-width: 44rem; }
+.ve-admin .ve-page-head > .ve-btn, .ve-admin .ve-page-head > form { flex: none; }
+.ve-admin .ve-notice { margin-bottom: 1rem; }
+.ve-admin .ve-card { box-shadow: 0 1px 0 rgb(48 77 59 / 0.05), 0 8px 20px -18px rgb(36 57 44 / 0.4); }
+.ve-admin .ve-box { min-width: 0; }
+.ve-admin .ve-dl { grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); }
+.ve-admin .ve-dl dd { overflow-wrap: anywhere; }
+.ve-admin .ve-stats--row { margin-bottom: 1.25rem; }
+.ve-admin .ve-stat b { font-size: 1.75rem; }
+.ve-admin .ve-stat span { display: block; line-height: 1.35; margin-top: 0.15rem; }
+.ve-admin .ve-flash { animation: ve-settle 260ms var(--ve-ease); }
+@keyframes ve-settle { from { opacity: 0; transform: translateY(-6px); } }
+
+/* A row's name is a name, not a column heading. */
+.ve-admin .ve-table tbody th { font: 700 0.9375rem/1.4 var(--ve-font-body); letter-spacing: 0; text-transform: none; color: var(--ve-forest); padding: 0.75rem 0.75rem 0.75rem 0; border-top: 1px solid var(--ve-line); vertical-align: top; }
+.ve-admin .ve-table tbody th .ve-meta, .ve-admin .ve-table td .ve-tag + .ve-meta { display: block; font-weight: 400; margin-top: 0.15rem; }
+.ve-admin .ve-table tbody tr { transition: background 120ms ease-out; }
+@media (hover: hover) { .ve-admin .ve-table tbody tr:hover { background: rgb(230 237 223 / 0.45); } }
+@media (max-width: 47.99rem) {
+  .ve-admin .ve-table tbody th { display: block; border: 0; padding: 0 0 0.25rem; }
+}
+
+.ve-admin .ve-list > li.ve-row { display: flex; }
+.ve-admin fieldset.ve-row { border: 0; border-top: 1px solid var(--ve-line); margin: 0; padding: 0.75rem 0 0; min-width: 0; justify-content: flex-start; }
+.ve-admin fieldset.ve-row legend { float: left; width: 100%; padding: 0; }
+.ve-admin .ve-table .ve-inline-form { flex-wrap: nowrap; gap: 0.5rem; }
+.ve-admin .ve-table .ve-inline-form .ve-input { min-width: 9rem; }
+
+.ve-filterbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
+.ve-filterbar .ve-field { flex: 0 1 18rem; }
+
+/* Jump links for the long pages. */
+.ve-jump { position: sticky; top: 0; z-index: 10; display: flex; gap: 0.25rem; overflow-x: auto; margin: 0 -0.5rem 1.25rem; padding: 0.4rem 0.5rem; background: var(--ve-parchment); border-bottom: 1px solid var(--ve-line); }
+.ve-jump a { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; border-radius: 10px; font-size: 0.9375rem; font-weight: 700; text-decoration: none; color: var(--ve-sage-ink); }
+.ve-jump a:hover { background: var(--ve-sage-tint); color: var(--ve-forest); }
+.ve-admin :is(section, h2)[id] { scroll-margin-top: 4.5rem; }
+
+.ve-audit { list-style: none; margin: 0; padding: 0; display: grid; }
+.ve-audit li { display: grid; grid-template-columns: 4rem 1fr; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--ve-line); }
+.ve-audit li:first-child { border-top: 0; }
+.ve-audit time { font-size: 0.875rem; line-height: 1.7; color: var(--ve-text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Dashboard ---------- */
+.ve-welcome { position: relative; overflow: hidden; display: grid; align-items: center; min-height: 9.5rem; margin-bottom: 1rem; padding: 1.25rem clamp(1.25rem, 3vw, 2rem); border-radius: var(--ve-radius-card); background: var(--ve-forest); color: var(--ve-on-dark); }
+.ve-welcome > div { position: relative; max-width: 26rem; }
+.ve-welcome h1 { margin: 0.1rem 0 0.25rem; font-size: var(--ve-step-3); line-height: 1.1; color: var(--ve-on-dark); }
+.ve-welcome p { margin: 0; color: var(--ve-on-dark-muted); font-weight: 600; }
+.ve-welcome-art { position: absolute; right: 0; bottom: 0; width: min(40rem, 62%); height: 100%; }
+@media (max-width: 47.99rem) {
+  .ve-welcome { align-items: start; min-height: 12.5rem; }
+  .ve-welcome-art { width: 100%; height: 7rem; }
+}
+
+.ve-dash { display: grid; gap: 1rem; margin-bottom: 1rem; align-items: stretch; }
+@media (min-width: 64rem) { .ve-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ve-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.ve-todo a { display: grid; grid-template-columns: 34px 1fr 20px; align-items: center; gap: 0.8rem; min-height: 52px; padding: 0.4rem 0.8rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-panel); text-decoration: none; color: var(--ve-forest); line-height: 1.35; transition: background 140ms ease-out, border-color 140ms ease-out; }
+.ve-todo b { font: 600 1.25rem/1 var(--ve-font-display); margin-right: 0.15rem; }
+.ve-todo a.is-urgent { background: var(--ve-honey-tint); border-color: transparent; }
+.ve-todo .go { width: 20px; height: 20px; color: var(--ve-sage-ink); transition: transform 180ms var(--ve-ease); }
+.ve-todo a:hover { border-color: var(--ve-sage-ink); }
+.ve-todo a:hover .go { transform: translateX(3px); }
+
+.ve-weeks th:not(:first-child), .ve-weeks td { width: 6.5rem; }
+.ve-admin .ve-weeks tbody :is(th, td) { padding-block: 0.5rem; }
+.ve-admin .ve-weeks tbody th .ve-meta { display: inline; margin-left: 0.25rem; }
+a.ve-tag { text-decoration: none; }
+a.ve-tag:hover { text-decoration: underline; }
+
+/* Enrollment steps: one measure, one hue; every bar carries its number. */
+.ve-steps-chart { list-style: none; margin: 0; padding: 0; display: grid; }
+.ve-steps-chart a { display: grid; grid-template-columns: 8.5rem 1fr 1.75rem; align-items: center; gap: 0.75rem; min-height: 40px; padding: 0 0.5rem; margin: 0 -0.5rem; border-radius: 10px; text-decoration: none; color: var(--ve-forest); }
+.ve-steps-chart a:hover { background: var(--ve-sage-tint); }
+.ve-steps-chart .name { font-weight: 700; font-size: 0.9375rem; }
+.ve-steps-chart .track { height: 14px; }
+.ve-steps-chart .track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #6d8a5c; }
+.ve-steps-chart b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.ve-lately { list-style: none; margin: 0; padding: 0; display: grid; }
+.ve-lately li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid var(--ve-line); line-height: 1.4; }
+.ve-lately li:first-child { border-top: 0; padding-top: 0; }
+.ve-lately .ve-meta { flex: none; }
+
+.ve-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding-top: 0.5rem; }
+.ve-quick h2 { margin: 0; font-size: 1.125rem; }
+.ve-quick ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ve-quick a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.25rem 1rem 0.25rem 0.6rem; border: 1.5px solid var(--ve-line-strong); border-radius: var(--ve-radius-button); background: var(--ve-card); font-weight: 800; text-decoration: none; color: var(--ve-forest); transition: background 140ms ease-out, transform 180ms var(--ve-ease); }
+.ve-quick a:hover { background: var(--ve-sage-tint); transform: translateY(-2px); }
+
+/* ---------- Weekly planner ---------- */
+.ve-admin .ve-planner thead th span { display: block; margin-top: 0.2rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.ve-admin .ve-planner tbody :is(th, td) { vertical-align: middle; padding-block: 0.6rem; }
+.ve-planner tbody th > span:last-child { display: inline-block; vertical-align: middle; margin-left: 0.6rem; }
+.ve-week-cell { display: grid; gap: 1px; width: 100%; min-height: 52px; align-content: center; padding: 0.4rem 0.75rem; border: 1.5px solid transparent; border-radius: 12px; font: 600 0.8125rem/1.35 var(--ve-font-body); text-align: left; text-decoration: none; color: var(--ve-forest); transition: border-color 140ms ease-out, background 140ms ease-out; }
+.ve-week-cell strong { font-size: 0.9375rem; }
+.ve-week-cell.is-published { background: var(--ve-sage-tint); }
+.ve-week-cell.is-draft { background: var(--ve-honey-tint); color: var(--ve-honey-ink); }
+.ve-week-cell.is-archived { background: var(--ve-line); }
+.ve-week-cell.is-empty { border: 1.5px dashed var(--ve-line-strong); background: none; color: var(--ve-sage-ink); cursor: pointer; }
+.ve-week-cell:hover { border-color: var(--ve-sage-ink); }
+@media (min-width: 48rem) { .ve-planner td { width: 19%; } }
+@media (max-width: 47.99rem) { .ve-admin .ve-planner td { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; } .ve-admin .ve-planner tbody th { padding-block: 0.5rem; } }
+
+/* ---------- Help: the ten departments ---------- */
+.ve-depts { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.ve-depts li { display: grid; grid-template-columns: 40px 1fr; gap: 0.8rem; align-items: start; }
+.ve-depts p { margin: 0.15rem 0 0; }
+
+/* ---------- Plans and prices ---------- */
+.ve-plans { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.ve-plans h2 { margin: 0; font-size: 1.25rem; }
+.ve-plan-price b { font: 600 2rem/1 var(--ve-font-display); }
+.ve-includes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.ve-includes li { padding-left: 1.6rem; position: relative; }
+.ve-includes li::before { position: absolute; left: 0; font-weight: 800; }
+.ve-includes .yes::before { content: "✓"; color: var(--ve-sage-ink); }
+.ve-includes .no::before { content: "–"; }
+.ve-includes .no { color: var(--ve-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ve-admin *, .ve-admin *::before { animation: none !important; transition: none !important; }
+  .ve-admin-side nav a:hover svg, .ve-quick a:hover, .ve-todo a:hover .go { transform: none; }
+}

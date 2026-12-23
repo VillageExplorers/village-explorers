@@ -76,7 +76,7 @@ const THING: Record<string, string> = {
 };
 const VERB: Record<string, string> = {
   insert: "added", update: "changed", delete: "removed", send: "sent", submit: "submitted", accepted: "accepted",
-  returned: "returned", cancelled: "cancelled", download: "downloaded", convert: "turned into a family account",
+  returned: "returned", cancelled: "cancelled", cancel: "stopped the renewal of", resume: "turned back on", billing: "recorded a test payment on", download: "downloaded", convert: "turned into a family account",
   recover: "used a recovery code for", purge: "permanently deleted", approve: "approved", enroll: "completed enrollment for",
 };
 
@@ -89,13 +89,14 @@ export function describe(a: AuditRow): string {
   return `${who} ${VERB[a.action] ?? a.action} ${thing}${a.family ? ` (${a.family})` : ""}`;
 }
 
-export async function recentAudit(q: Queryable, limit = 40): Promise<AuditRow[]> {
+export async function recentAudit(q: Queryable, limit = 40, { peopleOnly = false } = {}): Promise<AuditRow[]> {
   return (
     await q.query<AuditRow>(
       `select a.id::text, a.at::text, p.display_name actor, a.action, a.entity, f.name family,
               exists (select 1 from staff_members s where s.user_id = a.actor_id) staff_actor
        from audit_log a left join profiles p on p.id = a.actor_id left join families f on f.id = a.family_id
-       order by a.at desc, a.id desc limit $1`, [limit])
+       where not $2::boolean or p.id is not null
+       order by a.at desc, a.id desc limit $1`, [limit, peopleOnly])
   ).rows;
 }
 

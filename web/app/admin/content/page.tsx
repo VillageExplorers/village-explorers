@@ -43,7 +43,6 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Learning content</p>
           <h1>Content review</h1>
           <p className="ve-muted">Sample content was written to test the portal, not by you. For each piece: <strong>Edit</strong> it into your own words, <strong>Mark as ours</strong> once you&apos;re happy with it, or <strong>Archive</strong> it. Sample content can never be published to the live site.</p>
         </div>

@@ -32,7 +32,7 @@ export function database(): Promise<AppDb> {
     mkdirSync(DATA_DIR, { recursive: true });
     const dir = join(DATA_DIR, "pglite");
     const fresh = !existsSync(dir);
-    const db = await createLocalDb({ dataDir: dir, seed: true });
+    const db = await createLocalDb({ dataDir: dir, seed: true, sampleActivity: true });
     if (fresh) await writeSeedFiles(db);
     return db;
   })().catch((e) => {

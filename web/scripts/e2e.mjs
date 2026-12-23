@@ -729,9 +729,27 @@ try {
   await admin.go("/admin");
   check("Founder: Today offers the optional tour and points to content waiting for review",
     (await admin.eval(`!!document.querySelector("[data-testid=tour-prompt]")`)) && (await admin.text()).includes("Content review"));
-  const navGroups = await admin.eval(`[...document.querySelectorAll(".ve-admin-nav ul")].map(u => u.getAttribute("aria-label"))`);
-  check("Founder: the menu is grouped (families, content, business, technical, you)",
-    ["Families", "Learning content", "Business", "Technical", "You"].every((g) => navGroups.includes(g)), navGroups.join(","));
+  const depts = await admin.eval(`[...document.querySelectorAll(".ve-admin-nav a")].map(a => a.dataset.dept)`);
+  check("Founder: the menu is the ten departments",
+    depts.join() === "dashboard,families,learning,communication,forms,resources,memberships,operations,website,settings", depts.join(","));
+  check("Dashboard: what needs someone is listed, each with a link",
+    (await admin.eval(`[...document.querySelectorAll("[data-testid=needs-you] a")].every(a => a.getAttribute("href").startsWith("/admin/")) && document.querySelectorAll("[data-testid=needs-you] a").length > 2`)));
+  await admin.go("/admin/plans");
+  check("Weekly planner: every assigned child has a row, and this week's published plan shows",
+    (await admin.eval(`[...document.querySelectorAll("[data-testid=planner] tbody tr")].some(r => r.innerText.includes("Fern") && !!r.querySelector(".is-published"))`)));
+  await admin.both("admin-planner");
+  const planRow = `[data-testid=planner] tbody tr:has(a[href="/admin/children/${fernId}"]) td:last-child form`;
+  await admin.submit(planRow, {});
+  check("Weekly planner: 'Plan it' starts a draft week", /^\/admin\/plans\/[0-9a-f-]{36}/.test(await admin.path()) && /draft/i.test(await admin.text()));
+  await admin.go("/admin/documents?kind=consent_form&find=fernhollow");
+  check("Documents: search and type narrow the list", (await admin.eval(`[...document.querySelectorAll("[data-testid=documents] tbody tr")].length > 0 && [...document.querySelectorAll("[data-testid=documents] tbody tr")].every(r => r.innerText.includes("Fernhollow") && r.innerText.includes("Consent form"))`)));
+  await admin.go("/admin/memberships");
+  check("Memberships: every family's plan, marked as test mode", (await admin.eval(`document.querySelector("[data-testid=memberships]").innerText.includes("Thistlewood family")`)) && (await admin.text()).includes("no card is charged"));
+  await admin.both("admin-memberships");
+  await admin.go("/admin/memberships/plans");
+  check("Plans and prices: unapproved prices are labelled proposals", (await admin.eval(`document.querySelectorAll("[data-testid=plans] > li .ve-tag--draft").length`)) === 3);
+  await admin.go("/admin/operations/activity?who=team");
+  check("Activity history: the team's changes read as sentences", (await admin.eval(`document.querySelector("[data-testid=audit]").innerText`)).includes("Test Admin"));
   await admin.go("/admin/help");
   check("Founder: Help lists the tour, everyday tasks and when to ask the developer",
     (await admin.eval(`document.querySelectorAll("[data-testid=tour] li").length`)) === 10 && (await admin.text()).includes("When to ask the developer"));
@@ -802,7 +820,9 @@ try {
   await tech.go("/admin/technical");
   const techOps = await tech.text();
   check("Technical admin: sees health, usage and support requests", /technical administration/i.test(techOps) && techOps.includes("Sign-in code arrives late"));
-  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload") && (await tech.status("/admin/content")) === 404);
+  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload") && (await tech.status("/admin/content")) === 404 && (await tech.status("/admin/memberships")) === 404 && (await tech.status("/admin/memberships/plans")) === 404 && (await tech.status("/admin/operations/activity")) === 404);
+  const techDepts = await tech.eval(`[...document.querySelectorAll(".ve-admin-nav a")].map(a => a.dataset.dept)`);
+  check("Technical admin: is only offered the dashboard and settings", techDepts.join() === "dashboard,settings", techDepts.join(","));
   check("Technical admin: no family records", (await tech.status(`/admin/families/${famId}`)) === 404 && (await tech.status(`/portal/children/${fernId}`)) !== 200);
   await tech.submit("[data-testid=support-requests] li:first-child form", { status: "resolved", note: "Fictional: resent the code." });
   await rowan.go("/portal/support");

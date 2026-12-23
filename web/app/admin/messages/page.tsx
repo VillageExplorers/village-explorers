@@ -16,8 +16,7 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Messages</p>
-          <h1>Conversations</h1>
+          <h1>Messages</h1>
           <p className="ve-muted">Families you&apos;re assigned to. To start a conversation, open the family.</p>
         </div>
       </div>
