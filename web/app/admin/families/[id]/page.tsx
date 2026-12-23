@@ -86,6 +86,9 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
         </div>
       </div>
       <Flash {...sp} />
+      <nav className="ve-jump" aria-label="On this page">
+        <a href="#kids-h">Children</a><a href="#inv-h">Invite</a><a href="#child-h">Add a child</a><a href="#msg-h">Conversations</a><a href="#forms-h">Forms</a><a href="#docs-h">Documents</a><a href="#membership">Membership</a><a href="#planning-time">Planning time</a>{s.staffRole !== "educator" && <a href="#recovery">Account recovery</a>}
+      </nav>
 
       <div className="ve-stack">
         <section aria-labelledby="kids-h" className="ve-stack-sm">
@@ -122,6 +125,9 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                         {cs.map((g) => (
                           <li key={g.id} data-caregiver={g.display_name}>
                             <p><strong>{g.display_name}</strong> · {g.relationship}{g.household ? ` · ${g.household}` : ""}</p>
+                            <p className="ve-meta">{PERMISSIONS.filter((p) => g[p.key]).length ? `Can: ${PERMISSIONS.filter((p) => g[p.key]).map((p) => p.label.charAt(0).toLowerCase() + p.label.slice(1)).join("; ")}` : "No permissions switched on"}</p>
+                            <details>
+                            <summary className="ve-textlink">Change what {g.display_name} can do</summary>
                             <form action={updateCaregiverAction} className="ve-stack-sm">
                               <input type="hidden" name="family_id" value={id} />
                               <input type="hidden" name="link_id" value={g.id} />
@@ -141,6 +147,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                               <input type="hidden" name="user_id" value={g.user_id} />
                               <button className="ve-linkbtn" type="submit">Remove {g.display_name}&apos;s access to {c.first_name}</button>
                             </form>
+                            </details>
                           </li>
                         ))}
                       </ul>

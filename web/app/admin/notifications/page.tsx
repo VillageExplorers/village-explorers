@@ -14,7 +14,7 @@ export default async function StaffNotifications({ searchParams }: { searchParam
   return (
     <>
       <div className="ve-page-head">
-        <div><p className="ve-eyebrow">For you</p><h1>Notifications</h1>
+        <div><h1>Notifications</h1>
           <p className="ve-muted">Inquiries, forms to review, check-ins, messages, support requests and security alerts. Choose which in Account.</p></div>
         {items.some((n) => !n.read_at) && <form action={staffMarkReadAction}><button className="ve-btn ve-btn--secondary ve-btn--small" type="submit">Mark all as read</button></form>}
       </div>

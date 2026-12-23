@@ -26,7 +26,6 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: P
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Publishing</p>
           <h1>Family resources</h1>
           <p className="ve-muted">Create, edit, order, preview and publish. Anything marked Sample was written to test the portal; approve it to make it yours, or replace it.</p>
         </div>

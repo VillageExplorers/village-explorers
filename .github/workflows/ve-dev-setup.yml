@@ -1,0 +1,90 @@
+# Sets up and checks the Supabase dev project (ve-dev) from GitHub, so no
+# personal computer has to hold the Supabase keys.
+#
+# The keys live only in this repository's "ve-dev" environment secrets,
+# which an owner (Bianca or Alex) adds under Settings → Environments → ve-dev:
+#   VE_DEV_DATABASE_URL        Session pooler URI with the database password
+#   VE_DEV_SERVICE_ROLE_KEY    Secret (service_role) API key
+#   VE_DEV_ANON_KEY            Optional: publishable/anon key, lets the check verify Auth settings
+#   VE_TEAM_OWNERS             For first-owners only: "Bianca Caruthers <email>; Alex Tussing <email>"
+#   VE_TEAM_TECHNICAL          For first-owners only: "Name <email>" of the technical administrator
+#
+# Runs only when someone presses "Run workflow" on the Actions tab. Pull requests
+# (including from forks) can never trigger it or read these secrets.
+name: ve-dev setup and checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "App branch to use"
+        type: string
+        default: phase-1-public-site
+      action:
+        description: "What to run"
+        type: choice
+        default: check
+        options:
+          - check          # readiness check + every database test (read-only; tests roll back)
+          - first-setup    # mark as development, apply migrations, load fictional seed, then check
+          - migrate        # apply any new migrations, then check
+          - first-owners   # create the first team accounts (once), then check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ve-dev
+  cancel-in-progress: false
+
+jobs:
+  ve-dev:
+    runs-on: ubuntu-latest
+    environment: ve-dev
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VE_ENVIRONMENT: development
+      SUPABASE_URL: https://fhvhfbfzlynxfjnenlen.supabase.co
+      SUPABASE_STORAGE_BUCKET: family-files
+      VE_APP_ORIGIN: http://localhost:4500
+      DATABASE_URL: ${{ secrets.VE_DEV_DATABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.VE_DEV_SERVICE_ROLE_KEY }}
+      SUPABASE_ANON_KEY: ${{ secrets.VE_DEV_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check the secrets are present
+        run: |
+          missing=""
+          [ -n "$DATABASE_URL" ] || missing="$missing VE_DEV_DATABASE_URL"
+          [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || missing="$missing VE_DEV_SERVICE_ROLE_KEY"
+          if [ -n "$missing" ]; then echo "::error::Missing ve-dev environment secrets:$missing"; exit 1; fi
+      - name: Session secret for this run only
+        run: |
+          s=$(openssl rand -hex 32); echo "::add-mask::$s"; echo "VE_AUTH_SECRET=$s" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Apply migrations (first setup marks the database as development)
+        if: inputs.action == 'first-setup' || inputs.action == 'migrate'
+        run: |
+          npm run hosted:migrate -- --dry-run
+          if [ "${{ inputs.action }}" = "first-setup" ]; then npm run hosted:migrate -- --init; else npm run hosted:migrate; fi
+      - name: Load the fictional seed
+        if: inputs.action == 'first-setup'
+        run: npm run hosted:seed -- --confirm-fictional-seed
+      - name: Create the first team accounts (refuses if an owner already exists)
+        if: inputs.action == 'first-owners'
+        env:
+          VE_TEAM_OWNERS: ${{ secrets.VE_TEAM_OWNERS }}
+          VE_TEAM_TECHNICAL: ${{ secrets.VE_TEAM_TECHNICAL }}
+        run: npm run hosted:team -- --confirm-first-owners
+      - name: Readiness check and database tests
+        run: npm run hosted:validate

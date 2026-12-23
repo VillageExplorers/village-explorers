@@ -21,14 +21,13 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Write once, reuse every week</p>
           <h1>Learning library</h1>
           <p className="ve-muted">Write an activity once, add versions by age or way of taking part, then reuse it in any child&apos;s week.</p>
         </div>
         <Link className="ve-btn" href="/admin/library/new">New activity or lesson</Link>
       </div>
       <Flash ok={sp.ok} error={sp.error} />
-      <nav aria-label="Filter" className="ve-child-switch">
+      <nav aria-label="Filter" className="ve-tabs">
         {tabs.map(([label, v]) => (
           <Link key={label} href={v ? `/admin/library?status=${v}` : "/admin/library"} aria-current={status === v ? "page" : undefined}>{label}</Link>
         ))}

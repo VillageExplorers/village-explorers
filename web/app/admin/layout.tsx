@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminNav, Bell } from "@/components/app/Navs";
+import { AdminNav, DeptBar } from "@/components/admin/AdminNav";
+import { Bell } from "@/components/app/Navs";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { unreadTotal } from "@/lib/comms";
@@ -19,6 +20,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     notes: await unreadNotifications(q),
     technical: (await q.query<{ t: boolean }>("select is_technical() t")).rows[0]?.t ?? false,
   }));
+  const viewer = { admin: s.staffRole === "owner" || s.staffRole === "admin", owner: s.staffRole === "owner", technical };
+  const role = technical && !viewer.admin ? "technical" : s.staffRole;
   return (
     <div className="ve-admin">
       <a href="#main" className="ve-skip">Skip to content</a>
@@ -27,16 +30,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" aria-label="Village Explorers admin home">
             <img src="/brand/ve-horizontal-reversed.svg" alt="" width={302} height={64} />
           </Link>
-          <span>Team</span>
           <Bell href="/admin/notifications" n={notes} />
         </div>
-        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} technical={technical} unread={unread} />
+        <AdminNav viewer={viewer} unread={unread} />
         <div className="ve-admin-who">
-          <span>Signed in as <strong>{s.displayName ?? s.email}</strong> ({s.staffRole})</span>
+          <Link href="/admin/account"><strong>{s.displayName ?? s.email}</strong><span>{role}</span></Link>
           <form action={signOutAction}><button type="submit" className="ve-linkbtn">Sign out</button></form>
         </div>
       </aside>
-      <main id="main" tabIndex={-1} className="ve-admin-main">{children}</main>
+      <div className="ve-admin-body">
+        <DeptBar viewer={viewer} unread={unread} />
+        <main id="main" tabIndex={-1} className="ve-admin-main">{children}</main>
+      </div>
     </div>
   );
 }

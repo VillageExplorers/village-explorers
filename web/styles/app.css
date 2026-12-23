@@ -16,6 +16,7 @@
 .ve-auth-foot p, .ve-auth p { margin: 0; }
 .ve-input--code { font-size: 1.5rem; letter-spacing: 0.3em; max-width: 14rem; font-variant-numeric: tabular-nums; }
 .ve-key { display: block; margin: var(--ve-space-2) 0; padding: 0.75rem 1rem; border-radius: var(--ve-radius-note); background: var(--ve-sage-tint); font: 700 1.125rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.06em; word-break: break-all; }
+.ve-qr { display: block; width: 12rem; height: 12rem; margin: var(--ve-space-3) 0; border-radius: var(--ve-radius-note); }
 .ve-key--small { font-size: 0.75rem; font-weight: 400; letter-spacing: 0; }
 .ve-steps { display: grid; gap: var(--ve-space-3); padding-left: 1.25rem; margin: 0; }
 .ve-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ve-space-2); list-style: none; padding: 0; margin: 0; }
@@ -80,28 +81,6 @@
 .ve-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--ve-clay-ink); text-decoration: underline; cursor: pointer; }
 .ve-empty { padding: var(--ve-space-5); border: 1.5px dashed var(--ve-line-strong); border-radius: var(--ve-radius-panel); color: var(--ve-text-muted); text-align: center; }
 .ve-prose-pre { white-space: pre-wrap; margin: 0; }
-
-/* ---------- Admin portal ---------- */
-.ve-admin { min-height: 100vh; background: var(--ve-parchment); }
-.ve-admin-side { background: var(--ve-forest); color: var(--ve-on-dark); }
-.ve-admin-side a { color: inherit; text-decoration: none; }
-.ve-admin-brand { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; }
-.ve-admin-brand img { width: 168px; height: auto; display: block; }
-.ve-admin-brand span { font: 800 0.75rem/1 var(--ve-font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ve-honey); }
-.ve-admin-nav ul { list-style: none; margin: 0; padding: 0 0.5rem 0.5rem; display: flex; gap: 0.25rem; overflow-x: auto; }
-.ve-admin-nav a { display: block; padding: 0.55rem 0.85rem; border-radius: 10px; font-weight: 800; white-space: nowrap; color: var(--ve-on-dark-muted); }
-.ve-admin-nav a:hover { color: var(--ve-parchment); background: rgb(247 243 232 / 0.08); }
-.ve-admin-nav a[aria-current="page"] { background: var(--ve-parchment); color: var(--ve-forest); }
-.ve-admin-who { display: none; }
-.ve-admin-main { padding: clamp(1rem, 3vw, 2.25rem); max-width: 80rem; }
-@media (min-width: 64rem) {
-  .ve-admin { display: grid; grid-template-columns: 16rem 1fr; }
-  .ve-admin-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding-block: 1rem; }
-  .ve-admin-brand { flex-direction: column; align-items: flex-start; padding: 0.5rem 1.25rem 1.5rem; }
-  .ve-admin-nav ul { flex-direction: column; padding: 0 0.75rem; }
-  .ve-admin-who { display: grid; gap: 0.5rem; margin-top: auto; padding: 1rem 1.25rem; font-size: 0.875rem; color: var(--ve-on-dark-muted); border-top: 1px solid rgb(247 243 232 / 0.14); }
-  .ve-admin-who button { color: var(--ve-honey); }
-}
 
 /* ---------- Family portal ---------- */
 .ve-family { min-height: 100vh; background: var(--ve-parchment); padding-bottom: 5.5rem; }
@@ -196,7 +175,6 @@
 .ve-table-wrap { overflow-x: auto; }
 
 /* Unread counts in the navs, and the who-can-read list. */
-.ve-admin-nav a .ve-badge { margin-left: 0.5rem; vertical-align: 0.05em; }
 .ve-family-nav a { position: relative; }
 .ve-family-nav a .ve-badge { position: absolute; top: 0.15rem; left: calc(50% + 0.35rem); min-width: 1.15rem; height: 1.15rem; font-size: 0.68rem; }
 .ve-people summary { cursor: pointer; }
@@ -293,16 +271,7 @@ fieldset.ve-stack-sm { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ve-dl > div { display: contents; }
 @media (max-width: 30rem) { .ve-dl { grid-template-columns: 1fr; } .ve-dl dd { margin-bottom: 0.4rem; } }
 
-/* ---------- Directive 006: grouped admin navigation, help, tour, content review ---------- */
-.ve-admin-nav { display: flex; overflow-x: auto; }
-.ve-admin-nav-group { flex: none; }
-.ve-admin-nav-group ul { overflow: visible; }
-.ve-admin-nav-label { display: none; }
-@media (min-width: 64rem) {
-  .ve-admin-nav { display: block; overflow: visible; }
-  .ve-admin-nav-label { display: block; margin: 0.9rem 0 0.25rem; padding: 0 1.6rem; font: 800 0.6875rem/1 var(--ve-font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ve-honey); }
-  .ve-admin-nav-group:first-child .ve-admin-nav-label { margin-top: 0; }
-}
+/* ---------- Directive 006: help, tour, content review ---------- */
 .ve-tour { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; counter-reset: tour; }
 .ve-tour li { counter-increment: tour; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.25rem 0.85rem; padding: 1rem 1.1rem; border: 1px solid var(--ve-line); border-radius: var(--ve-radius-card); background: var(--ve-card); }
 .ve-tour li::before { content: counter(tour); grid-row: span 3; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--ve-sage-tint); color: var(--ve-forest); font: 600 1.1rem/1 var(--ve-font-display); }
@@ -312,4 +281,3 @@ fieldset.ve-stack-sm { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ve-help h2 { margin-top: 0; }
 .ve-help dl dt { font-weight: 800; color: var(--ve-forest); margin-top: 0.75rem; }
 .ve-help dl dd { margin: 0.15rem 0 0; }
-@media (min-width: 64rem) { .ve-admin-side { overflow-y: auto; } }

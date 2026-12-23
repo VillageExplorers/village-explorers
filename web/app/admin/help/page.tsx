@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
+import { DeptIcon } from "@/components/admin/DeptIcon";
+import { departmentsFor } from "@/lib/admin/departments";
 import { tourStepAction } from "../resource-actions";
 
 export const metadata = { title: "Help and tour" };
@@ -34,16 +36,16 @@ const STEPS = [
 ];
 
 const TASKS: [string, string][] = [
-  ["Add a new family", "Inquiries → open the inquiry → Approve enrollment → Create family and invite. The parent receives an invitation by email; once they accept, use Add a child on the family's page and tick their parent, then Mark as enrolled."],
-  ["Invite a nanny or grandparent", "Families → the family → Invite someone → Caregiver. Choose the child or children and exactly what they may see and do. You can change it or remove access at any time; it takes effect immediately."],
-  ["Plan a child's week", "Open the child → Weekly plans → Create week. Add activities from the library, set a day for each, add a personal note if helpful, choose this week's Around the Table card, then Publish."],
-  ["Publish a resource", "Family resources → choose the collection → New → Save as draft → Preview as a family → Publish."],
-  ["Replace a sample", "Content review → Edit. Rewrite it in your own words, save, then 'Mark as ours'. Or Archive it."],
-  ["Send a form", "Families → the family → Forms → Send form. Choose the child and, if you like, the one person who should answer."],
-  ["A parent lost access to their email", "Families → the family → Account recovery → Open a recovery → Open recovery. Confirm who they are another way first (a call back on the number you have). A different owner or admin approves it."],
+  ["Add a new family", "Families & Enrollment → Enrollment → open the inquiry → Approve enrollment → Create family and invite. The parent receives an invitation by email; once they accept, use Add a child on the family's page and tick their parent, then Mark as enrolled."],
+  ["Invite a nanny or grandparent", "Families & Enrollment → the family → Invite someone → Caregiver. Choose the child or children and exactly what they may see and do. You can change it or remove access at any time; it takes effect immediately."],
+  ["Plan a child's week", "Learning Studio → Weekly planner → Plan it, on the child's row. Add activities from the library, set a day for each, add a personal note if helpful, choose this week's Around the Table card, then Publish."],
+  ["Publish a resource", "Resource Library → Family resources → choose the collection → New → Save as draft → Preview as a family → Publish."],
+  ["Replace a sample", "Resource Library → Content review → Edit. Rewrite it in your own words, save, then 'Mark as ours'. Or Archive it."],
+  ["Send a form", "Families & Enrollment → the family → Forms → Send form. Choose the child and, if you like, the one person who should answer."],
+  ["A parent lost access to their email", "Families & Enrollment → the family → Account recovery → Open a recovery → Open recovery. Confirm who they are another way first (a call back on the number you have). A different owner or admin approves it."],
   ["A family wants to cancel", "They can cancel from their Account page; it stops the next renewal and keeps their records. You'll get a notification. Payments are in test mode until you approve live payments."],
   ["A family asks to delete their data", "They request it from their Account page. After 30 days, an assigned admin completes it from the family's page. A record that the deletion happened is kept, without details."],
-  ["Something technical is wrong", "Health and support shows whether the platform is working. Families' technical help requests arrive there too. Anything you can't resolve: see 'When to ask the developer' below."],
+  ["Something technical is wrong", "Settings & Permissions → Health and support shows whether the platform is working. Families' technical help requests arrive there too. Anything you can't resolve: see 'When to ask the developer' below."],
 ];
 
 const DEVELOPER: string[] = [
@@ -61,13 +63,14 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ o
   const s = await requireStaff();
   const done = new Set(await asUser(asSessionUser(s), async (q) =>
     (await q.query<{ step: string }>("select step from staff_onboarding where user_id = auth.uid()")).rows.map((r) => r.step)));
+  const admin = s.staffRole === "owner" || s.staffRole === "admin";
+  const departments = departmentsFor({ admin, owner: s.staffRole === "owner", technical: false });
   const count = STEPS.filter((x) => done.has(x.key)).length;
 
   return (
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">For Bianca and Alex</p>
           <h1>Help and tour</h1>
           <p className="ve-muted">A short tour of the portal using fictional families, the everyday tasks step by step, and what to hand to the developer.</p>
         </div>
@@ -92,6 +95,16 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ o
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="ve-card ve-box" aria-labelledby="where-h">
+          <h2 id="where-h">What each department is for</h2>
+          <ul className="ve-depts" data-testid="departments">
+            {departments.map((x) => (
+              <li key={x.key}><DeptIcon dept={x.key} size={40} />
+                <div><Link className="ve-textlink" href={x.pages[0].href}>{x.label}</Link><p className="ve-muted">{x.about}</p></div></li>
+            ))}
+          </ul>
         </section>
 
         <section className="ve-card ve-box ve-help" aria-labelledby="tasks-h">

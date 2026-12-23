@@ -1,0 +1,56 @@
+.announcement {
+  background: var(--ve-honey-tint);
+  color: var(--ve-forest-deep);
+  border-bottom: 1px solid var(--ve-line);
+}
+.announcement p {
+  max-width: var(--ve-content);
+  margin: 0 auto;
+  padding: 0.65rem 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.announcement a {
+  color: var(--ve-clay-ink);
+  text-decoration: underline;
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+.preview {
+  position: sticky;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem 1.25rem;
+  background: var(--ve-honey);
+  color: var(--ve-forest-deep);
+  border-top: 2px solid var(--ve-forest-deep);
+}
+.preview p {
+  margin: 0;
+}
+.preview div {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.preview a,
+.preview button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -8,7 +8,7 @@ import { clientAddress } from "@/lib/server/clientAddress";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { mfaStatus, readSession, type Session } from "./service";
+import { mfaStatus, readSession, safeNext, type Session } from "./service";
 import type { SessionUser } from "@/lib/db/server";
 import { isProduction } from "@/lib/server/env";
 
@@ -38,10 +38,18 @@ export async function requireStaff(next = "/admin"): Promise<Session> {
   return s;
 }
 
+/** Team access: owners only (Bianca and Alex). The database checks again with is_owner(). */
+export async function requireOwner(next = "/admin/team"): Promise<Session> {
+  const s = await requireStaff(next);
+  if (s.staffRole !== "owner") notFound();
+  return s;
+}
+
 /** Family portal: any signed-in non-staff adult. Staff use the admin portal. */
 export async function requireFamilySession(next = "/portal"): Promise<Session> {
   const s = await requireSession(next);
   if (s.staffRole) redirect("/admin");
+  if (s.formerStaff) redirect("/sign-in/no-access");
   return s;
 }
 
@@ -66,7 +74,37 @@ export async function requestMeta() {
   return { ip, userAgent: h.get("user-agent") ?? "" };
 }
 
-/** Where a person lands after signing in. */
-export function homeFor(s: Pick<Session, "staffRole">) {
-  return s.staffRole ? "/admin" : "/portal";
+type Who = Pick<Session, "staffRole" | "technical" | "formerStaff">;
+const inAdmin = (path: string) => /^\/admin(?:[/?#]|$)/.test(path);
+
+/** The portal a person's own permissions open. */
+export function homeFor(s: Who) {
+  if (s.formerStaff) return "/sign-in/no-access";
+  if (!s.staffRole) return "/portal";
+  return s.technical ? "/admin/technical" : "/admin";
+}
+
+/**
+ * Where a person lands after signing in: the page they asked for if it is in
+ * their own portal, otherwise that portal's home. This only picks a page;
+ * every page still checks access itself.
+ */
+export function landingFor(s: Who, next: string | null | undefined) {
+  const n = safeNext(next);
+  if (!n || s.formerStaff || Boolean(s.staffRole) !== inAdmin(n) || n === "/admin") return homeFor(s);
+  return n;
+}
+
+/** Remembers the requested page through the two-step screens. */
+export const NEXT_COOKIE = "ve_next";
+export async function rememberNext(next: string | null) {
+  const jar = await cookies();
+  if (next) jar.set(NEXT_COOKIE, next, { httpOnly: true, sameSite: "lax", secure: isProduction, path: "/", maxAge: 15 * 60 });
+  else jar.delete(NEXT_COOKIE);
+}
+export async function takeNext(): Promise<string | null> {
+  const jar = await cookies();
+  const n = safeNext(jar.get(NEXT_COOKIE)?.value);
+  jar.delete(NEXT_COOKIE);
+  return n;
 }

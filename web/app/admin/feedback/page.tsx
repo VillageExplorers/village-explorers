@@ -35,7 +35,6 @@ export default async function Feedback({ searchParams }: { searchParams: Promise
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Feedback loop</p>
           <h1>Caregiver feedback</h1>
           <p className="ve-muted">What families and caregivers noticed. Review it, reply with a short note, and adapt the next activity.</p>
         </div>
