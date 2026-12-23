@@ -20,7 +20,7 @@ export default async function AdminAccount({ searchParams }: { searchParams: Pro
           <h2>Sign-in</h2>
           <dl className="ve-dl">
             <dt>Email</dt><dd>{s.email}</dd>
-            <dt>Role</dt><dd>{s.staffRole}</dd>
+            <dt>Role</dt><dd>{s.technical ? "Technical administrator" : s.staffRole}</dd>
             <dt>Two-step sign-in</dt><dd>On (authenticator app)</dd>
           </dl>
           <p className="ve-muted">Team sessions end after 2 hours without activity and after 12 hours in total.</p>
@@ -44,7 +44,7 @@ export default async function AdminAccount({ searchParams }: { searchParams: Pro
         </section>
         <section className="ve-card ve-box">
           <h2>What you can see</h2>
-          <p>You see records only for families you&apos;re assigned to, and only while signed in with two-step sign-in. {s.staffRole === "educator" ? "Ask an admin to assign you to a family." : "Admins can see the family directory and assign themselves with a recorded reason."}</p>
+          <p>You see records only for families you&apos;re assigned to, and only while signed in with two-step sign-in. {s.technical ? "Technical administration covers platform health and support requests, not family records." : s.staffRole === "educator" ? "Ask an admin to assign you to a family." : "Admins can see the family directory and assign themselves with a recorded reason."}</p>
         </section>
       </div>
     </>

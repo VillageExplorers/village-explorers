@@ -8,13 +8,20 @@ const security = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// A private preview in a GitHub Codespace is reached through one forwarded
+// address. Only that exact address is allowed, and only in development.
+const { CODESPACE_NAME, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN, NODE_ENV } = process.env;
+const codespace = NODE_ENV !== "production" && CODESPACE_NAME && GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+  ? `${CODESPACE_NAME}-4500.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` : null;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,
   // PGlite (local Postgres) ships WebAssembly and must not be bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
-  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  experimental: { serverActions: { bodySizeLimit: "6mb", ...(codespace ? { allowedOrigins: [codespace] } : {}) } },
+  ...(codespace ? { allowedDevOrigins: [codespace] } : {}),
   async headers() {
     return [
       { source: "/:path*", headers: security },
