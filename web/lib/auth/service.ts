@@ -181,6 +181,10 @@ export type Session = {
   aal: Assurance;
   displayName: string | null;
   staffRole: "owner" | "admin" | "educator" | null;
+  /** Technical administration only: platform health and support requests. */
+  technical: boolean;
+  /** Was on the team, isn't now, and has no family or caregiver link: there is no portal for them. */
+  formerStaff: boolean;
 };
 
 async function staffRole(q: Queryable, userId: string) {
@@ -189,6 +193,8 @@ async function staffRole(q: Queryable, userId: string) {
 
 export async function createSession(userId: string, aal: Assurance, meta: { ip: string; userAgent: string }) {
   const q = await serviceDb();
+  // A team account nobody claimed in time closes itself (db/migrations/0009).
+  await q.query("update staff_members set active = false, claim_by = null where user_id = $1 and active and claim_by < now()", [userId]);
   const staff = await staffRole(q, userId);
   const token = randomToken();
   const ttl = staff ? `${STAFF_SESSION_HOURS} hours` : `${FAMILY_SESSION_DAYS} days`;
@@ -206,9 +212,12 @@ export async function readSession(token: string): Promise<Session | null> {
   const row = (
     await q.query<{
       id: string; user_id: string; email: string; aal: Assurance; display_name: string | null;
-      role: Session["staffRole"]; idle_ok: boolean; stale: boolean;
+      role: Session["staffRole"]; technical: boolean; former_staff: boolean; idle_ok: boolean; stale: boolean;
     }>(
-      `select s.id, s.user_id, u.email, s.aal, p.display_name, sm.role,
+      `select s.id, s.user_id, u.email, s.aal, p.display_name, sm.role, coalesce(sm.technical and sm.role = 'educator', false) as technical,
+              sm.role is null and exists (select 1 from staff_members x where x.user_id = s.user_id)
+                and not exists (select 1 from family_members x where x.user_id = s.user_id)
+                and not exists (select 1 from child_caregivers x where x.user_id = s.user_id) as former_staff,
               s.last_seen_at > now() - case when sm.role is null then make_interval(days => $2) else make_interval(hours => $3) end as idle_ok,
               s.last_seen_at < now() - interval '5 minutes' as stale
        from ve_auth.sessions s
@@ -225,7 +234,7 @@ export async function readSession(token: string): Promise<Session | null> {
     return null;
   }
   if (row.stale) await q.query("update ve_auth.sessions set last_seen_at = now() where id = $1", [row.id]);
-  return { sessionId: row.id, userId: row.user_id, email: row.email, aal: row.aal, displayName: row.display_name, staffRole: row.role };
+  return { sessionId: row.id, userId: row.user_id, email: row.email, aal: row.aal, displayName: row.display_name, staffRole: row.role, technical: row.technical, formerStaff: row.former_staff };
 }
 
 export async function revokeSession(token: string) {
@@ -310,6 +319,7 @@ export async function confirmMfaEnrollment(session: Session, code: string, meta:
   for (const c of codes) {
     await q.query("insert into ve_auth.recovery_codes (user_id, code_hash) values ($1, $2)", [session.userId, hmac(authSecret(), `rc:${c}`)]);
   }
+  await q.query("update staff_members set claim_by = null where user_id = $1", [session.userId]);
   await q.query("update ve_auth.mfa_factors set enrolled_session = $2 where user_id = $1", [session.userId, session.sessionId]);
   return { ok: true, token: "", maxAgeSeconds: 0, recoveryCodes: codes };
 }
@@ -393,6 +403,19 @@ export async function startInvitedSignIn(token: string, ip: string): Promise<Req
   }
   const r = await requestSignIn(inv.email, ip, `/invite/${token}`);
   return { ...r, email: inv.email };
+}
+
+/** Make sure a sign-in account exists for a new teammate. It opens nothing until add_team_member() runs. */
+export async function ensureTeamAccount(rawEmail: string): Promise<string> {
+  const email = normalizeEmail(rawEmail);
+  if (!EMAIL_RE.test(email) || email.length > 254) throw new Error("Please enter a valid email address.");
+  const q = await serviceDb();
+  const existing = (await q.query("select 1 from auth.users where lower(email) = $1", [email])).rows.length;
+  if (!existing) {
+    if (isHosted()) await createSupabaseUser(email);
+    else await q.query("insert into auth.users (email) values ($1)", [email]);
+  }
+  return email;
 }
 
 /** Development mailbox for fictional accounts. Never available in production. */

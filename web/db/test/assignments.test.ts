@@ -135,11 +135,12 @@ test("recipient lists: who can read a thread, and email goes only to them", asyn
 
   await as(U.morgan, async (q) => {
     const t = await newThread(q, U.morgan, null, "admins", "Family-wide admin note");
-    assert.deepEqual((await people(q, t)).map((p) => p.name).sort(), ["Morgan Fernhollow", "Test Admin"]);
+    assert.deepEqual((await people(q, t)).map((p) => p.name).sort(), ["Alex (preview)", "Bianca (preview)", "Morgan Fernhollow", "Test Admin"],
+      "owners and admins, not the educator or technical staff");
     await q.query("reset role");
     const mail = (await q.query<{ email: string }>("select email from message_recipients($1, $2)", [t, U.morgan])).rows;
     await q.query("set local role authenticated");
-    assert.equal(mail.length, 1, "only the admin is emailed");
+    assert.deepEqual(mail.map((m) => m.email.split("@")[0]).sort(), ["admin", "alex", "bianca"], "only owners and admins are emailed");
     assert.ok(!(await vals(q, "select proname v from pg_proc where proname = 'thread_candidates' and has_function_privilege('authenticated', oid, 'execute')")).length,
       "the candidate list is server-only");
   });
