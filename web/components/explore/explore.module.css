@@ -49,7 +49,8 @@
   position: relative;
   overflow: hidden;
   /* A soft morning sky that warms into parchment at the horizon. */
-  background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 68%, var(--ve-parchment) 84%);
+  --words: calc(clamp(2.45rem, 0.9rem + 5.6vw, 5.5rem) * 3.25 + clamp(2rem, 1rem + 4vw, 4.5rem) + 1.5rem);
+  background: linear-gradient(180deg, #42789b 0, #4a82a4 calc(var(--words) * 0.55), #598eae calc(var(--words) * 0.94), #bdd2da calc(var(--words) + 2.5rem), #ece6d3 82%, var(--ve-parchment) 96%);
   padding-top: clamp(2rem, 1rem + 4vw, 4.5rem);
 }
 .trailheadInner {
@@ -65,10 +66,10 @@
 .trailheadCopy > :not(h1) { max-width: 36rem; }
 @media (max-width: 40rem) {
   /* Room in the sky above the words for the sunrise. */
-  .trailhead { padding-top: 5.25rem; }
+  .trailhead { padding-top: 5.25rem; --words: calc((0.9rem + 5.6vw) * 4.3 + 8rem); }
 }
-/* On the sky the eyebrow and lede move to deeper ink to keep AA contrast. */
-.trailheadCopy :global(.ve-eyebrow) { color: var(--ve-forest-deep); }
+/* The sky is deep behind the headline (`--words` is its foot) so the white letters read, then pales for the lede. */
+.trailheadCopy :global(.ve-eyebrow) { color: #fffdf4; text-shadow: 0 0 3px #2c5a78, 0 0 8px #2c5a78, 0 1px 14px #2c5a78; }
 .trailheadCopy :global(.ve-lede) { color: var(--ve-forest); }
 .trailheadCopy :global(.ve-btn--secondary) { background: rgb(255 253 248 / 0.72); }
 .signpost { justify-self: center; margin-top: var(--ve-space-4); }
@@ -187,7 +188,7 @@
 .table { display: grid; gap: var(--ve-space-6); align-items: center; }
 .tableCopy { display: grid; gap: var(--ve-space-4); max-width: 30rem; }
 .seg { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(255 253 248 / 0.7); border: 1px solid var(--ve-line); }
-.seg button { min-height: 40px; padding: 0.35rem 1rem; border: 0; border-radius: 999px; background: transparent; font: 800 0.9rem/1 var(--ve-font-body); color: var(--ve-clay-ink); cursor: pointer; }
+.seg button { min-height: 44px; padding: 0.35rem 1rem; border: 0; border-radius: 999px; background: transparent; font: 800 0.9rem/1 var(--ve-font-body); color: var(--ve-clay-ink); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ve-forest); color: var(--ve-parchment); }
 .deckWrap { display: grid; justify-items: center; }
 .deck { position: relative; width: min(100%, 340px); min-height: 320px; display: grid; }
@@ -287,6 +288,8 @@
 .phone h3, .phone h4 { color: var(--ve-forest); }
 .phoneBar { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; background: var(--ve-card); border-bottom: 1px solid var(--ve-line); }
 .phoneBar img { width: 120px; height: auto; }
+.phoneMain :global(.ve-eyebrow) { color: var(--ve-sage-ink); }
+.phoneMain :global(.ve-btn--small) { min-height: 44px; }
 .phoneMain { overflow-y: auto; padding: var(--ve-space-4); display: grid; gap: var(--ve-space-4); align-content: start; }
 .phoneNav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ve-card); border-top: 1px solid var(--ve-line); }
 .phoneNav button { min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; border: 0; background: transparent; color: var(--ve-text-muted); font: 800 0.72rem/1.1 var(--ve-font-body); cursor: pointer; }
@@ -296,7 +299,7 @@
 .coming { display: grid; gap: var(--ve-space-2); justify-items: start; padding: var(--ve-space-4); border-radius: 18px; background: var(--ve-forest); color: var(--ve-parchment); }
 .coming h4 { font-size: 1.4rem; color: var(--ve-parchment) !important; }
 .coming p { font-size: 0.9rem; color: var(--ve-on-dark-muted); }
-.coming :global(.ve-eyebrow) { color: var(--ve-honey); }
+.phoneMain .coming :global(.ve-eyebrow) { color: var(--ve-honey); }
 .pcard { display: grid; gap: var(--ve-space-2); padding: var(--ve-space-4); border-radius: 16px; background: var(--ve-card); border: 1px solid var(--ve-line); }
 .pcard h4 { font-size: 1.1rem; }
 .pcardClay { background: var(--ve-clay-tint); }

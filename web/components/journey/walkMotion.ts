@@ -51,7 +51,7 @@ export function walkScene(hero: HTMLElement, stage: HTMLElement): WalkScene | nu
     campAt = [inner.offsetLeft + camp.offsetLeft, H - pad - camp.offsetHeight];
     const s = sign.getBoundingClientRect(), c = camp.getBoundingClientRect(), k = c.width / camp.offsetWidth || 1;
     const x = campAt[0] + (s.left - c.left) / k, y = campAt[1] + (s.top - c.top) / k;
-    dest = small ? [x + sign.offsetWidth * 0.2, y + sign.offsetHeight * 0.98] : [x - 46, y + sign.offsetHeight * 0.93];
+    dest = small ? [x - 28, y + (s.height / k) * 0.99] : [x - 100, y + (s.height / k) * 0.95];
   };
 
   const update = (walk: number, up: number) => {
@@ -114,13 +114,15 @@ export function walkScene(hero: HTMLElement, stage: HTMLElement): WalkScene | nu
       const x = px(roadX(it.z) + it.x, it.z), size = (it.h * F) / away;
       const show = away > 0.5 && x > -size && x < W + size;
       el.style.display = show ? "" : "none";
+      // Fades as it reaches the edge of the frame, before it is only a blur of colour.
+      if (show) el.style.opacity = clamp((away - 0.75) / 0.75).toFixed(2);
       if (show) el.setAttribute("transform", `translate(${f1(x)} ${f1(py(it.z))}) scale(${(size / DRAWN[it.kind]).toFixed(3)})`);
     });
 
     /* ---------- the walkers ---------- */
     const on = smooth(clamp((walk - CAMERA.ahead) / (1 - CAMERA.ahead)));
     const from = [W / 2, py(cam + CAMERA.lead)];
-    const tall = H * (small ? 0.27 : 0.34) * (1 - on) + (small ? 92 : 138) * on;
+    const tall = H * (small ? 0.27 : 0.34) * (1 - on) + (small ? 112 : 138) * on;
     // Each step is a stretch of road, so they stand still when you do.
     const step = walk * CAMERA.travel * 2.3 * Math.PI, pace = 1 - on ** 6;
     walkers.setAttribute("transform", `translate(${f1(from[0] + (dest[0] - from[0]) * on)} ${f1(from[1] + (dest[1] - from[1]) * on)}) scale(${(tall / 204).toFixed(4)})`);

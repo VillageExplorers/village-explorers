@@ -12,7 +12,7 @@ import styles from "./journey.module.css";
   journey.module.css and must match `from` and `to`.
 */
 type Layer = [top: string, foot: string];
-type Land = { from: string; to: string; hills: [Layer, Layer, Layer]; turn?: boolean; life: ReactNode };
+type Land = { from: string; to: string; hills: [Layer, Layer, Layer]; turn?: boolean; /** How the land rolls between the two sides: 0 dips, 1 swells, 2 folds. */ shape?: 0 | 1 | 2; life: ReactNode };
 
 const G = { morning: "#dfe9cf", meadow: "#e7edd2", noon: "#f0ecd0", wheat: "#f6e8c6", gold: "#f6e2c4", wood: "#304d3b", rose: "#f4dccf", dusk: "#f0e3d6", sage: "#dde3d3" };
 
@@ -26,7 +26,7 @@ const LANDS = {
     </>),
   },
   week: {
-    from: G.meadow, to: G.noon, turn: true, hills: [["#c6d79c", "#e4ebc9"], ["#cdd48a", "#e8e8c0"], ["#dcd9a0", G.noon]],
+    from: G.meadow, to: G.noon, turn: true, shape: 1, hills: [["#c6d79c", "#e4ebc9"], ["#cdd48a", "#e8e8c0"], ["#dcd9a0", G.noon]],
     life: (<>
       <RoundTree x={1250} y={88} s={0.7} fill="#93b277" depth="mid" /><Tent x={1130} y={104} s={0.85} />
       <Oak x={150} y={208} s={1} fill="#86a865" depth="mid" /><Fence x={210} y={214} posts={6} s={0.9} />
@@ -34,7 +34,7 @@ const LANDS = {
     </>),
   },
   table: {
-    from: G.noon, to: G.wheat, hills: [["#dfd28c", "#efe8ba"], ["#e2c878", "#f2e0ac"], ["#ecd394", G.wheat]],
+    from: G.noon, to: G.wheat, shape: 2, hills: [["#dfd28c", "#efe8ba"], ["#e2c878", "#f2e0ac"], ["#ecd394", G.wheat]],
     life: (<>
       <RoundTree x={170} y={102} s={0.7} fill="#a9b26a" depth="mid" /><Cottage x={250} y={112} s={0.62} />
       <Picnic x={1190} y={214} s={1.05} /><Oak x={1320} y={210} s={1.05} fill="#a3a95f" depth="mid" />
@@ -50,7 +50,7 @@ const LANDS = {
     </>),
   },
   inside: {
-    from: G.gold, to: G.wood, hills: [["#b9b27c", "#d6c798"], ["#6b8a5c", "#71906a"], ["#3b5d46", G.wood]],
+    from: G.gold, to: G.wood, shape: 1, hills: [["#b9b27c", "#d6c798"], ["#6b8a5c", "#71906a"], ["#3b5d46", G.wood]],
     life: (<>
       {[70, 130, 196, 250, 1130, 1186, 1250, 1318, 1380].map((x, i) => <Pine key={x} x={x} y={106 + (i % 3) * 6} s={0.7 + (i % 3) * 0.12} fill={i % 2 ? "#7f9460" : "#8c9e6a"} depth="mid" />)}
       {[30, 104, 172, 260, 330, 1080, 1160, 1236, 1300, 1396].map((x, i) => <Pine key={x} x={x} y={218 + (i % 3) * 6} s={1.05 + (i % 3) * 0.16} fill={i % 2 ? "#45694b" : "#4f7553"} depth="mid" />)}
@@ -58,7 +58,7 @@ const LANDS = {
     </>),
   },
   founders: {
-    from: G.wood, to: G.rose, turn: true, hills: [["#46654e", "#587460"], ["#a78c79", "#cda995"], ["#e0ad97", G.rose]],
+    from: G.wood, to: G.rose, turn: true, shape: 2, hills: [["#46654e", "#587460"], ["#a78c79", "#cda995"], ["#e0ad97", G.rose]],
     life: (<>
       {[60, 120, 190, 1240, 1310, 1380].map((x, i) => <Pine key={x} x={x} y={98 + (i % 2) * 8} s={0.95} fill="#3a5843" depth="mid" />)}
       <Cottage x={1160} y={218} s={0.95} /><Cottage x={1238} y={222} s={0.8} roof="#8f6a44" flip /><RoundTree x={200} y={208} s={0.9} fill="#8b8a67" depth="mid" />
@@ -74,7 +74,7 @@ const LANDS = {
     </>),
   },
   faq: {
-    from: G.dusk, to: G.sage, turn: true, hills: [["#c4c3a4", "#ddd9c4"], ["#a0b08f", "#cdd5bf"], ["#b3c2a3", G.sage]],
+    from: G.dusk, to: G.sage, turn: true, shape: 1, hills: [["#c4c3a4", "#ddd9c4"], ["#a0b08f", "#cdd5bf"], ["#b3c2a3", G.sage]],
     life: (<>
       <RoundTree x={1240} y={92} s={0.75} fill="#98a582" depth="mid" /><Cottage x={1150} y={106} s={0.62} />
       <Pine x={150} y={210} s={1} fill="#7a9175" depth="mid" /><Pine x={190} y={214} s={0.8} fill="#889d82" depth="mid" />
@@ -97,6 +97,13 @@ const CRESTS: Pt[][] = [
   [[-20, 300], [240, 292], [520, 330], [800, 344], [1080, 318], [1300, 290], [1460, 286]],
 ];
 
+/* Heights for the middle three points of each hill; the sides, where things stand, stay put. */
+const SHAPES: Record<0 | 1 | 2, [number, number, number][] | null> = {
+  0: null,
+  1: [[70, 34, 66], [196, 158, 190], [306, 276, 300]],
+  2: [[128, 70, 120], [232, 262, 206], [296, 338, 346]],
+};
+
 export function Rise({ to }: { to: keyof typeof LANDS }) {
   const land: Land = LANDS[to];
   return (
@@ -112,7 +119,9 @@ export function Rise({ to }: { to: keyof typeof LANDS }) {
         </defs>
         <rect width="1440" height="440" fill={land.from} />
         {land.hills.map((_, i) => {
-          const crest = land.turn ? CRESTS[i].map(([x, y]) => [1440 - x, y] as Pt).reverse() : CRESTS[i];
+          const mid = SHAPES[land.shape ?? 0]?.[i];
+          const rolled = CRESTS[i].map(([x, y], j) => [x, mid && j > 1 && j < 5 ? mid[j - 2] : y] as Pt);
+          const crest = land.turn ? rolled.map(([x, y]) => [1440 - x, y] as Pt).reverse() : rolled;
           return (
             <g key={i}>
               <path d={`${through(crest)}L1460 460L-20 460Z`} fill={`url(#rise-${to}-${i})`} />

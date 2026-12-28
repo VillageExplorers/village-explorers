@@ -98,8 +98,10 @@ type Tones = Pick<Light, "shade" | "mid" | "light">;
 const tones = (t: typeof DAWN | typeof SUN): Tones => ({ shade: [...t.shade], mid: [...t.mid], light: [...t.light] });
 const BANK_DAWN: Light = { id: "ve-cb-dawn", blur: 3.2, height: 8, ...tones(DAWN), shadow: 0.1 };
 const BANK_SUN: Light = { id: "ve-cb-sun", blur: 3.2, height: 8, ...tones(SUN), spec: 0.32, shadow: 0.08 };
-const LETTER_DAWN: Light = { ...BANK_DAWN, id: "ve-cl-dawn", blur: 2.6, height: 6.5 };
-const LETTER_SUN: Light = { ...BANK_SUN, id: "ve-cl-sun", blur: 2.6, height: 6.5 };
+// A deeper edge of shade under the letters, so the words stand clear of the sky.
+const EDGE = { shadow: 0.55, shadowColor: "#1f4a66" } as const;
+const LETTER_DAWN: Light = { ...BANK_DAWN, ...EDGE, id: "ve-cl-dawn", blur: 2.6, height: 6.5 };
+const LETTER_SUN: Light = { ...BANK_SUN, ...EDGE, id: "ve-cl-sun", blur: 2.6, height: 6.5 };
 
 /* ---------- geometry ---------- */
 

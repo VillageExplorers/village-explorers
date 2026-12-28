@@ -44,16 +44,18 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
   const drop = crest[1] - y0;
   const at = (x: number, t: number): Pt => [x * W, y0 + drop * t];
   const r = Math.min(W * 0.085, H * 0.15);
-  const loop: Pt = at(small ? 0.42 : 0.36, small ? 0.5 : 0.52);
+  // The loop belongs to the fall. Over the walk the leaf only drifts on ahead, out of the way.
+  const loop: Pt = at(small ? 0.42 : 0.36, 0.36);
   const ring = (deg: number): Pt => [loop[0] + r * Math.cos((deg * Math.PI) / 180), loop[1] + r * Math.sin((deg * Math.PI) / 180)];
   const sky: Pt[] = [
     at(small ? 0.8 : 0.74, 0),
-    at(0.86, 0.13),
-    at(0.7, 0.29),
-    at(small ? 0.5 : 0.46, 0.36),
+    at(0.86, 0.1),
+    at(0.7, 0.2),
+    at(small ? 0.5 : 0.46, 0.25),
     ring(-160), ring(140), ring(70), ring(0), ring(-70), ring(-150), ring(150), ring(80),
-    at(0.62, small ? 0.74 : 0.72),
-    at(0.86, 0.84),
+    at(0.62, 0.52),
+    at(0.84, 0.66),
+    at(0.88, 0.84),
     crest,
   ];
   legs.push({ kind: "sky", d: through(sky), from: sky[0][1], to: crest[1] });
@@ -71,15 +73,19 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
     }
     const right = i % 2 === 0;
     const margin = right ? W - sec.right : sec.left;
-    // On a phone the road keeps to the very edge, clear of the words.
-    const lane = margin < 40 ? margin * 0.32 : Math.min(margin / 2, 96);
+    // With no margin to walk in, as on a phone, the road runs off the edge of
+    // the page and comes back at the next clearing, clear of the words.
+    const lane = margin < 60 ? margin + 28 : Math.min(margin / 2, 96);
     const x = right ? W - margin + lane * (margin > 150 ? 0.9 : 1) : margin - lane * (margin > 150 ? 0.9 : 1);
     const wide = Math.min(margin * 0.22, 30);
+
+    // The side road ends a little way in from the edge, further when it turns off close to it.
+    const side = i === 0 ? (small ? 52 : 70) : small ? 150 : right ? 170 : 70;
 
     // Cross the clearing above the section.
     const start: Pt = [x, sec.top + (small ? 4 : 30)];
     const span = start[1] - here[1];
-    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0], here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id, fork: small && i === 0 ? 0.3 : right ? 0.1 : 0.34, spur: [sec.left + Math.min((sec.right - sec.left) * 0.26, 260), sec.top - (small ? 26 : 40)] });
+    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0], here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id, fork: small && i === 0 ? 0.3 : right ? 0.1 : 0.34, spur: [sec.left + side, sec.top - (small ? 22 : 34)] });
 
     // Then wander down beside it.
     const end: Pt = [x, sec.bottom + (small ? 2 : 12)];

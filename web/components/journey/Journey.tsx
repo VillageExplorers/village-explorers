@@ -5,6 +5,7 @@ import { trailStops } from "@/content/explore";
 import { finds } from "@/components/explore/WoodlandTrail";
 import { scrollToSection } from "@/lib/sectionScroll";
 import { runJourney } from "./journeyMotion";
+import { PLACES } from "./Scenery";
 import styles from "./journey.module.css";
 
 /**
@@ -27,6 +28,11 @@ export function Journey({ children }: { children: ReactNode }) {
     <div ref={root} className={styles.journey} data-journey>
       {children}
       <div className={styles.path} data-journey-path aria-hidden="true">
+        {stops.map((s) => (
+          <svg key={s.id} className={styles.place} data-journey-place={s.id} viewBox="-60 -92 120 100" focusable="false">
+            {PLACES[s.id]}
+          </svg>
+        ))}
         <div className={styles.leaf} data-journey-leaf>
           <svg viewBox="2 12 44 50" focusable="false">
             <path d="M10 54C8.6 56.6 7 58.6 4.6 60.6" fill="none" stroke="var(--ve-forest)" strokeWidth="2.6" strokeLinecap="round" />

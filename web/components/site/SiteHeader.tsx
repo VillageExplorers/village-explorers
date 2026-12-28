@@ -50,10 +50,10 @@ export function SiteHeader() {
     if (lockRef.current) return;
     const line = headerHeight() + window.innerHeight * 0.25;
     let current: string | null = null;
-    for (const id of SECTIONS) {
-      const el = document.getElementById(id);
-      if (el && el.getBoundingClientRect().top <= line) current = id;
-    }
+    // Every section counts, in page order, so a section without a tab turns the underline off.
+    document.querySelectorAll<HTMLElement>("#main section.ve-section[id]").forEach((el) => {
+      if (el.getBoundingClientRect().top <= line) current = (SECTIONS as readonly string[]).includes(el.id) ? el.id : null;
+    });
     // At the very bottom, the last short sections can't reach the line.
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
       const last = [...SECTIONS].reverse().find((id) => {
@@ -70,7 +70,7 @@ export function SiteHeader() {
       setActiveSection(null);
       return;
     }
-    // Six position reads per scroll event is cheap; a trailing check catches the final position.
+    // A dozen position reads per scroll event is cheap; a trailing check catches the final position.
     // (Not requestAnimationFrame: browsers may delay it, which made the underline lag.)
     let trailing = 0;
     const onScroll = () => {

@@ -28,23 +28,26 @@ export const roadX = (z: number) => 0.42 * Math.sin(z * 0.62) + 0.16 * Math.sin(
 export const ROAD_WIDTH = 0.92;
 
 export type RoadsideKind = "oak" | "young" | "pine" | "grass" | "flowers" | "post";
-/** x is measured from the middle of the road, z along it, h is the height. Farthest first. */
+/**
+ * The right side stays open past z 5.5, so nothing stands in front of the signpost
+ * for the last third of the walk. x is measured from the middle of the road, z along it, h is the height.
+ * Farthest first.
+ */
 export const ROADSIDE: { kind: RoadsideKind; x: number; z: number; h: number }[] = [
   { kind: "young", x: -2.5, z: 8.7, h: 1.5 },
-  { kind: "flowers", x: 0.95, z: 8.4, h: 0.2 },
-  { kind: "pine", x: 2.4, z: 8.1, h: 1.8 },
+  { kind: "flowers", x: -1.5, z: 8.4, h: 0.2 },
   { kind: "grass", x: -0.85, z: 7.7, h: 0.24 },
-  { kind: "post", x: 1.15, z: 7.2, h: 0.5 },
   { kind: "flowers", x: -1.2, z: 6.8, h: 0.24 },
-  { kind: "post", x: 1.15, z: 6.3, h: 0.5 },
   { kind: "oak", x: -2.3, z: 6.1, h: 2 },
-  { kind: "grass", x: 0.8, z: 5.7, h: 0.24 },
-  { kind: "post", x: 1.15, z: 5.4, h: 0.5 },
+  { kind: "pine", x: 2.7, z: 5.5, h: 1.8 },
+  { kind: "post", x: 1.15, z: 5.2, h: 0.5 },
   { kind: "flowers", x: -0.95, z: 5, h: 0.22 },
   { kind: "young", x: 2.2, z: 4.6, h: 1.6 },
+  { kind: "post", x: 1.15, z: 4.3, h: 0.5 },
   { kind: "grass", x: -1.5, z: 4.2, h: 0.28 },
   { kind: "flowers", x: 1, z: 3.9, h: 0.22 },
   { kind: "pine", x: -2.1, z: 3.5, h: 1.8 },
+  { kind: "post", x: 1.15, z: 3.4, h: 0.5 },
   { kind: "grass", x: 1.35, z: 3.1, h: 0.26 },
   { kind: "flowers", x: -1, z: 2.7, h: 0.22 },
   { kind: "grass", x: -1.45, z: 2.1, h: 0.24 },

@@ -49,6 +49,14 @@
   65% { transform: rotate(9deg) scaleX(1); }
 }
 
+/* ---------- the places side roads lead to ---------- */
+.place { position: absolute; left: -66px; top: -112px; width: 132px; height: 110px; overflow: visible; visibility: hidden; }
+.journey[data-journey-ready] .place { visibility: visible; }
+
+/* ---------- home at the lantern ---------- */
+.arrived { position: relative; }
+.explorers { position: absolute; right: calc(100% + 18px); bottom: 4px; width: 100px; height: 120px; overflow: visible; filter: brightness(0.86) saturate(0.9); }
+
 /* ---------- waymarkers ---------- */
 .stops { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
 .journey[data-journey-ready] .stops { visibility: visible; }
@@ -132,9 +140,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* The scene holds still in the window while you come down through it. */
-  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 170svh; --descent: calc(var(--fall) + var(--walk)); }
+  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 110svh; --descent: calc(var(--fall) + var(--walk)); }
   .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
-  .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 72%, var(--ve-parchment) 90%); }
+  .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #42789b 0, #4a82a4 calc(var(--words) * 0.55), #598eae calc(var(--words) * 0.94), #bdd2da calc(var(--words) + 2.5rem), #ece6d3 86%, var(--ve-parchment) 98%); }
   .journey :global([data-journey-land]) { height: 88%; will-change: transform; transform: translateY(104%); }
   .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--fall); }
   .deckFront { z-index: 1; }
@@ -182,13 +190,19 @@
   .leaf svg { width: 38px; height: 43px; left: -19px; top: -21px; transition: scale 0.4s; }
   /* Beside a section there is only a narrow verge to fly in. */
   .leaf[data-verge] svg { scale: 0.7; }
+  .place { left: -46px; top: -77px; width: 92px; height: 77px; }
+  .explorers { width: 80px; height: 96px; right: auto; left: calc(100% + 8px); }
   .stops a { font-size: 0.9375rem; padding-inline: 1.6rem 1rem; }
   .deckCloud { min-width: 78%; }
   /* Room in the sky above the words for the sunrise, as in the hero itself. */
   .journey .heroInner { padding-top: 5.25rem; }
   /* Higher hills, so the signpost stands on them. */
   @media (prefers-reduced-motion: no-preference) {
-    .journey { --fall: 120svh; --walk: 150svh; }
+    .journey { --fall: 120svh; --walk: 95svh; }
     .journey :global([data-journey-land]) { height: 86%; }
+    /* The note hangs in the sky, so the road, the walkers and a smaller signpost have the ground. */
+    .camp > :global([data-hero-card]) { order: -1; }
+    .camp > :global([data-signpost]) { zoom: 0.8; justify-self: end; margin-right: -0.5rem; }
+    .camp > :global([data-signpost] a) { min-height: 56px; }
   }
 }

@@ -25,7 +25,7 @@ const KIND: Record<RoadsideKind, ReactNode> = {
 };
 
 /** A grown-up and a child, hand in hand, from behind. The grown-up is 200 units tall. */
-function Walkers() {
+export function Walkers() {
   return (
     <g data-walkers>
       <ellipse cx="4" cy="1" rx="86" ry="9" fill="#24392c" opacity="0.22" />

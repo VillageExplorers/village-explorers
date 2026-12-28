@@ -57,7 +57,7 @@
   inset: 0;
   opacity: var(--sunlight, 1);
   background:
-    radial-gradient(circle at calc(100% - var(--sun-right) - var(--sun) / 2) calc(var(--sun-top) + var(--sun) / 2), rgb(255 226 160 / 0.55), rgb(255 214 150 / 0.18) 28%, transparent 55%),
+    radial-gradient(circle at calc(100% - var(--sun-right) - var(--sun) / 2) calc(var(--sun-top) + var(--sun) / 2), rgb(255 230 176 / 0.5), rgb(255 222 184 / 0.14) 18%, transparent 34%),
     linear-gradient(180deg, transparent 40%, rgb(250 214 170 / 0.28) 70%, transparent 88%);
 }
 
@@ -114,7 +114,7 @@
 /* ---------- atmosphere ---------- */
 .drift { position: absolute; width: 180px; }
 .drift > div { will-change: transform; }
-.d1 { top: 1%; left: 40%; width: clamp(120px, 14vw, 220px); opacity: 0.9; }
+.d1 { top: 1%; left: 56%; width: clamp(120px, 14vw, 220px); opacity: 0.9; }
 .d2 { top: 50%; left: 58%; width: clamp(100px, 11vw, 170px); opacity: 0.85; }
 .d3 { top: 44%; left: 84%; width: clamp(170px, 20vw, 300px); }
 .d4 { top: 60%; left: 40%; width: clamp(120px, 14vw, 210px); opacity: 0.85; }

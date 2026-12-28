@@ -95,18 +95,18 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
       drawn.push(svg);
       return svg;
     });
-    // The road changes with the light on its way down; a side road `ends` in the grass.
+    // The road changes with the light on its way down.
     const TONE = { day: ["#cfb47a", "#f7ebc8"], night: ["#243b2d", "#6f8468"] } as const;
     type Tone = keyof typeof TONE;
     let paints = 0;
-    const pave = (d: string, cls: string, from: Tone, to: Tone, y0: number, y1: number, ends = false) => {
+    const pave = (d: string, cls: string, from: Tone, to: Tone, y0: number, y1: number, side = false) => {
       [verge, sand].forEach((svg, k) => {
         const id = `ve-road-${paints++}`;
         const g = make("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: y0.toFixed(1), y2: y1.toFixed(1) });
-        g.append(make("stop", { offset: 0.2, "stop-color": TONE[from][k] }), make("stop", { offset: 0.62, "stop-color": TONE[to][k] }), make("stop", { offset: 1, "stop-color": TONE[to][k], "stop-opacity": ends ? 0 : 1 }));
+        g.append(make("stop", { offset: 0.2, "stop-color": TONE[from][k] }), make("stop", { offset: 0.62, "stop-color": TONE[to][k] }), make("stop", { offset: 1, "stop-color": TONE[to][k] }));
         // Side roads go underneath, so they leave the main road without a seam.
         const path = make("path", { d, class: cls, stroke: `url(#${id})` });
-        if (ends) svg.prepend(g, path);
+        if (side) svg.prepend(g, path);
         else svg.append(g, path);
       });
     };
@@ -181,10 +181,14 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
           const fork = leg.fork ?? 0.3;
           const p = bed.getPointAtLength(length * (fork + 0.2));
           if (leg.spur) {
+            // It comes round to the door of a small place beside the section.
             const [x, y] = leg.spur;
+            const place = root.querySelector<SVGSVGElement>(`[data-journey-place="${leg.section}"]`);
             const a = bed.getPointAtLength(length * fork), b = bed.getPointAtLength(length * fork + 60);
             const k = (y - a.y) * 0.5, len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-            pave(`M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${(a.x + ((b.x - a.x) / len) * k).toFixed(1)} ${(a.y + ((b.y - a.y) / len) * k).toFixed(1)} ${x.toFixed(1)} ${(y - k * 0.9).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`, styles.spur, came, tone(leg.section), a.y, y, true);
+            const from = a.x > x ? 1 : -1, reach = small ? 26 : 44;
+            pave(`M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${(a.x + ((b.x - a.x) / len) * k).toFixed(1)} ${(a.y + ((b.y - a.y) / len) * k).toFixed(1)} ${(x + from * reach * 3).toFixed(1)} ${y.toFixed(1)} ${(x + from * 6).toFixed(1)} ${y.toFixed(1)}`, styles.spur, came, tone(leg.section), a.y, y, true);
+            if (place) place.style.transform = `translate(${x.toFixed(1)}px, ${(y - (small ? 5 : 9)).toFixed(1)}px)`;
           }
           const sx = Math.max(p.x, small ? 152 : 190);
           stop.style.transform = `translate(${sx.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
