@@ -6,6 +6,7 @@ import { CloudHeadline, CloudPaint, HeroSky } from "./CloudSky";
 import { Valley } from "@/components/journey/Valley";
 import { Signpost } from "./Signpost";
 import { CloudDeck } from "@/components/journey/CloudDeck";
+import { Walk } from "@/components/journey/Walk";
 import journey from "@/components/journey/journey.module.css";
 
 /**
@@ -45,20 +46,24 @@ export function TrailheadHero() {
           </div>
         </div>
 
-        <Signpost className={styles.signpost} />
+        {/* Staked into the front hill: the end of the walk (walkMotion.ts). */}
+        <div className={journey.camp} data-camp>
+          <Signpost className={styles.signpost} />
 
-        <aside className={styles.founderNote} aria-label="A note from the founders" data-hero-card>
-          <div className={styles.founderFaces} aria-hidden="true">
-            {founders.people.map((f) => (
-              <img key={f.first} src={f.photo} alt="" width={96} height={120} />
-            ))}
-          </div>
-          <p>
-            We plan every week ourselves and adapt each activity so more children can join in. We&apos;re both fluent in American Sign Language.
-          </p>
-          <p className={styles.signature}>Bianca &amp; Alex</p>
-        </aside>
+          <aside className={styles.founderNote} aria-label="A note from the founders" data-hero-card>
+            <div className={styles.founderFaces} aria-hidden="true">
+              {founders.people.map((f) => (
+                <img key={f.first} src={f.photo} alt="" width={96} height={120} />
+              ))}
+            </div>
+            <p>
+              We plan every week ourselves and adapt each activity so more children can join in. We&apos;re both fluent in American Sign Language.
+            </p>
+            <p className={styles.signature}>Bianca &amp; Alex</p>
+          </aside>
+        </div>
       </div>
+      <Walk />
     </section>
   );
 }

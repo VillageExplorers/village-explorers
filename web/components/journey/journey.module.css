@@ -114,6 +114,7 @@
 .journey :global(#faq) { background: #dde3d3; }
 
 /* ---------- the opening: head in the clouds ---------- */
+.camp { display: contents; }
 .track { position: absolute; inset: 0; }
 .stage { position: absolute; inset: 0; overflow: clip; }
 .deck { position: absolute; inset: 0; pointer-events: none; display: none; }
@@ -131,16 +132,39 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* The scene holds still in the window while you come down through it. */
-  .journey { --stage: calc(100svh - var(--ve-header-h)); --descent: 135svh; }
+  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 170svh; --descent: calc(var(--fall) + var(--walk)); }
   .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
   .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 72%, var(--ve-parchment) 90%); }
   .journey :global([data-journey-land]) { height: 88%; will-change: transform; transform: translateY(104%); }
-  .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--descent); }
+  .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--fall); }
   .deckFront { z-index: 1; }
   /* Words up in the sky; the signpost and the founders' note down in the valley. */
   .heroInner { height: 100%; padding-top: clamp(2.25rem, 1rem + 4vw, 4rem); grid-template-rows: auto 1fr auto; align-items: start; z-index: 2; pointer-events: none; }
   .heroInner > * { pointer-events: auto; }
-  .heroInner > :global([data-signpost]) { align-self: end; }
+  .camp :global([data-signpost]) { align-self: end; }
+  /* Waiting at the end of the walk: held at the foot of the scene until you get there. */
+  .journey[data-journey-ready] .camp {
+    position: sticky;
+    bottom: var(--ve-space-6);
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    align-self: end;
+    display: grid;
+    gap: inherit;
+    transform-origin: 0 0;
+    transition: opacity 0.25s;
+  }
+  .heroInner > :global([data-hero-copy]) { grid-row: 1; grid-column: 1 / -1; }
+  .camp[data-away] { opacity: 0; pointer-events: none !important; }
+  .camp > :global([data-hero-card]) { transition: opacity 0.35s; }
+  .camp > :global([data-hero-card][data-away]) { opacity: 0; }
+  .walkTrack { z-index: 3; pointer-events: none; }
+  .walk { position: sticky; top: var(--ve-header-h); height: var(--stage); overflow: clip; visibility: hidden; }
+  .walk svg { display: block; }
+}
+@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+  .journey[data-journey-ready] .camp { grid-template-columns: minmax(0, 1fr) auto; }
+  .journey[data-journey-ready] .camp :global([data-signpost]) { grid-row: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leaf { display: none; }
@@ -148,7 +172,8 @@
   .journey :global([data-hero]) { min-height: calc(30rem + 40vw); }
   .journey :global([data-journey-land]) { height: clamp(34rem, 53vw, 60rem); }
   .heroInner { min-height: inherit; grid-template-rows: auto 1fr auto; align-items: start; }
-  .heroInner > :global([data-signpost]) { align-self: end; }
+  .camp :global([data-signpost]) { align-self: end; }
+  .walkTrack { display: none; }
   .sky, .hill { visibility: hidden; }
   .dot, .growth, .stops a { transition: none; }
 }
@@ -163,7 +188,7 @@
   .journey .heroInner { padding-top: 5.25rem; }
   /* Higher hills, so the signpost stands on them. */
   @media (prefers-reduced-motion: no-preference) {
-    .journey { --descent: 120svh; }
+    .journey { --fall: 120svh; --walk: 150svh; }
     .journey :global([data-journey-land]) { height: 86%; }
   }
 }

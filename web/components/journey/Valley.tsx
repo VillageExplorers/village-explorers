@@ -27,7 +27,9 @@ const HILLS: HillShape[] = [
   { n: 7, depth: "near", rim: 4, top: "#86ad66", foot: "#dfe9cf", crest: [[-20, 596], [160, 580], [340, 584], [520, 604], [700, 616], [880, 608], [1060, 596], [1240, 584], [1460, 590]] },
 ];
 
-const silhouette = (c: Pt[]) => `${through(c)}L${c[c.length - 1][0]} 790L${c[0][0]} 790Z`;
+/** Carried on past both edges and the foot of the drawing: from the start of the walk you see more of it. */
+const wide = (c: Pt[]): Pt[] => [[c[0][0] - 420, c[0][1] + 26], ...c, [c[c.length - 1][0] + 420, c[c.length - 1][1] + 22]];
+const silhouette = (c: Pt[]) => `${through(wide(c))}V1700H${c[0][0] - 420}Z`;
 
 /** Mown stripes that follow the roll of the hill. */
 function Furrows({ hill }: { hill: HillShape }) {
@@ -171,7 +173,7 @@ export function Valley() {
                 <Road key={i} pts={r.pts} />
               ))}
             </g>
-            {h.rim > 0 && <path d={through(h.crest)} fill="none" stroke="#fff0b8" strokeWidth={h.rim} strokeLinecap="round" className={leafStyles.rim} style={{ ["--rim" as string]: 0.75 }} />}
+            {h.rim > 0 && <path d={through(wide(h.crest))} fill="none" stroke="#fff0b8" strokeWidth={h.rim} strokeLinecap="round" className={leafStyles.rim} style={{ ["--rim" as string]: 0.75 }} />}
             {LIFE[h.n]}
           </g>
         ))}

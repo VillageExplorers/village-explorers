@@ -102,7 +102,7 @@
   .trailheadInner { min-height: min(86vh, 800px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; }
   /* The cloud headline takes the full width of the sky; the signposts stand in the meadow below. */
   .trailheadCopy { grid-column: 1 / -1; }
-  .trailheadInner > .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
+  .trailheadInner .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 

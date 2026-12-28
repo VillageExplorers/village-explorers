@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { planJourney, type Leg, type PageMap } from "./journeyMap";
+import { walkScene } from "./walkMotion";
 
 /*
   Draws the path and flies the leaf along it (components/journey/Journey.tsx).
@@ -63,11 +64,13 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
   let total = 0, pos = 0, litDots = 0, litEvents = 0, angle = 0;
   let drawn: SVGSVGElement[] = [];
   let nights: [number, number][] = [];
+  let heroRun = 0;
 
   /* ---------- draw ---------- */
   const draw = () => {
     const map = measure(root);
     if (!map) return;
+    heroRun = map.hero.height - map.hero.stage;
     // The forest sections, where the leaf needs to be light instead of dark.
     const top = root.getBoundingClientRect().top;
     nights = Array.from(root.querySelectorAll(".ve-ground-forest"), (s) => {
@@ -204,8 +207,11 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
   const target = () => {
     const box = root.getBoundingClientRect();
     const vh = innerHeight;
-    // The leaf keeps a little below the middle of the window.
-    const y = -box.top + vh * (root.clientWidth < 720 ? 0.68 : 0.6);
+    // The leaf keeps a little below the middle of the window, and flies on
+    // ahead, up over the horizon, while the camera follows the walkers.
+    const base = root.clientWidth < 720 ? 0.68 : 0.6;
+    const lead = clamp(-box.top / (vh * 1.1), 0, 1) - clamp((-box.top - heroRun) / (vh * 0.7), 0, 1);
+    const y = -box.top + vh * (reduced.matches ? base : base + (0.4 - base) * lead);
     for (const leg of legs) {
       if (y >= leg.to) continue;
       const u = clamp((y - leg.from) / Math.max(1, leg.to - leg.from), 0, 1);
@@ -266,7 +272,9 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
     const land = root.querySelector<HTMLElement>("[data-journey-land]");
     const parts = Array.from(root.querySelectorAll<HTMLElement>("[data-part]"));
     const skies = Array.from(root.querySelectorAll<HTMLElement>("[data-journey-stage] [data-depth]")).filter((el) => el instanceof HTMLElement);
-    const hills = Array.from(root.querySelectorAll<SVGGElement>("[data-journey-land] [data-hill]"));
+    const deck = root.querySelector<HTMLElement>("[data-part]")?.parentElement;
+    const walk = hero && stage ? walkScene(hero, stage) : null;
+    let size = "";
     const RISE = { far: 0.16, mid: 0.34, near: 0.55 } as const;
     let fall = -1;
 
@@ -281,15 +289,24 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
       if (!hero || !stage || !land) return;
       const run = hero.offsetHeight - stage.offsetHeight;
       const s = clamp(stage.getBoundingClientRect().top - hero.getBoundingClientRect().top, 0, run);
-      const p = run > 0 ? s / run : 1;
-      if (Math.abs(p - fall) < 0.0004) return;
-      fall = p;
+      // First the fall through the clouds, then the walk to the signpost.
+      const drop = Math.min(run, deck?.offsetHeight || run);
+      const p = drop > 0 ? clamp(s / drop, 0, 1) : 1;
+      const w = run > drop ? clamp((s - drop) / (run - drop), 0, 1) : 1;
       const H = stage.offsetHeight;
+      const now = `${stage.offsetWidth}x${H}x${root.hasAttribute("data-journey-ready")}`;
+      if (now !== size) {
+        size = now;
+        fall = -1;
+        walk?.measure();
+      }
+      if (Math.abs(p + w - fall) < 0.0002) return;
+      fall = p + w;
       // The valley comes up out of the mist, far hills first.
       const q = clamp((p - 0.16) / 0.84, 0, 1);
       const up = (1 - q) ** 1.6;
       land.style.transform = `translate3d(0, ${(up * 104).toFixed(2)}%, 0)`;
-      hills.forEach((g, i) => gsap.set(g, { y: up * i * 34 }));
+      walk?.update(w, up);
       skies.forEach((el) => {
         el.style.translate = `0 ${(-p * H * (RISE[el.dataset.depth as keyof typeof RISE] ?? 0.3)).toFixed(1)}px`;
       });
@@ -301,7 +318,10 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
       stage.style.setProperty("--fall", p.toFixed(3));
     };
     gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    return () => {
+      gsap.ticker.remove(tick);
+      walk?.stop();
+    };
   });
 
   /* ---------- keep up with the page ---------- */
