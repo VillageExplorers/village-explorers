@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -112,7 +113,7 @@ export default async function AdaptPage({ params, searchParams }: {
               </div>
               <div className="ve-field"><label className="ve-label" htmlFor="a-note">Note for the family</label>
                 <textarea id="a-note" name="personal_note" className="ve-textarea" style={{ minHeight: "4rem" }} /></div>
-              <div className="ve-actions"><button className="ve-btn" type="submit">Create version and add to week</button></div>
+              <div className="ve-actions"><Submit className="ve-btn">Create version and add to week</Submit></div>
             </form>
           </section>
         )}

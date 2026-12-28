@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -55,7 +56,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
                           <input type="hidden" name="family_id" value={r.id} />
                           <label className="ve-sr-only" htmlFor={`reason-${r.id}`}>Reason for access</label>
                           <input id={`reason-${r.id}`} name="reason" className="ve-input" required minLength={5} placeholder="Reason, e.g. onboarding call" style={{ minHeight: 40 }} />
-                          <button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Assign me</button>
+                          <Submit className="ve-btn ve-btn--small ve-btn--secondary">Assign me</Submit>
                         </form>
                       ) : <span className="ve-muted">Ask an admin</span>}
                     </td>
@@ -81,7 +82,7 @@ export default async function Families({ searchParams }: { searchParams: Promise
                   {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                 </select>
               </div>
-              <button className="ve-btn" type="submit">Create family</button>
+              <Submit className="ve-btn">Create family</Submit>
             </form>
           </section>
         )}

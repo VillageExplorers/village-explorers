@@ -1,5 +1,6 @@
 /* Shared message views for the family and admin portals (server components). */
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { AUDIENCE, type MessageRow, type Person, type ThreadRow } from "@/lib/comms";
 import { shortDate } from "@/lib/lesson";
 
@@ -71,7 +72,7 @@ export function ThreadView({ thread, messages, people, me, replyAction, canReply
             <label className="ve-label" htmlFor="reply">Reply</label>
             <textarea id="reply" name="body" className="ve-textarea" required maxLength={5000} rows={4} />
           </div>
-          <div className="ve-actions"><button className="ve-btn" type="submit">Send reply</button></div>
+          <div className="ve-actions"><Submit className="ve-btn">Send reply</Submit></div>
         </form>
       ) : null}
     </div>

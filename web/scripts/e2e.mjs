@@ -739,6 +739,22 @@ try {
     depts.join() === "dashboard,families,learning,communication,forms,resources,memberships,operations,website,settings", depts.join(","));
   check("Dashboard: what needs someone is listed, each with a link",
     (await admin.eval(`[...document.querySelectorAll("[data-testid=needs-you] a")].every(a => a.getAttribute("href").startsWith("/admin/")) && document.querySelectorAll("[data-testid=needs-you] a").length > 2`)));
+  // Saving part-way down a long page: the button says it's working, and the page stays where it was.
+  await admin.go("/admin/help");
+  await admin.waitFor(`Object.keys(document.querySelector("#main form button")).some((k) => k.startsWith("__reactProps"))`);
+  const place = await admin.eval(`(() => { const b = [...document.querySelectorAll("#main button")].filter((x) => x.textContent === "Mark as done").at(-1); b.scrollIntoView({ block: "center" }); window.__busy = false;
+    new MutationObserver(() => { if (document.querySelector("[data-busy]")) window.__busy = true; }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-busy"] });
+    const y = window.scrollY; b.click(); return y; })()`);
+  await admin.waitFor(`!!document.querySelector(".ve-flash--ok")`);
+  await sleep(300);
+  const stayed = await admin.eval("window.scrollY");
+  check("Saving keeps your place on the page and shows it's working", place > 200 && Math.abs(stayed - place) < 5 && (await admin.eval("window.__busy")), `${place} -> ${stayed}`);
+  await admin.eval(`document.querySelector('.ve-admin-nav a[data-dept=memberships]').click()`);
+  await admin.waitFor(`document.querySelector("#main h1")?.textContent === "Memberships"`);
+  await sleep(300);
+  check("The next page after a save opens at its top", (await admin.eval("window.scrollY")) === 0, String(await admin.eval("window.scrollY")));
+  await admin.go("/admin/families/00000000-0000-4000-8000-00000000dead");
+  check("A missing admin page explains itself inside the portal", (await admin.text()).includes("This page isn't available") && (await admin.eval(`!!document.querySelector(".ve-admin-nav a")`)));
   await admin.go("/admin/plans");
   check("Weekly planner: every assigned child has a row, and this week's published plan shows",
     (await admin.eval(`[...document.querySelectorAll("[data-testid=planner] tbody tr")].some(r => r.innerText.includes("Fern") && !!r.querySelector(".is-published"))`)));

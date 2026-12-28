@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { FormAnswers } from "@/components/app/FormFields";
@@ -48,15 +49,15 @@ export default async function FormRequestPage({ params, searchParams }: { params
           <div className="ve-field"><label className="ve-label" htmlFor="rv-note">Note to the family (needed if you send it back)</label>
             <textarea id="rv-note" name="note" className="ve-textarea" rows={2} maxLength={1000} /></div>
           <div className="ve-actions">
-            <button className="ve-btn" name="decision" value="accepted" type="submit">Accept</button>
-            <button className="ve-btn ve-btn--secondary" name="decision" value="returned" type="submit">Send back for changes</button>
+            <Submit className="ve-btn" name="decision" value="accepted">Accept</Submit>
+            <Submit className="ve-btn ve-btn--secondary" name="decision" value="returned">Send back for changes</Submit>
           </div>
         </form>
       )}
       {(r.status === "open" || r.status === "draft" || r.status === "returned") && (
         <form action={reviewFormAction}>
           <input type="hidden" name="request_id" value={r.id} />
-          <button className="ve-linkbtn" name="decision" value="cancelled" type="submit">Cancel this form</button>
+          <Submit className="ve-linkbtn ve-linkbtn--danger" name="decision" value="cancelled">Cancel this form</Submit>
         </form>
       )}
     </div>

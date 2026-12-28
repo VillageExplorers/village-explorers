@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
         </div>
         <div className="ve-actions">
           <a className="ve-btn ve-btn--secondary" href="/" target="_blank" rel="noopener">View website<span className="ve-sr-only"> (opens a new tab)</span></a>
-          {drafts > 0 && <form action={startPreviewAction}><button className="ve-btn" type="submit">Preview {drafts === 1 ? "the draft" : `all ${drafts} drafts`}</button></form>}
+          {drafts > 0 && <form action={startPreviewAction}><Submit className="ve-btn">Preview {drafts === 1 ? "the draft" : `all ${drafts} drafts`}</Submit></form>}
         </div>
       </div>
       <Flash ok={sp.ok} error={sp.error} />

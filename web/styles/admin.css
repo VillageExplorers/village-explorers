@@ -1,10 +1,13 @@
 /*
   Admin portal. Same tokens, type and ve- pieces as everywhere else, tuned
   for work: denser, still, and quick to scan. No atmospheric motion here;
-  the only movement is a short response to the pointer.
+  the only movement is a short response to the pointer, to saving, and to
+  changing page.
 */
 
 /* ---------- Shell ---------- */
+/* A new page starts at its top at once, rather than gliding there. */
+html:has(.ve-admin) { scroll-behavior: auto; }
 .ve-admin { min-height: 100vh; background: var(--ve-parchment); }
 .ve-admin-side { position: relative; z-index: 30; background: var(--ve-forest); color: var(--ve-on-dark); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 0.5rem 1rem; }
 .ve-admin-side a { color: inherit; text-decoration: none; }
@@ -42,6 +45,9 @@
   .ve-admin-who button { color: var(--ve-honey); min-height: 28px; }
 }
 
+/* On a phone the brand, bell and menu stay in reach. */
+@media (max-width: 63.99rem) { .ve-admin-side { position: sticky; top: 0; } .ve-admin .ve-jump { top: 3.75rem; } }
+
 /* ---------- Department bar ---------- */
 .ve-deptbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; min-height: 3.75rem; padding: 0.5rem clamp(1rem, 3vw, 2.25rem) 0; background: var(--ve-sage-tint); border-bottom: 1px solid var(--ve-line); }
 .ve-deptbar-name { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding-bottom: 0.5rem; font: 600 1.125rem/1.2 var(--ve-font-display); color: var(--ve-forest); }
@@ -67,8 +73,85 @@
 .ve-admin .ve-stats--row { margin-bottom: 1.25rem; }
 .ve-admin .ve-stat b { font-size: 1.75rem; }
 .ve-admin .ve-stat span { display: block; line-height: 1.35; margin-top: 0.15rem; }
-.ve-admin .ve-flash { animation: ve-settle 260ms var(--ve-ease); }
+.ve-admin .ve-flash--error { animation: ve-settle 260ms var(--ve-ease); }
 @keyframes ve-settle { from { opacity: 0; transform: translateY(-6px); } }
+
+/* "Saved" sits at the bottom of the window, wherever you are on the page, then leaves. */
+.ve-admin-main .ve-flash--ok { position: fixed; z-index: 60; left: 50%; bottom: 1.5rem; translate: -50% 0; width: max-content; max-width: min(34rem, calc(100vw - 2rem)); margin: 0; padding: 0.8rem 1.25rem; border-radius: 14px; background: var(--ve-forest-deep); color: var(--ve-parchment); box-shadow: 0 0 0 1px rgb(247 243 232 / 0.25), 0 18px 36px -14px rgb(36 57 44 / 0.7); animation: ve-saved 7s var(--ve-ease) both; }
+@keyframes ve-saved { 0% { opacity: 0; transform: translateY(12px); } 4%, 95% { opacity: 1; transform: none; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .ve-admin-main .ve-flash--ok { animation: none; } }
+@media (min-width: 64rem) { .ve-admin-main .ve-flash--ok { left: calc(50% + 8.25rem); max-width: 34rem; } }
+
+/* The thin bar while the next page is on its way. */
+.ve-going { position: fixed; z-index: 70; inset: 0 0 auto; height: 3px; background: var(--ve-honey); transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity 200ms ease-out; pointer-events: none; }
+.ve-going[data-on] { opacity: 1; transform: scaleX(0.9); transition: transform 6s cubic-bezier(0.1, 0.7, 0.2, 1) 100ms, opacity 1ms 100ms; }
+
+.ve-oops { max-width: 38rem; }
+.ve-oops h1, .ve-oops p { margin: 0; }
+.ve-oops h1 { font-size: var(--ve-step-3); line-height: 1.1; }
+
+/* Where you came from. */
+.ve-admin .ve-breadcrumb { margin: 0 0 0.6rem; }
+.ve-admin .ve-breadcrumb::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; margin-right: 0.45em; border: solid var(--ve-sage-ink); border-width: 0 0 2px 2px; rotate: 45deg; translate: 0 -0.12em; }
+.ve-admin .ve-breadcrumb a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.ve-admin .ve-page-head .ve-eyebrow { margin-bottom: 0.35rem; }
+.ve-admin .ve-stack > .ve-breadcrumb, .ve-admin .ve-stack > .ve-page-head { margin-bottom: calc(1.25rem - var(--ve-space-5)); }
+.ve-admin .ve-stack > .ve-breadcrumb { margin-bottom: calc(0.6rem - var(--ve-space-5)); }
+
+/* One look for every label, whatever case the record uses. */
+.ve-admin .ve-tag { letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.ve-admin .ve-tag::first-letter { text-transform: uppercase; }
+
+/* Everyday text buttons are green like links; only the ones that take something away are clay. */
+.ve-admin-main .ve-linkbtn { color: var(--ve-forest); text-decoration-color: var(--ve-honey); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.ve-admin-main .ve-linkbtn--danger { color: var(--ve-clay-ink); text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+.ve-admin-main .ve-linkbtn:disabled { opacity: 0.4; cursor: default; }
+.ve-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1.5px solid var(--ve-line); border-radius: 10px; background: var(--ve-card); color: var(--ve-forest); font: 800 1rem/1 var(--ve-font-body); cursor: pointer; transition: background 140ms ease-out, border-color 140ms ease-out; }
+.ve-iconbtn:hover:not(:disabled) { background: var(--ve-sage-tint); border-color: var(--ve-sage); }
+.ve-iconbtn:disabled { opacity: 0.3; cursor: default; }
+
+.ve-admin select:is(.ve-input, .ve-select) { appearance: none; padding-right: 2.4rem; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23304D3B' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.85rem center; background-size: 1rem; }
+.ve-admin input[type="checkbox"], .ve-admin input[type="radio"] { accent-color: var(--ve-forest); }
+.ve-admin :is(.ve-input, .ve-textarea, .ve-select) { transition: border-color 140ms ease-out; }
+.ve-admin :is(.ve-input, .ve-textarea, .ve-select):hover:not(:disabled) { border-color: var(--ve-sage-ink); }
+.ve-tabs-intro { margin: 0 0 1rem; }
+
+/* The question list in the form builder. */
+.ve-questions caption { text-align: left; padding-bottom: 0.75rem; font-weight: 800; }
+.ve-questions .ve-hint { font-weight: 400; }
+.ve-admin .ve-questions td { vertical-align: middle; padding-block: 0.5rem; }
+.ve-questions td:first-child { width: 1.75rem; color: var(--ve-text-muted); font-weight: 700; }
+.ve-questions td:nth-child(3) { width: 34%; }
+.ve-questions td:last-child { width: 4.5rem; }
+.ve-questions .ve-check { justify-content: center; }
+@media (min-width: 48rem) { .ve-questions .ve-check span { display: none; } }
+@media (max-width: 47.99rem) {
+  .ve-admin .ve-questions caption { display: block; }
+  .ve-admin .ve-questions tr:not([hidden]) { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: 0.5rem; align-items: center; }
+  .ve-admin .ve-questions tr[hidden] { display: none; }
+  .ve-admin .ve-questions td { width: auto; padding: 0; }
+  .ve-admin .ve-questions td:nth-child(2) { grid-column: 2 / -1; }
+  .ve-admin .ve-questions td:nth-child(3) { grid-column: 2; }
+}
+
+/* Lists of things with a status: tidy rows on a phone instead of one line per fact. */
+.ve-row-links { white-space: nowrap; }
+.ve-row-links form, .ve-movers form { display: inline-block; }
+.ve-row-links form { margin-left: 1rem; }
+.ve-movers { white-space: nowrap; text-align: right; }
+.ve-admin .ve-table .ve-movers { padding-block: 0.35rem; }
+.ve-movers form + form { margin-left: 0.4rem; }
+@media (min-width: 48rem) { .ve-admin .ve-table--lines td { vertical-align: middle; } .ve-admin .ve-table--lines tbody th { vertical-align: middle; } }
+@media (max-width: 47.99rem) {
+  .ve-admin .ve-table--lines tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; padding: 0.85rem 0; }
+  .ve-admin .ve-table--lines tr:first-child { border-top: 0; }
+  .ve-admin .ve-table--lines :is(td, th) { width: auto; padding: 0; }
+  .ve-admin .ve-table--lines tbody th, .ve-admin .ve-table--lines td[data-label="Title"] { flex: 1 0 100%; }
+  .ve-admin .ve-table--lines td:is([data-label="Title"], [data-label="Type"], [data-label="Status"])::before { content: none; }
+  .ve-admin .ve-table--lines .ve-wide-only { display: none; }
+  .ve-admin .ve-table--lines .ve-movers { margin-left: auto; }
+  .ve-admin .ve-notice { flex-wrap: wrap; }
+}
 
 /* A row's name is a name, not a column heading. */
 .ve-admin .ve-table tbody th { font: 700 0.9375rem/1.4 var(--ve-font-body); letter-spacing: 0; text-transform: none; color: var(--ve-forest); padding: 0.75rem 0.75rem 0.75rem 0; border-top: 1px solid var(--ve-line); vertical-align: top; }
@@ -93,6 +176,7 @@
 .ve-jump a { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; border-radius: 10px; font-size: 0.9375rem; font-weight: 700; text-decoration: none; color: var(--ve-sage-ink); }
 .ve-jump a:hover { background: var(--ve-sage-tint); color: var(--ve-forest); }
 .ve-admin :is(section, h2)[id] { scroll-margin-top: 4.5rem; }
+@media (max-width: 63.99rem) { .ve-admin :is(section, h2)[id] { scroll-margin-top: 8rem; } }
 
 .ve-audit { list-style: none; margin: 0; padding: 0; display: grid; }
 .ve-audit li { display: grid; grid-template-columns: 4rem 1fr; gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--ve-line); }

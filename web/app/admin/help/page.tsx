@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -89,7 +90,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ o
                   <Link className="ve-btn ve-btn--small" href={x.href}>Open</Link>
                   <form action={tourStepAction}>
                     <input type="hidden" name="step" value={x.key} /><input type="hidden" name="done" value={done.has(x.key) ? "0" : "1"} />
-                    <button className="ve-linkbtn" type="submit">{done.has(x.key) ? "Mark as not done" : "Mark as done"}</button>
+                    <Submit className="ve-linkbtn">{done.has(x.key) ? "Mark as not done" : "Mark as done"}</Submit>
                   </form>
                 </div>
               </li>

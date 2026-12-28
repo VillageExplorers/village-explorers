@@ -78,6 +78,13 @@
 .ve-inline-form { display: flex; flex-wrap: wrap; gap: var(--ve-space-3); align-items: end; }
 .ve-inline-form .ve-field { flex: 1 1 12rem; }
 .ve-form-grid { display: grid; gap: var(--ve-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+/* Saving: the pressed button keeps its size and shows a turning ring after a beat. */
+.ve-btn[data-busy][aria-disabled="true"] { opacity: 1; cursor: progress; }
+.ve-btn[data-busy]::before, .ve-linkbtn[data-busy]::before { content: ""; flex: none; display: inline-block; width: 0.95em; height: 0.95em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: 0; animation: ve-busy 700ms linear infinite, ve-busy-in 1ms 140ms forwards; }
+.ve-btn[data-busy]::before { margin-left: -0.35em; }
+.ve-linkbtn[data-busy]::before { margin-right: 0.35em; vertical-align: -0.1em; }
+@keyframes ve-busy { to { transform: rotate(1turn); } }
+@keyframes ve-busy-in { to { opacity: 1; } }
 .ve-linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--ve-clay-ink); text-decoration: underline; cursor: pointer; }
 .ve-empty { padding: var(--ve-space-5); border: 1.5px dashed var(--ve-line-strong); border-radius: var(--ve-radius-panel); color: var(--ve-text-muted); text-align: center; }
 .ve-prose-pre { white-space: pre-wrap; margin: 0; }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -68,7 +69,7 @@ export default async function Planner({ searchParams }: { searchParams: Promise<
                         ) : i === 0 ? <span className="ve-meta">Not planned</span> : (
                           <form action={createPlanAction}>
                             <input type="hidden" name="child_id" value={c.id} /><input type="hidden" name="week_start" value={w} />
-                            <button className="ve-week-cell is-empty" type="submit" aria-label={`Plan ${names[i].toLowerCase()} for ${c.first_name}`}><strong>+ Plan it</strong></button>
+                            <Submit className="ve-week-cell is-empty" aria-label={`Plan ${names[i].toLowerCase()} for ${c.first_name}`}><strong>+ Plan it</strong></Submit>
                           </form>
                         )}
                       </td>

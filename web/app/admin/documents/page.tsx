@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { DOC_KIND, listDocuments } from "@/lib/comms";
@@ -38,7 +39,7 @@ export default async function Documents({ searchParams }: { searchParams: Promis
             {kinds.map((k) => <option key={k} value={k}>{DOC_KIND[k]}</option>)}
           </select>
         </div>
-        <button className="ve-btn ve-btn--secondary" type="submit">Show</button>
+        <Submit className="ve-btn ve-btn--secondary">Show</Submit>
         {(kind || find) && <Link className="ve-textlink" href="/admin/documents">Clear</Link>}
       </form>
       {docs.length === 0 ? <p className="ve-empty">{all.length ? "No documents match. Try a different word or type." : "No documents yet. Upload one from a family's page."}</p> : (

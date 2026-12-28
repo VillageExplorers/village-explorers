@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -252,7 +253,7 @@ export default async function Operations({ searchParams }: { searchParams: Promi
                   <div className="ve-field"><label className="ve-label" htmlFor={`s-${c.id}`}>Status</label>
                     <select id={`s-${c.id}`} name="status" className="ve-input" defaultValue={c.status}>{Object.entries(COST_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
                   <input type="hidden" name="note" value={c.owner_note} />
-                  <button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save</button>
+                  <Submit className="ve-btn ve-btn--small ve-btn--secondary">Save</Submit>
                 </form>
               ))}
             </div>

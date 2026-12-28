@@ -1,3 +1,4 @@
+import { Submit } from "@/components/app/Submit";
 import { saveResourceAction } from "@/app/admin/resource-actions";
 import { AGE_BANDS, SETTINGS, SUPPORT, TRAINING_CATEGORIES, type Collection, type Resource } from "@/lib/resources";
 
@@ -105,7 +106,7 @@ export function ResourceForm({ collection, r }: { collection: Collection; r?: Re
           <input id="rs-pos" name="position" type="number" min={0} max={9999} className="ve-input" defaultValue={r?.position ?? 0} /></div>
       </div>
       <Text id="rs-tags" name="tags" label="Tags (optional)" v={(r?.tags ?? []).join(", ")} hint="Separate with commas." />
-      <div className="ve-actions"><button className="ve-btn" type="submit">{r ? "Save changes" : "Save as draft"}</button></div>
+      <div className="ve-actions"><Submit className="ve-btn">{r ? "Save changes" : "Save as draft"}</Submit></div>
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -67,7 +68,7 @@ export default async function Feedback({ searchParams }: { searchParams: Promise
                     <label className="ve-label" htmlFor={`n-${f.id}`}>Reply to the family (optional)</label>
                     <input id={`n-${f.id}`} name="note" className="ve-input" maxLength={600} />
                   </div>
-                  <button className="ve-btn ve-btn--small" type="submit">Mark reviewed</button>
+                  <Submit className="ve-btn ve-btn--small">Mark reviewed</Submit>
                 </form>
               )}
               {f.kind === "observation" && (

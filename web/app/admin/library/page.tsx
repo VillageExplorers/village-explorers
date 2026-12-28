@@ -34,13 +34,13 @@ export default async function Library({ searchParams }: { searchParams: Promise<
       </nav>
       <section className="ve-card ve-box">
         {rows.length === 0 ? <p className="ve-empty">Nothing here yet.</p> : (
-          <table className="ve-table">
+          <table className="ve-table ve-table--lines">
             <thead><tr><th>Title</th><th>Type</th><th>Ages</th><th>Versions</th><th>Used in plans</th><th>Status</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td data-label="Title"><Link className="ve-textlink" href={`/admin/library/${r.id}`}>{r.title}</Link>{r.copy_of ? <div className="ve-meta">Copy of {r.copy_of}</div> : null}</td>
-                  <td data-label="Type">{r.kind}{r.theme ? ` · ${r.theme}` : ""}</td>
+                  <td data-label="Type">{r.kind === "lesson" ? "Lesson" : "Activity"}{r.theme ? ` · ${r.theme}` : ""}</td>
                   <td data-label="Ages">{r.age_min}–{r.age_max}{r.minutes ? ` · ${r.minutes} min` : ""}</td>
                   <td data-label="Versions">{r.versions}</td>
                   <td data-label="Used in plans">{r.uses}</td>

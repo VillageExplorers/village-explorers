@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { SectionEditor } from "@/components/site-editor/SectionEditor";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -36,7 +37,7 @@ export default async function WebsiteSectionPage({ params, searchParams }: Props
   const restore = (revision: string, label: string) => (
     <form action={restoreVersionAction} data-replaces-draft>
       <input type="hidden" name="section" value={section} /><input type="hidden" name="rev" value={rev} /><input type="hidden" name="revision" value={revision} />
-      <button className="ve-linkbtn" type="submit">Load as a draft<span className="ve-sr-only">: {label}</span></button>
+      <Submit className="ve-linkbtn">Load as a draft<span className="ve-sr-only">: {label}</span></Submit>
     </form>
   );
 
@@ -60,7 +61,7 @@ export default async function WebsiteSectionPage({ params, searchParams }: Props
             <p>Go back to what visitors see now. The draft can&apos;t be recovered.</p>
             <form action={discardDraftAction} data-replaces-draft>
               <input type="hidden" name="section" value={section} /><input type="hidden" name="rev" value={rev} />
-              <button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Discard draft</button>
+              <Submit className="ve-btn ve-btn--small ve-btn--secondary">Discard draft</Submit>
             </form>
           </section>
         ) : null}
