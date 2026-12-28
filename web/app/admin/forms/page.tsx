@@ -26,9 +26,10 @@ export default async function AdminForms({ searchParams }: { searchParams: Promi
       <div className="ve-page-head">
         <div>
           <h1>Forms</h1>
-          <p className="ve-muted">Build a form once, send it to any family you&apos;re assigned to. Upload documents from a family&apos;s page.</p>
+          <p className="ve-muted">Build a form once, send it to any family you&apos;re assigned to. Have it in Word or as a PDF already? Start from the document.</p>
         </div>
-        {admin && <Link className="ve-btn" href="/admin/forms/templates/new">New form</Link>}
+        {admin && <div className="ve-actions"><Link className="ve-btn" href="/admin/forms/from-document">Start from a document</Link>
+          <Link className="ve-btn ve-btn--secondary" href="/admin/forms/templates/new">Blank form</Link></div>}
       </div>
       <Flash ok={sp.ok} error={sp.error} />
       <div className="ve-stack">

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { readSession } from "@/lib/auth/service";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
-import { fileResponseHeaders, readFileBytes } from "@/lib/storage";
+import { fileResponseHeaders, fileStream, readFileBytes } from "@/lib/storage";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!doc) return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   try {
     const bytes = await readFileBytes(doc.storage_path);
-    return new NextResponse(Buffer.from(bytes), { headers: fileResponseHeaders(doc.storage_path, doc.filename) });
+    return new NextResponse(fileStream(bytes), { headers: fileResponseHeaders(doc.storage_path, doc.filename) });
   } catch {
     return NextResponse.json({ error: "not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }

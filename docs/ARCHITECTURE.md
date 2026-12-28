@@ -75,7 +75,7 @@ village-explorers/          git repo (own history, separate from astroe-group)
 | Family inquiry form | Interface and validation only. Submitting stores nothing, and says so. | A server action, an inquiries table, spam protection, a reviewed privacy notice. |
 | Payments | No checkout. Admins set membership status. `assertStripeTestMode()` refuses any live key. | Stripe test-mode account; Checkout and a signed webhook that updates `family_memberships`. |
 | Messages | Tables and policies exist (family to team). No screens. The mockup's caregiver-to-caregiver threads are not modelled. | Decide who may message whom, per child. |
-| Documents other than photos | Policies and storage exist; only photo upload has a screen. | Admin upload screen for learning packets and consent forms. |
+| Fillable versions of scans | PDF and Word documents with real text become draft forms (docs/UPLOADS.md). | Reading scanned pages needs text recognition, not built. |
 | Founder photos | Authentic photographs (web/public/founders). | Done. |
 | Search indexing | The whole site is `noindex`. | Remove the robots setting in `app/layout.tsx` at launch. |
 

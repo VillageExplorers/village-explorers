@@ -1,30 +1,40 @@
 "use client";
 
-/* Form template editor: title, scope, signature and up to 12 questions. */
+/* Form template editor: title, scope, signature, and the questions, headings and notes in order. */
 import { useState } from "react";
 import { Submit } from "@/components/app/Submit";
-import type { FormField } from "@/lib/comms";
+import { hasOptions, isStatic, MAX_FIELDS, type FieldType, type FormField } from "@/lib/formFields";
 
-const TYPES: { v: FormField["type"]; label: string }[] = [
+const TYPES: { v: FieldType; label: string }[] = [
   { v: "text", label: "Short answer" },
   { v: "long_text", label: "Paragraph" },
   { v: "yes_no", label: "Yes or no" },
+  { v: "choice", label: "Pick one" },
+  { v: "checks", label: "Pick any" },
   { v: "date", label: "Date" },
-  { v: "file", label: "File upload (PDF or image)" },
+  { v: "file", label: "File upload" },
+  { v: "heading", label: "Heading (no answer)" },
+  { v: "note", label: "Instructions (no answer)" },
 ];
+type Row = { id: number; type: FieldType; f?: FormField };
 
 export function FormBuilder({ action, template, disabled }: {
   action: (fd: FormData) => Promise<void>;
   template?: { id: string; title: string; description: string; scope: string; requires_signature: boolean; fields: FormField[] };
   disabled?: boolean;
 }) {
-  const rows = Array.from({ length: Math.max(12, (template?.fields.length ?? 0) + 3) }, (_, i) => template?.fields[i]);
-  // Every row is always in the form; the unused ones stay out of sight until asked for.
-  const [shown, setShown] = useState(Math.min(rows.length, Math.max(3, (template?.fields.length ?? 0) + (disabled ? 0 : 1))));
+  const [rows, setRows] = useState<Row[]>(() => {
+    const have = (template?.fields ?? []).map((f, id): Row => ({ id, type: f.type, f }));
+    const spare = disabled ? 0 : Math.max(have.length < MAX_FIELDS ? 1 : 0, 3 - have.length);
+    return [...have, ...Array.from({ length: spare }, (_, n): Row => ({ id: have.length + n, type: "text" }))];
+  });
+  const add = () => setRows([...rows, { id: Math.max(-1, ...rows.map((r) => r.id)) + 1, type: "text" }]);
+  const up = (i: number) => setRows(rows.map((r, n) => (n === i - 1 ? rows[i] : n === i ? rows[i - 1] : r)));
+
   return (
     <form action={action} className="ve-card ve-box ve-form">
       {template && <input type="hidden" name="id" value={template.id} />}
-      <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "1rem" }}>
+      <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "1rem", minWidth: 0 }}>
         <div className="ve-field"><label className="ve-label" htmlFor="ft-title">Title</label>
           <input id="ft-title" name="title" className="ve-input" required minLength={3} maxLength={120} defaultValue={template?.title} /></div>
         <div className="ve-field"><label className="ve-label" htmlFor="ft-desc">What it&apos;s for (families see this)</label>
@@ -39,28 +49,36 @@ export function FormBuilder({ action, template, disabled }: {
             <input type="checkbox" name="requires_signature" defaultChecked={template?.requires_signature ?? true} /> A guardian signs by typing their name
           </label>
         </div>
-        <div className="ve-table-wrap">
-          <table className="ve-table ve-questions">
-            <caption>Questions <span className="ve-hint">(a blank row is skipped)</span></caption>
-            <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Answer type</th><th scope="col">Required</th></tr></thead>
-            <tbody>
-              {rows.map((f, i) => (
-                <tr key={i} hidden={i >= shown}>
-                  <td>{i + 1}{f && <input type="hidden" name={`key_${i}`} value={f.key} />}</td>
-                  <td><input aria-label={`Question ${i + 1}`} name={`label_${i}`} className="ve-input" maxLength={200} defaultValue={f?.label} /></td>
-                  <td>
-                    <select aria-label={`Answer type for question ${i + 1}`} name={`type_${i}`} className="ve-input" defaultValue={f?.type ?? "text"}>
-                      {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
-                    </select>
-                  </td>
-                  <td><label className="ve-check"><input aria-label={`Question ${i + 1} is required`} type="checkbox" name={`required_${i}`} defaultChecked={f?.required ?? false} /><span aria-hidden="true">Required</span></label></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!disabled && shown < rows.length && (
-          <button type="button" className="ve-btn ve-btn--small ve-btn--secondary" style={{ justifySelf: "start" }} onClick={() => setShown(shown + 1)}>Add a question</button>
+        <div className="ve-qlist-head"><strong>Questions</strong> <span className="ve-hint">(a blank one is skipped)</span></div>
+        <ol className="ve-qlist">
+          {rows.map((r, i) => (
+            <li key={r.id} data-kind={isStatic(r.type) ? "words" : "question"}>
+              {r.f && <input type="hidden" name={`key_${i}`} value={r.f.key} />}
+              <div className="ve-qmain">
+                {r.type === "note"
+                  ? <textarea aria-label={`Instructions ${i + 1}`} name={`label_${i}`} className="ve-textarea" rows={Math.min(8, Math.max(3, Math.ceil((r.f?.label.length ?? 0) / 45) + (r.f?.label.split("\n").length ?? 0)))} maxLength={2000} defaultValue={r.f?.label} />
+                  : <input aria-label={`Question ${i + 1}`} name={`label_${i}`} className="ve-input" maxLength={200} defaultValue={r.f?.label} />}
+                <select aria-label={`Answer type for question ${i + 1}`} name={`type_${i}`} className="ve-input" defaultValue={r.type}
+                  onChange={(e) => { const type = e.target.value as FieldType; setRows(rows.map((x) => (x.id === r.id ? { ...x, type } : x))); }}>
+                  {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
+                </select>
+              </div>
+              {hasOptions(r.type) && (
+                <label className="ve-field"><span className="ve-hint">Choices, one on each line</span>
+                  <textarea name={`options_${i}`} className="ve-textarea" rows={Math.min(8, Math.max(3, r.f?.options?.length ?? 0))} defaultValue={r.f?.options?.join("\n")} /></label>
+              )}
+              <div className="ve-qacts">
+                {!isStatic(r.type) && r.type !== "checks" && <label className="ve-check"><input type="checkbox" name={`required_${i}`} defaultChecked={r.f?.required ?? false} /> Required<span className="ve-sr-only">, question {i + 1}</span></label>}
+                {!disabled && <span>
+                  {i > 0 && <button type="button" className="ve-linkbtn" onClick={() => up(i)}>Move up<span className="ve-sr-only"> question {i + 1}</span></button>}
+                  <button type="button" className="ve-linkbtn ve-linkbtn--danger" onClick={() => setRows(rows.filter((x) => x.id !== r.id))}>Remove<span className="ve-sr-only"> question {i + 1}</span></button>
+                </span>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        {!disabled && rows.length < MAX_FIELDS && (
+          <button type="button" className="ve-btn ve-btn--small ve-btn--secondary" style={{ justifySelf: "start" }} onClick={add}>Add a question</button>
         )}
         <p className="ve-hint">Avoid asking for more than you need. Medical and support details are visible only to the child&apos;s guardians and the assigned team.</p>
         <div className="ve-actions"><Submit className="ve-btn">Save form</Submit></div>

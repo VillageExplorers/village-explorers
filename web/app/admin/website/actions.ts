@@ -15,7 +15,7 @@ import { friendly } from "@/lib/lesson";
 import { runStaff, uuid } from "@/lib/server/run";
 import { cleanJpeg, PHOTO_HEIGHT, PHOTO_WIDTH } from "@/lib/site/jpeg";
 import { defaultContent, isSection, SECTIONS, validate, type Errors } from "@/lib/site/sections";
-import { MAX_UPLOAD_BYTES, putFile } from "@/lib/storage";
+import { putFile } from "@/lib/storage";
 
 export type EditorState = { ok?: string; error?: string; errors?: Errors; rev: number; status?: "draft" | "live"; at: number };
 
@@ -106,7 +106,7 @@ export async function uploadPhotoAction(fd: FormData): Promise<{ photo?: string;
     if (fd.get("confirm") !== "yes") throw new Error("Confirm who is in the photo first.");
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Choose a photo.");
-    if (f.size > MAX_UPLOAD_BYTES) throw new Error("Photos can be up to 5 MB.");
+    if (f.size > 4 * 1024 * 1024) throw new Error("That photo couldn't be prepared. Try another one."); // the editor already made it small
     const img = cleanJpeg(new Uint8Array(await f.arrayBuffer()));
     if (!img || img.width !== PHOTO_WIDTH || img.height !== PHOTO_HEIGHT) throw new Error("That photo couldn't be prepared. Try another one.");
     const id = randomUUID();

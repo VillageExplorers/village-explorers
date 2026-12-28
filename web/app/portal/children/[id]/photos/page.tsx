@@ -1,3 +1,4 @@
+import { FileField } from "@/components/app/FileField";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -48,8 +49,7 @@ export default async function Photos({ params, searchParams }: { params: Promise
           <h2>Add a photo</h2>
           <p className="ve-notice" role="note">Development build: use fictional test images only, never real photos of children.</p>
           <input type="hidden" name="child_id" value={id} />
-          <div className="ve-field"><label className="ve-label" htmlFor="ph">Photo (JPEG, PNG or WebP, up to 5 MB)</label>
-            <input id="ph" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="ve-input" required /></div>
+          <FileField name="photo" label="Photo" kind="photo" required />
           <fieldset className="ve-chips">
             <legend className="ve-label">Who can see it</legend>
             <label className="ve-chip"><input type="radio" name="share" value="team" defaultChecked /><span>Bianca and Alex only</span></label>

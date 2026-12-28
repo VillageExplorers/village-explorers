@@ -10,6 +10,9 @@ import {
 } from "../../actions";
 import { sendFormAction, staffStartThreadAction, staffUploadDocumentAction } from "../../comms-actions";
 import { ThreadList } from "@/components/app/Messages";
+import { FileField } from "@/components/app/FileField";
+import { MakeFillable } from "@/components/app/MakeFillable";
+import { canBeFillable } from "@/lib/uploadRules";
 import { DOC_KIND, listDocuments, listFormRequests, listThreads, STAFF_FORM_STATUS } from "@/lib/comms";
 import {
   approveRecoveryAction, cancelRecoveryAction, logPlanningTimeAction, openRecoveryAction, recordTestBillingAction,
@@ -368,6 +371,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   <li key={doc.id} className="ve-row">
                     <a className="ve-textlink" href={`/api/files/${doc.id}`}>{doc.filename}</a>
                     <span className="ve-meta">{doc.form ? `Answer to "${doc.form}"` : DOC_KIND[doc.kind]}{doc.child ? ` · ${doc.child}` : ""}{doc.shared_with ? ` · shared with ${doc.shared_with}` : ""} · {shortDate(doc.created_at)}</span>
+                    {s.staffRole !== "educator" && !doc.form && canBeFillable(doc.filename) && <MakeFillable id={doc.id} source="document" back={`/admin/families/${id}`} />}
                   </li>
                 ))}
               </ul>
@@ -391,8 +395,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   </select>
                 </div>
               </div>
-              <div className="ve-field"><label className="ve-label" htmlFor="ud-f">File (PDF or image, up to 5 MB, fictional test files only)</label>
-                <input id="ud-f" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required /></div>
+              <FileField name="file" label="Files" multiple required hint="Fictional test files only, for now." />
               <label className="ve-check"><input type="checkbox" name="share" value="caregivers" /> Caregivers with document access can see it too</label>
               {d.caregivers.length > 0 && (
                 <div className="ve-field">
