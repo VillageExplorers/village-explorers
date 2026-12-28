@@ -1,0 +1,134 @@
+/* One path from the clouds to the lantern (components/journey/Journey.tsx). */
+.journey { position: relative; isolation: isolate; }
+
+/* Back to front: section grounds, the path, clouds on the seams, content. */
+.path { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
+.journey :global(.ve-section > .ve-container) { position: relative; z-index: 2; }
+.leg { position: absolute; left: 0; top: 0; overflow: visible; }
+
+.bed { fill: none; stroke: var(--ve-honey); stroke-opacity: 0.24; stroke-width: 26; stroke-linecap: round; }
+.sky .bed { stroke: #fffaf0; stroke-opacity: 0.34; stroke-width: 9; }
+.hill .bed { stroke-width: 0; }
+.dot { fill: var(--ve-honey); opacity: 0.32; transform-box: fill-box; transform-origin: center; scale: 0.6; transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), opacity 0.3s; }
+.dot.lit { opacity: 1; scale: 1; }
+.sky .dot { fill: #fffdf4; opacity: 0; }
+.sky .dot.lit { opacity: 0.95; }
+.hill .dot { opacity: 0; fill: #f3cf74; }
+.hill .dot.lit { opacity: 1; }
+.growth { transform-box: fill-box; transform-origin: 50% 100%; scale: 0; transition: scale 0.7s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.growth.lit { scale: 1; }
+
+/* ---------- the leaf ---------- */
+.leaf { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.leaf svg {
+  position: absolute;
+  width: 50px;
+  max-width: none;
+  height: 56px;
+  left: -25px;
+  top: -28px;
+  overflow: visible;
+  filter: drop-shadow(-3px 7px 5px rgb(36 57 44 / 0.28));
+  animation: flutter 3.6s ease-in-out infinite;
+}
+/* Over the evening sections the leaf catches the lantern light. */
+.leaf svg path { transition: fill 0.5s, stroke 0.5s; }
+.leaf[data-night] svg path { fill: var(--ve-sage); stroke: var(--ve-parchment); }
+.leaf[data-night] svg path:first-child { fill: none; stroke: var(--ve-sage); }
+@keyframes flutter {
+  0%, 100% { transform: rotate(-7deg) scaleX(1); }
+  35% { transform: rotate(5deg) scaleX(0.86); }
+  65% { transform: rotate(9deg) scaleX(1); }
+}
+
+/* ---------- waymarkers ---------- */
+.stops { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
+.journey[data-journey-ready] .stops { visibility: visible; }
+.stops ol { list-style: none; margin: 0; padding: 0; }
+.stops li { position: absolute; left: 0; top: 0; }
+.stops a {
+  position: absolute;
+  left: -27px;
+  top: -27px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  pointer-events: auto;
+  text-decoration: none;
+  color: var(--ve-sage-ink);
+  background: var(--ve-card);
+  box-shadow: 0 0 0 3px var(--ve-sage-tint), var(--ve-shadow-card);
+  transition: background 0.4s, color 0.4s, box-shadow 0.4s, scale 0.6s cubic-bezier(0.3, 1.9, 0.5, 1);
+  scale: 0.8;
+}
+.stops li[data-lit] a { scale: 1; color: var(--ve-parchment); background: var(--ve-forest); box-shadow: 0 0 0 3px var(--ve-honey), 0 0 26px 6px rgb(234 198 107 / 0.45); }
+.stops svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stopLabel {
+  position: absolute;
+  top: calc(100% + 8px);
+  white-space: nowrap;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  background: var(--ve-forest);
+  color: var(--ve-parchment);
+  font: 800 0.8125rem/1.2 var(--ve-font-body);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.stops a:hover .stopLabel, .stops a:focus-visible .stopLabel { opacity: 1; }
+
+/* A clearing above each section for the path to cross. */
+.journey :global(.ve-section) { padding-top: calc(var(--ve-section-y) + clamp(3.25rem, 6vw, 6.5rem)); }
+
+/* ---------- the opening: head in the clouds ---------- */
+.track { position: absolute; inset: 0; }
+.stage { position: absolute; inset: 0; overflow: clip; }
+.deck { position: absolute; inset: 0; pointer-events: none; display: none; }
+.deckCloud { position: absolute; will-change: transform; }
+.deckCloud svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mist {
+  position: absolute;
+  inset: -12% 0 28%;
+  background: linear-gradient(180deg, transparent, rgb(255 250 240 / 0.75) 26%, rgb(255 252 246 / 0.92) 46%, rgb(255 250 240 / 0.5) 68%, transparent);
+}
+
+/* The lantern lights when the leaf comes home. */
+.journey :global([data-journey-end]) { transition: filter 1.2s, scale 0.9s cubic-bezier(0.3, 1.7, 0.5, 1); filter: brightness(0.72) saturate(0.7); }
+.journey :global([data-journey-end][data-lit]) { filter: drop-shadow(0 0 26px rgb(255 224 140 / 0.85)); scale: 1.08; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The scene holds still in the window while you come down through it. */
+  .journey { --stage: calc(100svh - var(--ve-header-h)); --descent: 135svh; }
+  .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
+  .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 72%, var(--ve-parchment) 90%); }
+  .journey :global([data-journey-land]) { will-change: transform; transform: translateY(104%); }
+  .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--descent); }
+  .deckFront { z-index: 1; }
+  /* Words up in the sky; the signpost and the founders' note down in the valley. */
+  .heroInner { height: 100%; padding-top: clamp(2.25rem, 1rem + 4vw, 4rem); grid-template-rows: auto 1fr auto; align-items: start; z-index: 2; pointer-events: none; }
+  .heroInner > * { pointer-events: auto; }
+  .heroInner > :global([data-signpost]) { align-self: end; }
+  .journey :global([data-scene="trail-dot"]) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaf { display: none; }
+  /* The hero keeps its original single view and its own trail over the hills. */
+  .sky, .hill { visibility: hidden; }
+  .dot, .growth, .stops a { transition: none; }
+}
+@media (max-width: 45rem) {
+  .bed { stroke-width: 15; }
+  .leaf svg { width: 38px; height: 43px; left: -19px; top: -21px; transition: scale 0.4s; }
+  /* Beside a section there is only a narrow verge to fly in. */
+  .leaf[data-verge] svg { scale: 0.7; }
+  .stops a { width: 46px; height: 46px; left: -23px; top: -23px; }
+  .deckCloud { min-width: 78%; }
+  /* Room in the sky above the words for the sunrise, as in the hero itself. */
+  .journey .heroInner { padding-top: 5.25rem; }
+  /* Higher hills, so the signpost stands on them. */
+  .journey :global([data-journey-land]) { height: 84%; }
+  @media (prefers-reduced-motion: no-preference) { .journey { --descent: 120svh; } }
+}

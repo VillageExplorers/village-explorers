@@ -81,12 +81,14 @@ export function PageMotion() {
           windCleanup();
         };
 
+        // On the homepage the descent (components/journey/journeyMotion.ts) owns depth.
+        const scrollDepthOn = !hero.closest("[data-journey]");
         // Depth on scroll, kept very restrained. These move wrapper elements
         // that nothing else animates, so they never fight the intro (the old
         // sun jumped back behind its cloud because both used the same property).
         const scrollDepth = (sel: string, vars: gsap.TweenVars) => {
           const els = q(sel);
-          if (els.length) gsap.to(els, { ...vars, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
+          if (els.length && scrollDepthOn) gsap.to(els, { ...vars, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
         };
         scrollDepth("[data-sun-stage]", { y: -30 });
         scrollDepth('[data-depth="far"]', { y: -16 });

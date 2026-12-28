@@ -5,7 +5,7 @@ import { trailStops } from "@/content/explore";
 import { scrollToSection } from "@/lib/sectionScroll";
 import styles from "./explore.module.css";
 
-const finds: Record<string, React.ReactNode> = {
+export const finds: Record<string, React.ReactNode> = {
   leaf: <path d="M12 21C7 16 7 8 12 2c5 6 5 14 0 19zM12 20V6" />,
   footprints: <path d="M8 21c-2 0-3-2-3-4s1-5 3-5 3 3 3 5-1 4-3 4zM16 12c-2 0-3-2-3-4s1-5 3-5 3 3 3 5-1 4-3 4z" />,
   acorn: <path d="M6 10h12c0 7-3 11-6 12-3-1-6-5-6-12zM5 10c0-3 3-5 7-5s7 2 7 5M12 5V2" />,

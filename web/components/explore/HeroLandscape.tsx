@@ -309,7 +309,7 @@ const GRAIN =
 
 export function HeroLandscape() {
   return (
-    <div className={styles.landscape} aria-hidden="true">
+    <div className={styles.landscape} aria-hidden="true" data-journey-land>
       <svg className={styles.art} viewBox={VB} preserveAspectRatio="xMidYMax slice" focusable="false">
         <defs>
           <pattern id="ve-grain" width="160" height="160" patternUnits="userSpaceOnUse">

@@ -5,6 +5,8 @@ import styles from "./explore.module.css";
 import { CloudHeadline, CloudPaint, HeroSky } from "./CloudSky";
 import { HeroLandscape } from "./HeroLandscape";
 import { Signpost } from "./Signpost";
+import { CloudDeck } from "@/components/journey/CloudDeck";
+import journey from "@/components/journey/journey.module.css";
 
 /**
  * Welcome to the Village: the approved headline, sculpted from cloud, in a
@@ -15,9 +17,16 @@ export function TrailheadHero() {
   return (
     <section id="welcome" className={styles.trailhead} aria-labelledby="hero-title" data-hero>
       <CloudPaint />
-      <HeroSky />
-      <HeroLandscape />
-      <div className={`ve-container ${styles.trailheadInner}`}>
+      {/* The scene holds in the window while the page falls through the clouds to the valley. */}
+      <div className={journey.track}>
+        <div className={journey.stage} data-journey-stage>
+          <HeroSky />
+          <HeroLandscape />
+        </div>
+      </div>
+      <CloudDeck />
+      <CloudDeck front />
+      <div className={`ve-container ${styles.trailheadInner} ${journey.heroInner}`}>
         <div className={styles.trailheadCopy} data-hero-copy>
           <p className="ve-eyebrow">Welcome to the Village · {hero.eyebrow.toLowerCase()}</p>
           <CloudHeadline id="hero-title" text={`${hero.line1} ${hero.line2}`} />

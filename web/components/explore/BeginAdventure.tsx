@@ -11,7 +11,7 @@ export function BeginAdventure() {
     <Section id="join" ground="forest" hill={3} time="night" clouds labelledBy="join-title" className="sb-nightfall">
       <NightSky />
       <div className={styles.begin}>
-        <svg className={styles.lantern} viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+        <svg className={styles.lantern} data-journey-end viewBox="0 0 120 160" aria-hidden="true" focusable="false">
           <circle cx="60" cy="96" r="54" fill="var(--ve-honey)" opacity="0.12" />
           <path d="M60 8v18" stroke="var(--ve-honey)" strokeWidth="4" strokeLinecap="round" />
           <path d="M44 40V28h32v12" fill="none" stroke="var(--ve-sage)" strokeWidth="5" strokeLinejoin="round" />

@@ -7,7 +7,7 @@ import { TableTaster } from "@/components/explore/TableTaster";
 import { GrowingTogether } from "@/components/explore/GrowingTogether";
 import { InsideYourVillage } from "@/components/explore/InsideYourVillage";
 import { BeginAdventure } from "@/components/explore/BeginAdventure";
-import { WoodlandTrail } from "@/components/explore/WoodlandTrail";
+import { Journey } from "@/components/journey/Journey";
 import { DayPaint } from "@/components/storybook/DaySky";
 
 // The homepage as a walk through the woods: Discover, Understand, Participate,
@@ -18,11 +18,12 @@ import { DayPaint } from "@/components/storybook/DaySky";
 // The page is also one day: sunrise in the hero, noon at the week, golden
 // hour at the table, dusk with the founders, night at the lantern
 // (components/storybook/DaySky.tsx).
+// One path runs through all of it, from the clouds to that lantern
+// (components/journey).
 export default function HomePage() {
   return (
-    <>
+    <Journey>
       <DayPaint />
-      <WoodlandTrail />
       <TrailheadHero />
       <BuildYourExplorer />
       <LittleAdventures />
@@ -34,6 +35,6 @@ export default function HomePage() {
       <MembershipPreview />
       <Faq limit={4} />
       <BeginAdventure />
-    </>
+    </Journey>
   );
 }

@@ -41,11 +41,15 @@ const LIGHTS: Record<Exclude<DayTime, "morning">, Light> & { morning: Light } = 
   night: { ...BASE, id: "ve-day-night", shade: [0.2, 0.3, 0.27], mid: [0.47, 0.56, 0.54], light: [0.85, 0.89, 0.84], spec: 0.36, shadow: 0.22, sun: { azimuth: 215, elevation: 40 }, shadowColor: "#0f1d15" },
 };
 
+/** Fixed daylight for clouds away from the hero's rising sun (components/journey/CloudDeck.tsx). */
+const DECK: Light = { ...BASE, id: "ve-day-deck", shade: [0.75, 0.83, 0.9], mid: [0.95, 0.935, 0.915], light: [1, 0.985, 0.95], spec: 0.2, shadow: 0.12, sun: { azimuth: -40, elevation: 34 } };
+export const DECK_LIGHT = DECK.id;
+
 /** The lights for every hour of the day, defined once on the page. */
 export function DayPaint() {
   return (
     <svg style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }} aria-hidden="true" focusable="false">
-      <defs>{Object.values(LIGHTS).map(CloudFilter)}</defs>
+      <defs>{[...Object.values(LIGHTS), DECK].map(CloudFilter)}</defs>
     </svg>
   );
 }
