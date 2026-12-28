@@ -13,7 +13,8 @@ import styles from "./journey.module.css";
  * hills, and side to side through the clearings between sections. The leaf
  * from the logo travels it as you scroll and leaves the trail lit behind it.
  *
- * The waymarkers replace the small trail in the left margin: the same finds,
+ * Where the road crosses between sections, a side road turns off to the next
+ * one, with a wooden sign at the fork. The signs replace the small trail in the left margin: the same finds,
  * the same links, now standing on the path itself. With reduced motion the
  * whole path is simply there, already lit.
  */
@@ -46,6 +47,7 @@ export function Journey({ children }: { children: ReactNode }) {
                   if (scrollToSection(s.id)) e.preventDefault();
                 }}
               >
+                <span className={styles.plank} aria-hidden="true" />
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   {finds[s.find]}
                 </svg>

@@ -4,15 +4,17 @@
 
   - sky:   from beside the headline, down through the clouds.
   - hill:  over the horizon and down the trail already drawn on the hero's
-           hills (the same curves as HeroLandscape's TRAIL).
+           hills (ROAD_LINE in valleyMap.ts).
   - cross: from one side of the page to the other, through the clearing
            between two sections, so it never runs under the words.
   - walk:  down the page margin beside a section.
   - home:  the last few steps to the lantern.
 */
+import { cubic, through, type Pt } from "./curves";
+import { ROAD_LINE, VALLEY } from "./valleyMap";
+
 export type LegKind = "sky" | "hill" | "cross" | "walk" | "home";
-export type Leg = { kind: LegKind; d: string; from: number; to: number; section?: string };
-export type Pt = [number, number];
+export type Leg = { kind: LegKind; d: string; from: number; to: number; section?: string; /** A side road from the middle of a crossing to the section it leads to. */ spur?: Pt; /** How far along the crossing the side road turns off. */ fork?: number };
 
 export type PageMap = {
   width: number;
@@ -24,20 +26,6 @@ export type PageMap = {
 };
 
 const n = (v: number) => +v.toFixed(1);
-const cubic = (a: Pt, b: Pt, c: Pt) => `C${n(a[0])} ${n(a[1])} ${n(b[0])} ${n(b[1])} ${n(c[0])} ${n(c[1])}`;
-
-/** A smooth curve through every point (Catmull-Rom as cubics). */
-function through(pts: Pt[]): string {
-  let d = `M${n(pts[0][0])} ${n(pts[0][1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
-    d += cubic([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2);
-  }
-  return d;
-}
-
-/* HeroLandscape's trail, walked downhill, in its own 1440 x 560 drawing. */
-const HILL_TRAIL: Pt[] = [[1260, 304], [1238, 318], [1196, 372], [1150, 400], [1112, 408], [1048, 428], [948, 470], [880, 478], [770, 498], [698, 526], [640, 560]];
 
 export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg[] {
   const legs: Leg[] = [];
@@ -45,10 +33,10 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
   const H = hero.stage;
 
   /* ---------- over the hills ---------- */
-  const s = Math.max(W / 1440, hero.landscape / 560);
-  const onHill = ([x, y]: Pt): Pt => [W / 2 + (x - 720) * s, hero.height - (560 - y) * s];
+  const s = Math.max(W / VALLEY.w, hero.landscape / VALLEY.h);
+  const onHill = ([x, y]: Pt): Pt => [W / 2 + (x - 720) * s, hero.height - (VALLEY.h - y) * s];
   // Narrow screens crop the drawing: join the trail where it comes into view.
-  const hill = HILL_TRAIL.map(onHill).filter(([x]) => x < W * 0.94);
+  const hill = ROAD_LINE.map(onHill).filter(([x]) => x < W * 0.94);
   const crest = hill[0];
 
   /* ---------- through the clouds, with one loop on the breeze ---------- */
@@ -83,14 +71,15 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
     }
     const right = i % 2 === 0;
     const margin = right ? W - sec.right : sec.left;
-    const lane = Math.min(margin / 2, 96);
+    // On a phone the road keeps to the very edge, clear of the words.
+    const lane = margin < 40 ? margin * 0.32 : Math.min(margin / 2, 96);
     const x = right ? W - margin + lane * (margin > 150 ? 0.9 : 1) : margin - lane * (margin > 150 ? 0.9 : 1);
     const wide = Math.min(margin * 0.22, 30);
 
     // Cross the clearing above the section.
     const start: Pt = [x, sec.top + (small ? 4 : 30)];
     const span = start[1] - here[1];
-    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0], here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id });
+    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0], here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id, fork: small && i === 0 ? 0.3 : right ? 0.1 : 0.34, spur: [sec.left + Math.min((sec.right - sec.left) * 0.26, 260), sec.top - (small ? 26 : 40)] });
 
     // Then wander down beside it.
     const end: Pt = [x, sec.bottom + (small ? 2 : 12)];
@@ -100,7 +89,8 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
     for (let b = 0; b < bends; b++) {
       const dir = (b % 2 ? 1 : -1) * wide;
       const y = start[1] + step * b;
-      d += cubic([x + dir, y + step * 0.33], [x + dir, y + step * 0.67], [x, y + step]);
+      // Straight down at both ends, so it meets the crossings without a corner.
+      d += cubic([b ? x + dir : x, y + step * 0.33], [b < bends - 1 ? x + dir : x, y + step * 0.67], [x, y + step]);
     }
     legs.push({ kind: "walk", d, from: start[1], to: end[1], section: sec.id });
     here = end;

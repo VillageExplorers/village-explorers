@@ -3,7 +3,7 @@ import { hero, join, founders } from "@/content/site";
 import { Leafy } from "@/components/ui/Leafy";
 import styles from "./explore.module.css";
 import { CloudHeadline, CloudPaint, HeroSky } from "./CloudSky";
-import { HeroLandscape } from "./HeroLandscape";
+import { Valley } from "@/components/journey/Valley";
 import { Signpost } from "./Signpost";
 import { CloudDeck } from "@/components/journey/CloudDeck";
 import journey from "@/components/journey/journey.module.css";
@@ -21,7 +21,7 @@ export function TrailheadHero() {
       <div className={journey.track}>
         <div className={journey.stage} data-journey-stage>
           <HeroSky />
-          <HeroLandscape />
+          <Valley />
         </div>
       </div>
       <CloudDeck />

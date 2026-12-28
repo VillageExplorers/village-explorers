@@ -82,8 +82,41 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
     total = 0;
     const small = map.width < 720;
     const gap = small ? 14 : 19;
+    const dark = new Set(Array.from(root.querySelectorAll(".ve-ground-forest"), (s) => s.id));
 
-    planJourney(map).forEach((leg, li) => {
+    // The road itself lies there from the start, edges under sand so legs join cleanly.
+    const plan = planJourney(map);
+    const [verge, sand] = [styles.verge, styles.sand].map((cls) => {
+      const svg = make("svg", { class: `${styles.leg} ${cls}`, width: map.width, height: 1 });
+      layer.insertBefore(svg, leaf);
+      drawn.push(svg);
+      return svg;
+    });
+    // The road changes with the light on its way down; a side road `ends` in the grass.
+    const TONE = { day: ["#cfb47a", "#f7ebc8"], night: ["#243b2d", "#6f8468"] } as const;
+    type Tone = keyof typeof TONE;
+    let paints = 0;
+    const pave = (d: string, cls: string, from: Tone, to: Tone, y0: number, y1: number, ends = false) => {
+      [verge, sand].forEach((svg, k) => {
+        const id = `ve-road-${paints++}`;
+        const g = make("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: y0.toFixed(1), y2: y1.toFixed(1) });
+        g.append(make("stop", { offset: 0.2, "stop-color": TONE[from][k] }), make("stop", { offset: 0.62, "stop-color": TONE[to][k] }), make("stop", { offset: 1, "stop-color": TONE[to][k], "stop-opacity": ends ? 0 : 1 }));
+        // Side roads go underneath, so they leave the main road without a seam.
+        const path = make("path", { d, class: cls, stroke: `url(#${id})` });
+        if (ends) svg.prepend(g, path);
+        else svg.append(g, path);
+      });
+    };
+    const tone = (id?: string): Tone => (id && dark.has(id) ? "night" : "day");
+    let before: Tone = "day", came: Tone = "day";
+
+    plan.forEach((leg, li) => {
+      if (leg.kind !== "sky" && leg.kind !== "hill") {
+        const after = tone(leg.section);
+        came = before;
+        pave(leg.d, li === 2 ? styles.first : "", before, after, leg.from, leg.to);
+        before = after;
+      }
       const svg = make("svg", { class: `${styles.leg} ${styles[leg.kind]}`, width: map.width, height: 1 });
       const bed = make("path", { d: leg.d, class: styles.bed });
       svg.append(bed);
@@ -141,9 +174,18 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
       if (leg.kind === "cross") {
         const stop = root.querySelector<HTMLElement>(`[data-journey-stop="${leg.section}"]`);
         if (stop) {
-          const p = bed.getPointAtLength(length / 2);
-          stop.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-          events.push({ at: total + length / 2, on: (lit) => stop.toggleAttribute("data-lit", lit) });
+          // The sign stands where the side road turns off.
+          const fork = leg.fork ?? 0.3;
+          const p = bed.getPointAtLength(length * (fork + 0.2));
+          if (leg.spur) {
+            const [x, y] = leg.spur;
+            const a = bed.getPointAtLength(length * fork), b = bed.getPointAtLength(length * fork + 60);
+            const k = (y - a.y) * 0.5, len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            pave(`M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${(a.x + ((b.x - a.x) / len) * k).toFixed(1)} ${(a.y + ((b.y - a.y) / len) * k).toFixed(1)} ${x.toFixed(1)} ${(y - k * 0.9).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`, styles.spur, came, tone(leg.section), a.y, y, true);
+          }
+          const sx = Math.max(p.x, small ? 152 : 190);
+          stop.style.transform = `translate(${sx.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+          events.push({ at: total + length * fork, on: (lit) => stop.toggleAttribute("data-lit", lit) });
         }
       }
       legs.push({ ...leg, path: bed, bed, start: total, length, table });

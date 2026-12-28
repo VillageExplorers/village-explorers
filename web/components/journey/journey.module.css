@@ -6,14 +6,22 @@
 .journey :global(.ve-section > .ve-container) { position: relative; z-index: 2; }
 .leg { position: absolute; left: 0; top: 0; overflow: visible; }
 
-.bed { fill: none; stroke: var(--ve-honey); stroke-opacity: 0.24; stroke-width: 26; stroke-linecap: round; }
-.sky .bed { stroke: #fffaf0; stroke-opacity: 0.34; stroke-width: 9; }
-.hill .bed { stroke-width: 0; }
-.dot { fill: var(--ve-honey); opacity: 0.32; transform-box: fill-box; transform-origin: center; scale: 0.6; transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), opacity 0.3s; }
+.bed { fill: none; stroke: none; }
+.sky .bed { stroke: #fffaf0; stroke-opacity: 0.34; stroke-width: 9; stroke-linecap: round; }
+/* The road: a worn edge under pale sand, moonlit in the wood and at night. */
+.verge, .sand { --road: 42px; --edge: 7px; }
+.verge path, .sand path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.verge path { stroke-width: calc(var(--road) + var(--edge)); }
+.sand path { stroke-width: var(--road); }
+/* Carries straight on from the valley's own road. */
+.verge .first, .sand .first { stroke-linecap: butt; }
+.verge .spur { stroke-width: calc(var(--road) * 0.62 + 6px); }
+.sand .spur { stroke-width: calc(var(--road) * 0.62); }
+.dot { fill: var(--ve-honey); stroke: rgb(122 90 18 / 0.4); stroke-width: 1; opacity: 0.4; transform-box: fill-box; transform-origin: center; scale: 0.55; transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), opacity 0.3s; }
 .dot.lit { opacity: 1; scale: 1; }
-.sky .dot { fill: #fffdf4; opacity: 0; }
+.sky .dot { fill: #fffdf4; stroke: none; opacity: 0; }
 .sky .dot.lit { opacity: 0.95; }
-.hill .dot { opacity: 0; fill: #f3cf74; }
+.hill .dot { opacity: 0; }
 .hill .dot.lit { opacity: 1; }
 .growth { transform-box: fill-box; transform-origin: 50% 100%; scale: 0; transition: scale 0.7s cubic-bezier(0.3, 1.7, 0.5, 1); }
 .growth.lit { scale: 1; }
@@ -46,42 +54,64 @@
 .journey[data-journey-ready] .stops { visibility: visible; }
 .stops ol { list-style: none; margin: 0; padding: 0; }
 .stops li { position: absolute; left: 0; top: 0; }
+/* A post staked in the grass beside the fork, with one hand-cut board on it. */
+.stops li::before {
+  content: "";
+  position: absolute;
+  left: 58px;
+  top: -92px;
+  width: 11px;
+  height: 78px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(90deg, #6c4c2e, #9a744c 45%, #6c4c2e);
+  box-shadow: -9px 5px 6px -3px rgb(36 57 44 / 0.35);
+}
 .stops a {
   position: absolute;
-  left: -27px;
-  top: -27px;
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  right: -76px;
+  top: -86px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.5rem 1.15rem 0.5rem 1.9rem;
   pointer-events: auto;
-  text-decoration: none;
-  color: var(--ve-sage-ink);
-  background: var(--ve-card);
-  box-shadow: 0 0 0 3px var(--ve-sage-tint), var(--ve-shadow-card);
-  transition: background 0.4s, color 0.4s, box-shadow 0.4s, scale 0.6s cubic-bezier(0.3, 1.9, 0.5, 1);
-  scale: 0.8;
-}
-.stops li[data-lit] a { scale: 1; color: var(--ve-parchment); background: var(--ve-forest); box-shadow: 0 0 0 3px var(--ve-honey), 0 0 26px 6px rgb(234 198 107 / 0.45); }
-.stops svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.stopLabel {
-  position: absolute;
-  top: calc(100% + 8px);
   white-space: nowrap;
-  padding: 0.3rem 0.65rem;
-  border-radius: 8px;
-  background: var(--ve-forest);
-  color: var(--ve-parchment);
-  font: 800 0.8125rem/1.2 var(--ve-font-body);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
+  text-decoration: none;
+  color: #f6ead0;
+  font: 800 1rem/1.2 var(--ve-font-body);
+  rotate: -2deg;
+  transform-origin: 90% 50%;
+  transition: rotate 0.7s cubic-bezier(0.3, 1.9, 0.5, 1), color 0.3s;
 }
-.stops a:hover .stopLabel, .stops a:focus-visible .stopLabel { opacity: 1; }
+.stops li[data-lit] a { rotate: 1.2deg; }
+.plank {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sb-woodgrain) 0 0 / 240px 60px, linear-gradient(180deg, #8f6a44 0%, #7d5a37 55%, #6c4c2e 100%);
+  clip-path: polygon(18px 0, 100% 3%, 99% 97%, 18px 100%, 0 52%);
+}
+.stops a:hover, .stops a:focus-visible { color: #fffdf4; rotate: -4deg; }
+.stops svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ve-honey); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* A clearing above each section for the path to cross. */
-.journey :global(.ve-section) { padding-top: calc(var(--ve-section-y) + clamp(3.25rem, 6vw, 6.5rem)); }
+/* ---------- one landscape ---------- */
+.journey :global([data-signpost] path[fill="url(#ve-knoll)"]) { fill: #7aa35f; }
+.rise { position: relative; height: clamp(230px, 29vw, 440px); margin-block: -1px; overflow: clip; }
+.rise svg { display: block; width: 100%; height: 100%; }
+/* The grounds are the land now, later in the day the further you walk. Match Rise.tsx.
+   Seams and cloud banks give way to the hills: below the horizon there are no clouds. */
+.journey :global(.ve-section > .ve-hill), .journey :global(.sb-cloudseam) { display: none; }
+.journey :global(#sample-activity) { background: #dfe9cf; padding-top: calc(var(--ve-section-y) + clamp(5rem, 10vw, 9.5rem)); }
+.journey :global(#philosophy) { background: #e7edd2; }
+.journey :global(#philosophy figure) { background: rgb(255 253 248 / 0.62); }
+.journey :global(#week) { background: #f0ecd0; }
+.journey :global(#table) { background: #f6e8c6; }
+.journey :global(#how-it-works) { background: #f6e2c4; }
+.journey :global(#inside), .journey :global(#join) { background: #304d3b; }
+.journey :global(#founders) { background: #f4dccf; }
+.journey :global(#memberships) { background: #f0e3d6; }
+.journey :global(#faq) { background: #dde3d3; }
 
 /* ---------- the opening: head in the clouds ---------- */
 .track { position: absolute; inset: 0; }
@@ -104,31 +134,36 @@
   .journey { --stage: calc(100svh - var(--ve-header-h)); --descent: 135svh; }
   .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
   .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 72%, var(--ve-parchment) 90%); }
-  .journey :global([data-journey-land]) { will-change: transform; transform: translateY(104%); }
+  .journey :global([data-journey-land]) { height: 88%; will-change: transform; transform: translateY(104%); }
   .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--descent); }
   .deckFront { z-index: 1; }
   /* Words up in the sky; the signpost and the founders' note down in the valley. */
   .heroInner { height: 100%; padding-top: clamp(2.25rem, 1rem + 4vw, 4rem); grid-template-rows: auto 1fr auto; align-items: start; z-index: 2; pointer-events: none; }
   .heroInner > * { pointer-events: auto; }
   .heroInner > :global([data-signpost]) { align-self: end; }
-  .journey :global([data-scene="trail-dot"]) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leaf { display: none; }
-  /* The hero keeps its original single view and its own trail over the hills. */
+  /* One still view: the words in the sky, and the valley and its signpost below them. */
+  .journey :global([data-hero]) { min-height: calc(30rem + 40vw); }
+  .journey :global([data-journey-land]) { height: clamp(34rem, 53vw, 60rem); }
+  .heroInner { min-height: inherit; grid-template-rows: auto 1fr auto; align-items: start; }
+  .heroInner > :global([data-signpost]) { align-self: end; }
   .sky, .hill { visibility: hidden; }
   .dot, .growth, .stops a { transition: none; }
 }
 @media (max-width: 45rem) {
-  .bed { stroke-width: 15; }
+  .verge, .sand { --road: 16px; --edge: 3px; }
   .leaf svg { width: 38px; height: 43px; left: -19px; top: -21px; transition: scale 0.4s; }
   /* Beside a section there is only a narrow verge to fly in. */
   .leaf[data-verge] svg { scale: 0.7; }
-  .stops a { width: 46px; height: 46px; left: -23px; top: -23px; }
+  .stops a { font-size: 0.9375rem; padding-inline: 1.6rem 1rem; }
   .deckCloud { min-width: 78%; }
   /* Room in the sky above the words for the sunrise, as in the hero itself. */
   .journey .heroInner { padding-top: 5.25rem; }
   /* Higher hills, so the signpost stands on them. */
-  .journey :global([data-journey-land]) { height: 84%; }
-  @media (prefers-reduced-motion: no-preference) { .journey { --descent: 120svh; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .journey { --descent: 120svh; }
+    .journey :global([data-journey-land]) { height: 86%; }
+  }
 }
