@@ -117,7 +117,8 @@ Accounts exist only through invitations:
 
 - One bucket, `family-files`, is created by `db/supabase/0001_storage.sql`.
   - It is **private**, with **no Storage policies**, so only the service role can reach it.
-  - It is capped at 5 MB per file, allowing PDF, JPEG, PNG and WebP.
+  - It is capped at 20 MB per file, allowing PDF, Word, Excel, PowerPoint, JPEG, PNG and WebP (`db/supabase/0002_storage_limits.sql`).
+  - Files arrive in 1 MB parts, held in `upload_parts` until the form is saved. See `docs/UPLOADS.md`.
 - Paths:
   - Family files: `<family>/<child or "family">/<id>.<ext>`.
   - Coloring sheets and printables: `library/<resource>/<id>.<ext>`.

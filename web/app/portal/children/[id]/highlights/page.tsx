@@ -1,3 +1,4 @@
+import { FileField } from "@/components/app/FileField";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -53,8 +54,7 @@ export default async function Highlights({ params, searchParams }: { params: Pro
           </fieldset>
           <div className="ve-field"><label className="ve-label" htmlFor="hl-body">What happened, or what they said (a caption for a photo)</label>
             <textarea id="hl-body" name="body" className="ve-textarea" maxLength={1000} /></div>
-          {canPhoto && <div className="ve-field"><label className="ve-label" htmlFor="hl-photo">Photo (for a photo highlight)</label>
-            <input id="hl-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="ve-input" /></div>}
+          {canPhoto && <FileField name="photo" label="Photo (for a photo highlight)" kind="photo" />}
           {d.activities.length > 0 && <div className="ve-field"><label className="ve-label" htmlFor="hl-item">Link to an activity (optional)</label>
             <select id="hl-item" name="plan_item_id" className="ve-select" defaultValue="">
               <option value="">None</option>

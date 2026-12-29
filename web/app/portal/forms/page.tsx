@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { FileField } from "@/components/app/FileField";
 import { Flash } from "@/components/app/Flash";
+import { Submit } from "@/components/app/Submit";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
 import { DOC_KIND, FORM_STATUS, listDocuments, listFormRequests } from "@/lib/comms";
@@ -86,15 +88,12 @@ export default async function Forms({ searchParams }: { searchParams: Promise<{ 
 
       {d.families.map((f) => (
         <form key={f.id} action={uploadFamilyDocumentAction} className="ve-card ve-box ve-form" style={{ maxWidth: "36rem" }}>
-          <h2>Share a document with the team</h2>
-          <p className="ve-muted">Only {f.name} guardians and the Village Explorers team will see it.</p>
+          <h2>Share documents with the team</h2>
+          <p className="ve-muted">Only {f.name} guardians and the Village Explorers team will see them.</p>
           <p className="ve-notice" role="note">Development build: upload fictional test files only.</p>
           <input type="hidden" name="family_id" value={f.id} />
-          <div className="ve-field">
-            <label className="ve-label" htmlFor={`file-${f.id}`}>File (PDF, JPEG, PNG or WebP, up to 5 MB)</label>
-            <input id={`file-${f.id}`} name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required />
-          </div>
-          <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Upload</button></div>
+          <FileField name="file" label="Files" multiple required />
+          <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Share with the team</Submit></div>
         </form>
       ))}
     </div>

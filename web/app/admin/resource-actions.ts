@@ -8,7 +8,8 @@
 */
 import { randomBytes, randomUUID } from "node:crypto";
 import { lines, list, text } from "@/lib/lesson";
-import { CONTENT_TYPES, MAX_UPLOAD_BYTES, putFile, removeFile, sniff } from "@/lib/storage";
+import { removeFile } from "@/lib/storage";
+import { storeFiles, takeUploads } from "@/lib/uploads";
 import { sendEmail } from "@/lib/email";
 import { serviceDb } from "@/lib/db/server";
 import { appOrigin } from "@/lib/server/env";
@@ -108,18 +109,18 @@ export async function moveResourceAction(fd: FormData) {
 
 export async function uploadResourceFileAction(fd: FormData) {
   const id = uuid(fd.get("id"));
-  await runStaff(`/admin/resources/${id}`, "File uploaded.", async (q, s) => {
-    const f = fd.get("file");
-    if (!(f instanceof File) || f.size === 0) throw new Error("Choose a file.");
-    if (f.size > MAX_UPLOAD_BYTES) throw new Error("Files can be up to 5 MB.");
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const kind = sniff(bytes);
-    if (!kind) throw new Error("Please upload a PDF, JPEG, PNG or WebP file.");
-    const fid = randomUUID();
-    const path = `library/${id}/${fid}.${kind}`;
-    await q.query("insert into library_files (id, master_id, storage_path, filename, content_type, uploaded_by) values ($1, $2, $3, $4, $5, $6)",
-      [fid, id, path, text(f.name, 120) || `sheet.${kind}`, CONTENT_TYPES[kind], s.userId]);
-    await putFile(path, bytes);
+  await runStaff(`/admin/resources/${id}`, "Uploaded.", async (q, s) => {
+    const files = await takeUploads(q, fd, "file");
+    if (!files.length) throw new Error("Choose a file.");
+    const stored = [];
+    for (const f of files) {
+      const fid = randomUUID();
+      const path = `library/${id}/${fid}.${f.ext}`;
+      await q.query("insert into library_files (id, master_id, storage_path, filename, content_type, uploaded_by) values ($1, $2, $3, $4, $5, $6)",
+        [fid, id, path, f.name, f.type, s.userId]);
+      stored.push({ path, bytes: f.bytes });
+    }
+    await storeFiles(stored);
   });
 }
 

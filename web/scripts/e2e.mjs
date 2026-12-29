@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { deflateSync, crc32 } from "node:zlib";
+import { strToU8, zipSync } from "fflate";
 
 const BASE = process.env.VE_E2E_BASE ?? "http://localhost:4500";
 const SHOTS = process.argv[2] ?? null;
@@ -381,10 +382,8 @@ try {
   const png = join(profile, "fictional-test-image.png");
   writeFileSync(png, fictionalPng());
   await nia.go(`/portal/children/${fernId}/photos`);
-  const { root } = await nia.cmd("DOM.getDocument", {});
-  const { nodeId } = await nia.cmd("DOM.querySelector", { nodeId: root.nodeId, selector: "#ph" });
-  await nia.cmd("DOM.setFileInputFiles", { nodeId, files: [png] });
-  await nia.submit("form:has(#ph)", { share: "caregivers" });
+  await setFile(nia, "form:has([name=share]) input[type=file]", png);
+  await nia.submit("form:has([name=share])", { share: "caregivers" });
   const photoId = await nia.eval(`document.querySelector(".ve-photo-grid img")?.getAttribute("src")?.split("/").pop()`);
   check("Nia uploaded a fictional image to private storage", Boolean(photoId));
   await nia.waitFor(`[...document.querySelectorAll(".ve-photo-grid img")].every(i => i.complete && i.naturalWidth > 0)`, 20000, "photo to load");
@@ -764,6 +763,43 @@ try {
   check("Weekly planner: 'Plan it' starts a draft week", /^\/admin\/plans\/[0-9a-f-]{36}/.test(await admin.path()) && /draft/i.test(await admin.text()));
   await admin.go("/admin/documents?kind=consent_form&find=fernhollow");
   check("Documents: search and type narrow the list", (await admin.eval(`[...document.querySelectorAll("[data-testid=documents] tbody tr")].length > 0 && [...document.querySelectorAll("[data-testid=documents] tbody tr")].every(r => r.innerText.includes("Fernhollow") && r.innerText.includes("Consent form"))`)));
+  // ======== Uploads in parts, and fillable versions of documents ========
+  const wordFile = join(tmpdir(), "ve-e2e-plan.docx"), bigFile = join(tmpdir(), "ve-e2e-big.pdf");
+  const para = (t) => `<w:p><w:r><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`;
+  writeFileSync(wordFile, zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8(`<w:document><w:body>${
+    `<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Mud kitchen week</w:t></w:r></w:p>` + para("Bring old clothes.") + para("Favorite recipe: ________") + para("Pace: ( ) Gentle ( ) Busy")}</w:body></w:document>`) }));
+  const bigBytes = Buffer.alloc(7 * 1024 * 1024, 66); bigBytes.write("%PDF-1.4\n"); writeFileSync(bigFile, bigBytes);
+  const upForm = "[data-testid=upload-documents]";
+  await admin.go("/admin/documents");
+  // The first two parts are lost on the way: the page has to send them again by itself.
+  await admin.eval(`(() => { const real = window.fetch; let lost = 0; window.fetch = (u, o) => String(u).includes("?part=") && lost++ < 2 ? Promise.reject(new TypeError("lost")) : real(u, o); return true; })()`);
+  await setFile(admin, `${upForm} input[type=file]`, bigFile);
+  await setFile(admin, `${upForm} input[type=file]`, wordFile);
+  await admin.submit(upForm, { for: `${famId}:${fernId}`, kind: "learning_packet" });
+  const docRow = (name) => admin.eval(`[...document.querySelectorAll("[data-testid=documents] tbody a")].find(a => a.textContent === ${JSON.stringify(name)})?.getAttribute("href") ?? null`);
+  const bigHref = await docRow("ve-e2e-big.pdf"), wordHref = await docRow("ve-e2e-plan.docx");
+  check("Uploads: two files saved together, though parts were lost and Upload was pressed early", Boolean(bigHref && wordHref));
+  check("Uploads: a 7 MB file comes back whole", (await admin.eval(`fetch(${JSON.stringify(bigHref)}).then(r => r.arrayBuffer()).then(b => b.byteLength)`)) === bigBytes.length);
+  check("Uploads: a document has the same privacy as before", (await rowan.status(wordHref)) === 200 && (await theo.status(wordHref)) === 404);
+  check("Uploads: signed-out visitors can't start one", (await visitor.eval(`fetch("/api/uploads", { method: "POST", body: "{}" }).then(r => r.status)`)) === 401);
+  await admin.both("admin-documents-upload");
+  await admin.go("/admin/forms/from-document");
+  await setFile(admin, "[data-testid=from-document] input[type=file]", wordFile);
+  await admin.submit("[data-testid=from-document]", {});
+  const made = (await admin.path()).match(/templates\/([0-9a-f-]{36})/)?.[1];
+  const labels = await admin.eval(`[...document.querySelectorAll(".ve-qlist > li")].map(li => li.querySelector("[name^=label_]").value + "|" + li.querySelector("select").value).slice(0, 3)`);
+  check("Fillable: a Word document becomes a draft form", Boolean(made) && JSON.stringify(labels) === JSON.stringify(["Bring old clothes.|note", "Favorite recipe|text", "Pace|choice"]), JSON.stringify(labels));
+  await admin.both("admin-form-from-document");
+  await admin.submit("form:has(button[value=published])", {}, { submitter: "button[value=published]" });
+  await admin.go(`/admin/families/${famId}`);
+  await admin.submit("form:has(#sf-t)", { template_id: made, child_id: "", assignee_id: "" });
+  const mudForm = await admin.eval(`[...document.querySelectorAll('[data-testid=family-forms] a')].find(a => a.textContent.includes("Mud kitchen week"))?.getAttribute("href")?.split("/").pop()`);
+  await rowan.go(`/portal/forms/${mudForm}`);
+  await rowan.both("family-fillable-document");
+  await rowan.submit("form:has([name=request_id])", { f_favorite_recipe: "Leaf soup", f_pace: "Busy" });
+  await admin.go(`/admin/forms/requests/${mudForm}`);
+  check("Fillable: a guardian fills it in on the website and the team reads the answers",
+    (await admin.eval(`document.querySelector("[data-testid=form-answers]")?.innerText ?? ""`)).match(/Leaf soup[^]*Busy/) !== null);
   await admin.go("/admin/memberships");
   check("Memberships: every family's plan, marked as test mode", (await admin.eval(`document.querySelector("[data-testid=memberships]").innerText.includes("Thistlewood family")`)) && (await admin.text()).includes("no card is charged"));
   await admin.both("admin-memberships");

@@ -117,22 +117,18 @@ html:has(.ve-admin) { scroll-behavior: auto; }
 .ve-tabs-intro { margin: 0 0 1rem; }
 
 /* The question list in the form builder. */
-.ve-questions caption { text-align: left; padding-bottom: 0.75rem; font-weight: 800; }
-.ve-questions .ve-hint { font-weight: 400; }
-.ve-admin .ve-questions td { vertical-align: middle; padding-block: 0.5rem; }
-.ve-questions td:first-child { width: 1.75rem; color: var(--ve-text-muted); font-weight: 700; }
-.ve-questions td:nth-child(3) { width: 34%; }
-.ve-questions td:last-child { width: 4.5rem; }
-.ve-questions .ve-check { justify-content: center; }
-@media (min-width: 48rem) { .ve-questions .ve-check span { display: none; } }
-@media (max-width: 47.99rem) {
-  .ve-admin .ve-questions caption { display: block; }
-  .ve-admin .ve-questions tr:not([hidden]) { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: 0.5rem; align-items: center; }
-  .ve-admin .ve-questions tr[hidden] { display: none; }
-  .ve-admin .ve-questions td { width: auto; padding: 0; }
-  .ve-admin .ve-questions td:nth-child(2) { grid-column: 2 / -1; }
-  .ve-admin .ve-questions td:nth-child(3) { grid-column: 2; }
-}
+.ve-qlist { container-type: inline-size; list-style: none; counter-reset: q; margin: 0; padding: 0; display: grid; }
+.ve-qlist > li { counter-increment: q; position: relative; display: grid; gap: 0.5rem; padding: 0.9rem 0 0.6rem 2rem; border-top: 1px solid var(--ve-line); }
+.ve-qlist > li::before { content: counter(q); position: absolute; left: 0; top: 1.65rem; color: var(--ve-text-muted); font-weight: 700; font-size: 0.875rem; }
+.ve-qlist > li[data-kind="words"] .ve-qmain > :first-child { background: transparent; border-style: dashed; }
+.ve-qmain { display: grid; gap: 0.5rem; }
+@container (min-width: 36rem) { .ve-qmain { grid-template-columns: minmax(0, 1fr) 12rem; align-items: start; } }
+.ve-qlist .ve-textarea { min-height: 0; }
+.ve-qacts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; min-height: 44px; }
+.ve-qacts > span { margin-left: auto; display: flex; gap: 1.25rem; }
+.ve-table .ve-linkbtn { white-space: nowrap; }
+.ve-uploadbox { max-width: 46rem; margin-bottom: 1.5rem; }
+.ve-uploadbox > h2 { margin: 0; }
 
 /* Lists of things with a status: tidy rows on a phone instead of one line per fact. */
 .ve-row-links { white-space: nowrap; }

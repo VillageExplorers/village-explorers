@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { FileField } from "@/components/app/FileField";
+import { MakeFillable } from "@/components/app/MakeFillable";
 import { Submit } from "@/components/app/Submit";
+import { canBeFillable } from "@/lib/uploadRules";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { ResourceForm } from "@/components/app/ResourceForm";
@@ -59,6 +62,7 @@ export default async function ResourceEditor({ params, searchParams }: { params:
                   <li key={f.id} className="ve-row">
                     {f.content_type.startsWith("image/") && <img src={`/api/library-files/${f.id}`} alt="" style={{ width: 72, border: "1px solid var(--ve-line)" }} />}
                     <a className="ve-textlink" href={`/api/library-files/${f.id}`}>{f.filename}</a>
+                    {admin && canBeFillable(f.filename) && <MakeFillable id={f.id} source="library" back={`/admin/resources/${r.id}`} />}
                     <form action={removeResourceFileAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="file_id" value={f.id} />
                       <Submit className="ve-linkbtn ve-linkbtn--danger">Remove</Submit></form>
                   </li>
@@ -67,8 +71,7 @@ export default async function ResourceEditor({ params, searchParams }: { params:
             )}
             <form action={uploadResourceFileAction} className="ve-stack-sm" encType="multipart/form-data">
               <input type="hidden" name="id" value={r.id} />
-              <div className="ve-field"><label className="ve-label" htmlFor="rf-file">Upload a PDF, JPEG, PNG or WebP (up to 5 MB)</label>
-                <input id="rf-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required /></div>
+              <FileField name="file" label="Add files" multiple required />
               <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Upload</Submit></div>
             </form>
           </section>
