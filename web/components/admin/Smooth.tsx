@@ -11,6 +11,26 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
   - a problem is brought into view
   - a new page settles in with one short fade (none with reduced motion)
 */
+/**
+ * Puts the window at a position and keeps it there while the page settles: the
+ * router may still scroll to the top, or to a #section, a moment later. Lets
+ * go at once when the person scrolls, taps or types.
+ */
+function hold(top: number) {
+  const put = () => { if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" }); };
+  const theirs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+  const stop = () => {
+    clearTimeout(timer);
+    window.removeEventListener("scroll", put);
+    theirs.forEach((t) => window.removeEventListener(t, stop));
+  };
+  const timer = setTimeout(stop, 1000);
+  put();
+  window.addEventListener("scroll", put);
+  theirs.forEach((t) => window.addEventListener(t, stop, { passive: true }));
+  return stop;
+}
+
 export function Smooth() {
   const path = usePathname();
   const query = useSearchParams().toString();
@@ -18,6 +38,7 @@ export function Smooth() {
   const last = useRef(path);
   const saved = useRef<{ path: string; y: number } | null>(null);
   const back = useRef(false);
+  const release = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -55,24 +76,23 @@ export function Smooth() {
     if (last.current === path && !result.has("ok") && !result.has("error")) return;
     const was = saved.current;
     saved.current = null;
+    release.current?.();
     if (last.current !== path) {
       last.current = path;
       // After a save the router can leave the next page part-way down.
-      if (!back.current && !location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+      if (!back.current && !location.hash) release.current = hold(0);
       back.current = false;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         main?.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
       return;
     }
-    const error = result.has("error");
-    const settle = () => {
-      if (error) main?.querySelector(".ve-flash--error")?.scrollIntoView({ block: "center", behavior: "instant" });
-      else if (was?.path === path) window.scrollTo({ top: was.y, behavior: "instant" });
-    };
-    settle();
-    // The router scrolls to the top (or to the #section) after this effect.
-    const frame = requestAnimationFrame(settle);
-    return () => cancelAnimationFrame(frame);
+    if (result.has("error")) {
+      const show = () => main?.querySelector(".ve-flash--error")?.scrollIntoView({ block: "center", behavior: "instant" });
+      show();
+      const frame = requestAnimationFrame(show);
+      return () => cancelAnimationFrame(frame);
+    }
+    if (was?.path === path) release.current = hold(was.y);
   }, [path, query]);
 
   return <div className="ve-going" data-on={going ? "" : undefined} aria-hidden="true" />;
