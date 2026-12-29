@@ -40,20 +40,39 @@ Everyone signs in at the same **Sign In** page. After sign-in, each person goes 
 
 The preview owners start with no families. Open **Families** and choose **Assign me** on Fernhollow, with a short reason. To start with families already assigned, use `admin@test.villageexplorers.invalid`.
 
-## 2. Hosted development site (`ve-dev`)
+## 2. The live site (village-explorers.vercel.app)
 
-Not switched on yet. In order:
+Real logins for Bianca, Alex and Jet, on the `ve-dev` database, with fictional family records only. Do these in order.
 
-1. **Bianca** adds the two Supabase keys to the repository's `ve-dev` environment and runs **ve-dev setup and checks** with `first-setup` (Actions tab).
-2. The checks must all pass. This is the hosted security validation. Only fictional records are loaded.
-3. **Bianca** adds two more secrets to the same environment, then runs the action with `first-owners`, choosing the branch that contains this file under "Use workflow from":
-   - `VE_TEAM_OWNERS`: `Name <email>; Name <email>` for Bianca and Alex
-   - `VE_TEAM_TECHNICAL`: `Name <email>` for Jet
-   It works once. After that, owners add people under **Team access**.
-4. The Vercel project gets the server settings in `web/.env.example`, with `VE_ENVIRONMENT=development`, `VE_TRUSTED_PROXY=vercel` and `VE_EMAIL_MODE=resend`. Real sign-in codes need a Resend account and a verified sending domain. The test mailbox never opens on a deployed site.
-5. Each person signs in with their own email and sets up an authenticator within 7 days.
+1. **Merge** the admin portal code into `phase-1-public-site`. Nothing changes for visitors, and sign-in stays off until step 5.
+2. **Set up the database** (Bianca). If Supabase shows `ve-dev` as paused, resume it first.
+   - In GitHub, add these secrets to the repository's `ve-dev` environment: `VE_DEV_DATABASE_URL`, `VE_DEV_SERVICE_ROLE_KEY`, `VE_TEAM_OWNERS` (`Name <email>; Name <email>` for Bianca and Alex) and `VE_TEAM_TECHNICAL` (`Name <email>` for Jet).
+   - In the Actions tab, run **ve-dev setup and checks** with "Use workflow from" set to `phase-1-public-site` and the action `first-setup`. It creates the tables, the fictional records and the three real accounts, then runs every security check. It must finish green.
+   - In Supabase, under Authentication → Sign In / Providers, turn off new sign-ups and set the email code length to 6.
+3. **Set up email.** In Resend, add a domain Village Explorers owns, add the DNS records it shows, wait for "Verified", and create an API key with sending access.
+4. **Add the settings in Vercel** (project → Settings → Environment Variables, **Production** only):
 
-Real email addresses belong only in those secrets, never in this public repository.
+   | Name | Value |
+   |---|---|
+   | `VE_ENVIRONMENT` | `development` |
+   | `DATABASE_URL` | The same address as `VE_DEV_DATABASE_URL`, with port `6543` instead of `5432` |
+   | `SUPABASE_URL` | `https://fhvhfbfzlynxfjnenlen.supabase.co` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | The same as `VE_DEV_SERVICE_ROLE_KEY` |
+   | `VE_AUTH_SECRET` | 64 random letters and numbers from a password manager. Keep it: changing it signs everyone out and resets their authenticators |
+   | `VE_APP_ORIGIN` | `https://village-explorers.vercel.app` |
+   | `VE_EMAIL_MODE` | `resend` |
+   | `RESEND_API_KEY` | From step 3 |
+   | `VE_EMAIL_FROM` | `Village Explorers <hello@your-domain>` |
+   | `VE_TRUSTED_PROXY` | `vercel` |
+
+   Leave `VE_INQUIRIES` unset. The public sign-up form then says sign-ups aren't open, and stores nothing.
+5. **Redeploy** in Vercel. Sign-in is now live. Each person signs in with their own email and sets up an authenticator within 7 days of step 2.
+
+Real email addresses and keys belong only in GitHub's and Vercel's settings, never in this public repository.
+
+Things to know:
+- Supabase pauses a free project after about a week with little activity. Sign-in then stops until an owner resumes it in the dashboard.
+- Moving to real families needs a separate production project and the review in `SUPABASE-INTEGRATION.md`, section 11.
 
 ## If someone is locked out
 
