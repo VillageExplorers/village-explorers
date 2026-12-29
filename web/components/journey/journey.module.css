@@ -17,8 +17,6 @@
 .verge .first, .sand .first { stroke-linecap: butt; }
 .verge .spur { stroke-width: calc(var(--road) * 0.62 + 6px); }
 .sand .spur { stroke-width: calc(var(--road) * 0.62); }
-.verge .taper { stroke: none; fill: #cfb47a; }
-.sand .taper { stroke: none; fill: #f7ebc8; }
 .dot { fill: var(--ve-honey); stroke: rgb(122 90 18 / 0.4); stroke-width: 1; opacity: 0.4; transform-box: fill-box; transform-origin: center; scale: 0.55; transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), opacity 0.3s; }
 .dot.lit { opacity: 1; scale: 1; }
 .sky .dot { fill: #fffdf4; stroke: none; opacity: 0; }
@@ -136,24 +134,64 @@
   background: linear-gradient(180deg, transparent, rgb(255 250 240 / 0.75) 26%, rgb(255 252 246 / 0.92) 46%, rgb(255 250 240 / 0.5) 68%, transparent);
 }
 
-/* ---------- the valley in 3D (valley3d/), in place of the drawn one ---------- */
-.valley3d, .daylight { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
-.valley3d { visibility: hidden; bottom: auto; height: calc(100% + 96px); }
-/* The sky pales towards the hills as you come down to them. */
-.daylight { background: linear-gradient(180deg, #6fa5c1 0, #a9cad6 14%, #d5e3de 28%, #ebeedd 42%); transition: none; }
-.journey :global([data-valley="3d"]) .valley3d { opacity: 1; visibility: visible; }
-.journey :global([data-valley="3d"]) .daylight { opacity: clamp(0, (var(--fall) - 0.45) * 2.4, 1); }
-.journey :global([data-valley="3d"] [data-journey-land]), .journey :global([data-valley="3d"] [data-walk]) { visibility: hidden !important; }
+/* ---------- the page as one 3D walk (valley3d/) ---------- */
+/* Over the sections' own grounds and scenery, under their content. */
+.film { position: fixed; inset: var(--ve-header-h) 0 auto; height: calc(100lvh - var(--ve-header-h)); z-index: 1; pointer-events: none; visibility: hidden; overflow: clip; contain: strict; }
+.film > * { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.valley3d { width: 100%; height: 100%; }
+.journey[data-film] .film { visibility: visible; }
+.journey[data-film] .valley3d { opacity: 1; visibility: visible; }
+/* The horizon of each sky is the colour of the haze at that hour (film.ts, DAY). */
+.skyDay { background: linear-gradient(180deg, #5f9abc 0, #8fbccd 20%, #c4dbdd 42%, #dbe6dc 60%); }
+.skyGolden { background: linear-gradient(180deg, #8fb4bd 0, #cfd5bd 22%, #f0dfb8 46%); }
+.skyDusk { background: linear-gradient(180deg, #67749f 0, #a98fa9 22%, #dfb9ae 48%); }
+.skyNight {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 27% 7%, #fff8e6, transparent), radial-gradient(2px 2px at 41% 19%, #fff8e6, transparent),
+    radial-gradient(1.5px 1.5px at 56% 9%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 69% 22%, #fff8e6, transparent), radial-gradient(2px 2px at 83% 11%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 93% 25%, #fff8e6, transparent),
+    linear-gradient(180deg, #14253b 0, #26405a 26%, #3e5468 52%);
+}
+.filmVeil { background: #e9eee0; }
+.filmVeil[data-night] { background: #26402f; }
+/* On a wide window the scene shows at both sides of what you are reading. */
+@media (min-width: 75rem) {
+  .filmPage { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000 max(5rem, calc(50vw - 38rem)), #000 calc(100% - max(5rem, calc(50vw - 38rem))), rgb(0 0 0 / 0.25)); }
+}
+/* Room to walk between the sections. */
+.journey[data-film] .rise { height: 78svh; visibility: hidden; }
+.journey[data-film] :global(.ve-section) { display: block; --page-pad: clamp(1.5rem, 4svh, 3rem); min-height: calc(130svh - var(--ve-header-h)); padding-block: var(--page-pad) calc(30svh + var(--page-pad)); }
+.journey[data-film] :global(.ve-section > :not(.ve-container)) { visibility: hidden; }
+.journey[data-film] :global(#sample-activity) { margin-top: 85svh; padding-block: var(--page-pad) calc(30svh + var(--page-pad)); }
+.journey[data-film] .path, .journey[data-film] .deck { visibility: hidden; }
+.journey[data-film] :global([data-journey-land]), .journey[data-film] :global([data-walk]) { visibility: hidden !important; }
+.journey[data-film][data-down] .stage { visibility: hidden; }
+.journey[data-film] :global([data-journey-end]) { filter: none; }
+/* The two explorers stand under the lantern in the scene itself. */
+.journey[data-film] .explorers { display: none; }
+.journey[data-film] .camp { transform: none !important; }
+/* The boards are part of the scene; the links lie over them. */
+.journey[data-film] :global([data-signpost] > svg) { display: none; }
+.journey[data-film] :global([data-signpost] li) { inset: auto; rotate: none; animation: none; }
+.journey[data-film] :global([data-signpost] li a) { position: absolute; inset: 0; min-height: 0; padding: 0; }
+.journey[data-film] :global([data-signpost] li a > *) { opacity: 0; }
+/* The waymarkers become a small trail at the edge of the window. */
+.journey[data-film] .stops { display: none; }
+@media (min-width: 75rem) {
+  .journey[data-film] .stops { display: block; position: fixed; inset: 50% auto auto 1.1rem; translate: 0 -50%; z-index: 3; }
+  .journey[data-film] .stops ol { display: grid; }
+  .journey[data-film] .stops li { position: relative; transform: none !important; height: 40px; width: 40px; }
+  .journey[data-film] .stops li::before { left: 14px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 2px rgb(36 57 44 / 0.55); transition: scale 0.3s, background 0.3s; }
+  .journey[data-film] .stops li[data-lit]::before { background: var(--ve-honey); scale: 1.35; }
+  .journey[data-film] .stops a { inset: 0 auto auto 0; min-height: 40px; min-width: 40px; padding: 0; rotate: none; }
+  .journey[data-film] .stops a > svg, .journey[data-film] .stops .plank { display: none; }
+  .journey[data-film] .stops .stopLabel { margin-left: 40px; padding: 0.35rem 0.8rem; border-radius: 0.6rem; background: #6c4c2e; opacity: 0; translate: -6px; transition: opacity 0.2s, translate 0.2s; }
+  .journey[data-film] .stops a:hover .stopLabel, .journey[data-film] .stops a:focus-visible .stopLabel { opacity: 1; translate: 0; }
+}
 /* On a phone the founders' note hangs at the top, clear of the signpost. */
 @media (max-width: 45rem) {
-  .journey :global([data-valley="3d"] [data-camp]) { height: calc(var(--stage) - var(--ve-space-6) - 1rem); align-content: space-between; }
-  .journey[data-journey-ready] :global([data-valley="3d"] [data-camp] > [data-signpost]) { zoom: 1; }
+  .journey[data-film] :global([data-camp]) { height: calc(var(--stage) - var(--ve-space-6) - 1rem); align-content: space-between; }
+  .journey[data-film] :global([data-camp] > [data-signpost]) { zoom: 1 !important; }
 }
-/* The boards are part of the scene; the links lie over them. */
-.journey :global([data-valley="3d"] [data-signpost] > svg) { display: none; }
-.journey :global([data-valley="3d"] [data-signpost] li) { inset: auto; rotate: none; animation: none; }
-.journey :global([data-valley="3d"] [data-signpost] li a) { position: absolute; inset: 0; min-height: 0; padding: 0; }
-.journey :global([data-valley="3d"] [data-signpost] li a > *) { opacity: 0; }
 
 /* The lantern lights when the leaf comes home. */
 .journey :global([data-journey-end]) { transition: filter 1.2s, scale 0.9s cubic-bezier(0.3, 1.7, 0.5, 1); filter: brightness(0.72) saturate(0.7); }
@@ -161,7 +199,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* The scene holds still in the window while you come down through it. */
-  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 110svh; --descent: calc(var(--fall) + var(--walk)); }
+  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 110svh; --linger: 0px; --descent: calc(var(--fall) + var(--walk) + var(--linger)); }
+  .journey[data-film] { --linger: 28svh; }
   .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
   .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #42789b 0, #4a82a4 calc(var(--words) * 0.55), #598eae calc(var(--words) * 0.94), #bdd2da calc(var(--words) + 2.5rem), #ece6d3 86%, var(--ve-parchment) 98%); }
   .journey :global([data-journey-land]) { height: 88%; will-change: transform; transform: translateY(104%); }

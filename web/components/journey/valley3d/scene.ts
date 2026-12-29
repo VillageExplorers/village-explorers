@@ -1,39 +1,46 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createBlocks } from "./blocks";
-import { FILM, JOIN } from "./film";
-import { modelBytes } from "./model";
+import { createCrew } from "./crew";
+import { clamp, ramp, smooth, track } from "./ease";
+import { DAY, FILM, FOLLOW, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Stop } from "./film";
+import { createGround, type GroundData, type Line } from "./ground";
+import { cloudUrl, modelBytes } from "./model";
+import { createPaint } from "./paint";
+import { cover, faces, type Fonts, type Pose, type Surface, type Words } from "./stops";
 
 /*
-  The valley in 3D: the world modelled in scripts/valley3d/build.py, with the
-  camera flown by the scroll. You come down out of the clouds, walk behind the
-  two explorers to the signpost, and the last frame hands over to the page's
-  own road. The place is alive on its own as well: a breeze in the trees, the
-  windmill turning, cloud shadows crossing the hills, birds, chimney smoke.
+  The world of the homepage in 3D (modelled in scripts/valley3d): one long
+  walk from the clouds to the lantern, filmed as film.ts says. The place is
+  alive on its own as well: a breeze in the trees and the grass, the windmill,
+  cloud shadows, birds, smoke, a fire.
 
-  The sky stays the hero's own (components/explore/CloudSky.tsx): the canvas
-  is clear above the horizon. Loaded only when needed (journeyMotion.ts);
-  without it the drawn valley is used instead.
+  The sky is not drawn here: the canvas is clear above the hills and the page
+  paints the sky behind it (journey.module.css). Loaded only when it can run
+  well (stage.ts); without it the page is the drawn one.
 */
 type Place = [x: number, y: number, z: number, turn: number, size: number];
 type Board = { name: string; length: number; height: number; left: boolean; z: number; tilt: number };
-type Layout = { places: Record<string, Place[]>; ones: Record<string, Place>; walk: [number, number, number][]; boards: Board[] };
+type Layout = { places: Record<string, Place[]>; ones: Record<string, Place>; road: Line; sides: Line[]; ground: GroundData; boards: Board[] };
 export type Box = { x: number; y: number; w: number; h: number };
+export type Script = { signs: string[]; words: Words; fonts: Fonts; photos: HTMLImageElement[]; small: boolean };
 
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (v: number) => v * v * (3 - 2 * v);
-const SWAYS: Record<string, number> = { oak: 0.02, roundtree: 0.026, pine: 0.018, swingtree: 0.02, tuft: 0.24, flower_clay: 0.2, flower_honey: 0.2, flower_cream: 0.2 };
-/*
-  Empty rows under the picture, out of sight below the scene. While the canvas
-  slides under the sticky header, Chrome can leave out as many rows at the
-  foot as the header covers at the top; it leaves out these.
-*/
-const SPARE = 96;
-const HAZE = "#cfdcd6";
+const SWAYS: Record<string, number> = { oak: 0.02, roundtree: 0.026, pine: 0.018, oak_near: 0.012, roundtree_near: 0.016, pine_near: 0.012, bush: 0.03, grass: 0.26, flower_clay: 0.2, flower_honey: 0.2, flower_cream: 0.2 };
+/** Small things are only drawn this near, in metres. */
+const NEAR: Record<string, number> = { grass: 46, flower_clay: 60, flower_honey: 60, flower_cream: 60, mushroom: 40, rock: 80 };
+const CHUNK = 24;
+const HEAD = new THREE.Vector3(0, 1, 0);
 
-export async function createValley(canvas: HTMLCanvasElement, labels: string[], font: string) {
+const random = (seed: number) => () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+
+export async function createValley(canvas: HTMLCanvasElement, script: Script) {
+  const { small } = script;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-  const bytes = await modelBytes();
+  const loader = new THREE.TextureLoader();
+  const [bytes, ...clouds] = await Promise.all([modelBytes(), ...([1, 2, 3, 4] as const).map((n) => loader.loadAsync(cloudUrl(n)))]);
   const gltf = await new GLTFLoader().parseAsync(bytes, "");
   const layout: Layout = JSON.parse((gltf.scene.userData.valley ?? gltf.userData.valley) as string);
   const models = new Map<string, THREE.Mesh>();
@@ -42,64 +49,35 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
   });
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(HAZE, 55, 215);
-  const camera = new THREE.PerspectiveCamera(FILM.lens, 1, 0.3, 420);
-  scene.add(new THREE.HemisphereLight("#eaf3ff", "#a9bf80", 2.0));
-  const sun = new THREE.DirectionalLight("#ffe7b8", 2.35);
-  sun.position.set(46, 58, -46);
-  sun.target.position.set(0, 0, 8);
+  const haze = new THREE.Fog(DAY[0].haze, 52, 225);
+  scene.fog = haze;
+  const camera = new THREE.PerspectiveCamera(FILM.lens, 1, 0.3, 250);
+  const fill = new THREE.HemisphereLight("#eaf3ff", "#a9bf80", 1.7);
+  scene.add(fill);
+  // One low sun from the right, a little behind: every trunk and hill has a bright and a dark side.
+  const sun = new THREE.DirectionalLight("#ffe7b8", 2.5);
+  sun.target.position.set(0, 0, -56);
+  sun.position.set(78, 66, -18);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 46, bottom: -46, near: 5, far: 190 });
-  sun.shadow.bias = -0.0008;
-  sun.shadow.normalBias = 0.06;
-  sun.shadow.radius = 5;
+  sun.shadow.mapSize.set(small ? 3072 : 4096, small ? 2048 : 3072);
+  Object.assign(sun.shadow.camera, { left: -118, right: 118, top: 62, bottom: -62, near: 5, far: 210 });
+  sun.shadow.bias = -0.0009;
+  sun.shadow.normalBias = 0.09;
+  sun.shadow.radius = 3;
   scene.add(sun, sun.target);
+  const lamp = new THREE.PointLight("#ffb45a", 0, 16, 1.6);
+  scene.add(lamp);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // Only the sun and things that stand still cast shadows, so they are worked out once.
+  // Only what stands still casts a shadow, so shadows are worked out once.
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
-  /* ---------- paint: per-vertex colour, a breeze, cloud shadows, and the hand-over to the page ---------- */
-  const shared = { uTime: { value: 0 }, uJoin: { value: 0 }, uFoot: { value: new THREE.Vector2(0, 1) } };
-  const paint = (page: string, sway = 0, cloudy = false) => {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, shared, { uPage: { value: new THREE.Color(page) }, uSway: { value: sway } });
-      s.vertexShader = s.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uTime, uSway;\nvarying vec3 vAt;")
-        .replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-          vec4 at = vec4(transformed, 1.0);
-          #ifdef USE_INSTANCING
-            vec3 root = instanceMatrix[3].xyz;
-            float bend = uSway * max(0.0, transformed.y);
-            float gust = 0.6 + 0.4 * sin(uTime * 0.5 + root.x * 0.06 - root.z * 0.05);
-            transformed.x += bend * gust * (0.5 + sin(uTime * 1.5 + root.x * 0.7 + root.z * 0.4 + transformed.y * 0.5));
-            transformed.z += bend * gust * 0.5 * sin(uTime * 1.9 + root.z * 0.8);
-            at = instanceMatrix * vec4(transformed, 1.0);
-          #endif
-          vAt = (modelMatrix * at).xyz;`,
-        );
-      s.fragmentShader = s.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float uTime, uJoin;\nuniform vec2 uFoot;\nuniform vec3 uPage;\nvarying vec3 vAt;")
-        .replace(
-          "#include <opaque_fragment>",
-          `${cloudy ? `float drift = sin(vAt.x * 0.045 + uTime * 0.11) * sin(vAt.z * 0.05 - uTime * 0.07 + 1.3) + 0.5 * sin(vAt.x * 0.09 - vAt.z * 0.07 + uTime * 0.16);
-          outgoingLight *= 1.0 - 0.17 * smoothstep(0.35, 0.95, drift);` : ""}
-          #include <opaque_fragment>`,
-        )
-        // Last of all, after the haze: the foot of the last frame turns into the page's own ground.
-        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, sRGBTransferOETF(vec4(uPage, 1.0)).rgb, uJoin * smoothstep(uFoot.y, uFoot.x, gl_FragCoord.y));");
-    };
-    m.customProgramCacheKey = () => `valley${sway > 0}${cloudy}`;
-    return m;
-  };
-  const plain = paint(JOIN.ground);
+  const paint = createPaint();
+  const ground = createGround(layout.ground, layout.road, layout.sides, paint);
+  scene.add(ground.group);
 
-  const single = (name: string, material: THREE.Material = plain, shadow = true) => {
+  const single = (name: string, material: THREE.Material = paint.lit, shadow = true) => {
     const mesh = new THREE.Mesh(models.get(name)!.geometry, material);
     mesh.scale.copy(models.get(name)!.scale);
     mesh.position.copy(models.get(name)!.position);
@@ -118,46 +96,62 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
     return o;
   };
 
-  for (const [name, page] of [["land", JOIN.ground], ["verge", JOIN.verge], ["road", JOIN.road]] as const) {
-    const m = paint(page, 0, true);
-    if (name !== "land") Object.assign(m, { polygonOffset: true, polygonOffsetFactor: name === "road" ? -4 : -2, polygonOffsetUnits: name === "road" ? -4 : -2 });
-    const g = single(name, m, false);
-    g.name = name;
-    g.children[0].renderOrder = name === "land" ? 0 : name === "verge" ? 1 : 2;
-    scene.add(g);
+  /* ---------- trees, houses, grass ---------- */
+  const dice = random(7);
+  const lawn: Place[] = [];
+  for (let ahead = -52; ahead < 156; ahead += small ? 0.3 : 0.17) {
+    const at = ground.at(ahead), side = dice() < 0.5 ? -1 : 1;
+    const x = at.x + side * (1.75 + dice() ** 1.7 * 9), z = at.z;
+    // Not in the house, on the blanket or round the fire.
+    if (ahead > 25 && ahead < 37 && Math.abs(x) < 5.6) continue;
+    if (Math.hypot(x + 4.7, ahead - 45) < 3 || Math.hypot(x - 11, ahead - 73) < 3.4) continue;
+    if (ground.offRoad(x, z) < 1.62) continue;
+    lawn.push([x, ahead, ground.height(x, z) - 0.02, dice() * 6.3, 0.7 + dice() * 0.75]);
   }
-
+  const places = { ...layout.places, grass: [...(layout.places.grass ?? []), ...lawn] };
+  const near: { mesh: THREE.InstancedMesh; z: number; reach: number }[] = [];
   const dummy = new THREE.Object3D();
-  for (const [name, places] of Object.entries(layout.places)) {
-    const model = models.get(name)!;
+  for (const [name, all] of Object.entries(places)) {
+    const model = models.get(name);
+    if (!model || !all.length) continue;
     // Baked back to metres, so the breeze can bend by height.
     const geometry = model.geometry.clone();
     const pos = geometry.getAttribute("position"), real = new Float32Array(pos.count * 3), v = new THREE.Vector3();
     model.updateMatrix();
     for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(model.matrix).toArray(real, i * 3);
     geometry.setAttribute("position", new THREE.BufferAttribute(real, 3));
-    const many = new THREE.InstancedMesh(geometry, SWAYS[name] ? paint(JOIN.ground, SWAYS[name]) : plain, places.length);
-    places.forEach(([x, y, z, turn, size], i) => {
-      dummy.position.set(x, z, -y);
-      dummy.rotation.set(0, turn, 0);
-      dummy.scale.setScalar(size);
-      dummy.updateMatrix();
-      many.setMatrixAt(i, dummy.matrix);
-    });
-    many.frustumCulled = false;
-    many.castShadow = !/tuft|flower/.test(name);
-    many.receiveShadow = true;
-    scene.add(many);
+    const material = SWAYS[name] ? paint.leafy(SWAYS[name]) : paint.lit;
+    // In stretches along the walk, so what is behind the camera is not drawn.
+    const stretches = new Map<number, Place[]>();
+    for (const p of all) {
+      const k = Math.floor(p[1] / CHUNK);
+      stretches.set(k, [...(stretches.get(k) ?? []), p]);
+    }
+    for (const [k, list] of stretches) {
+      const many = new THREE.InstancedMesh(geometry, material, list.length);
+      list.forEach(([x, y, z, turn, size], i) => {
+        dummy.position.set(x, z, -y);
+        dummy.rotation.set(0, turn, 0);
+        dummy.scale.setScalar(size);
+        dummy.updateMatrix();
+        many.setMatrixAt(i, dummy.matrix);
+      });
+      many.computeBoundingSphere();
+      many.castShadow = !/grass|flower|mushroom/.test(name);
+      many.receiveShadow = true;
+      scene.add(many);
+      if (NEAR[name]) near.push({ mesh: many, z: -(k + 0.5) * CHUNK, reach: NEAR[name] + CHUNK / 2 });
+    }
   }
-  for (const [name, place] of Object.entries(layout.ones)) stand(single(name), place);
+  for (const [name, place] of Object.entries(layout.ones)) if (name !== "glow") stand(single(name), place);
+  const flame = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2 });
+  if (layout.ones.glow) stand(single("glow", flame, false), layout.ones.glow);
 
-  /* ---------- the windmill ---------- */
-  const mill = layout.ones.windmill;
   const sails = new THREE.Group();
-  const wheel = single("sails", plain, false);
+  const wheel = single("sails", paint.plain, false);
   wheel.position.set(0, 5.05, 1.62);
   sails.add(wheel);
-  stand(sails, mill);
+  stand(sails, layout.ones.windmill);
 
   /* ---------- the signpost, lettered with the page's own links ---------- */
   const [sx, sy, sz] = layout.ones.sign;
@@ -172,9 +166,9 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
     ink.fillStyle = "#fff6df";
     ink.textAlign = "center";
     ink.textBaseline = "middle";
-    const text = b.left ? `← ${labels[i]}` : `${labels[i]} →`;
+    const text = b.left ? `← ${script.signs[i]}` : `${script.signs[i]} →`;
     let size = c.height * 0.64;
-    do ink.font = `800 ${(size -= 2)}px ${font}`;
+    do ink.font = `800 ${(size -= 2)}px ${script.fonts.body}`;
     while (ink.measureText(text).width > 480);
     ink.fillText(text, 256, c.height * 0.53);
     const map = new THREE.CanvasTexture(c);
@@ -187,53 +181,47 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
     return { ...b, g, rest: g.rotation.z, rock: 0 };
   });
 
-  /* ---------- the two explorers ---------- */
-  const crew = new THREE.Group();
-  scene.add(crew);
-  const part = (name: string, x = 0, y = 0, parent: THREE.Object3D = crew) => {
-    const g = single(name, plain, false);
-    g.position.set(x, y, 0);
-    parent.add(g);
-    return g;
+  /* ---------- what the camera closes in on ---------- */
+  const read = faces(script.words, script.fonts, script.photos);
+  const crew = createCrew((name) => single(name, paint.plain, false), read.journal, read.phone);
+  scene.add(crew.group);
+  const fix = (o: THREE.Object3D, name: string, x: number, y: number, z: number, tilt = 0, turn = 0) => {
+    // Given in the model's own frame: x across, y towards its back, z up.
+    const holder = new THREE.Group();
+    o.position.set(x, z, -y);
+    o.rotation.set(tilt, turn, 0, "YXZ");
+    holder.add(o);
+    return stand(holder, layout.ones[name]);
   };
-  const grown = new THREE.Group(), kid = new THREE.Group();
-  grown.position.x = -0.4;
-  kid.position.x = 0.42;
-  crew.add(grown, kid);
-  part("grownup", 0, 0, grown);
-  part("child", 0, 0, kid);
-  const legs = [part("grownup_leg", -0.1, 0.95, grown), part("grownup_leg", 0.1, 0.95, grown), part("child_leg", -0.07, 0.5, kid), part("child_leg", 0.07, 0.5, kid)];
-  const arms = [part("grownup_arm", -0.21, 1.4, grown), part("child_arm", 0.14, 0.79, kid)];
-  const holds = [part("grownup_hold", 0.21, 1.4, grown), part("child_hold", -0.14, 0.79, kid)];
-  // Hand in hand: both arms reach for the same point between them.
-  const aim = (g: THREE.Object3D, x: number, y: number) => g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(x, y, 0).normalize());
-  aim(holds[0], 0.22, -0.54);
-  aim(holds[1], -0.25, 0.07);
-  const soft = document.createElement("canvas");
-  soft.width = soft.height = 64;
-  const pen = soft.getContext("2d")!;
-  const glow = pen.createRadialGradient(32, 32, 4, 32, 32, 32);
-  glow.addColorStop(0, "rgb(30 50 36 / 0.5)");
-  glow.addColorStop(1, "rgb(30 50 36 / 0)");
-  pen.fillStyle = glow;
-  pen.fillRect(0, 0, 64, 64);
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(soft), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -60 }));
-  shade.rotation.x = -Math.PI / 2;
-  shade.position.set(-0.15, 0.11, 0.15);
-  shade.renderOrder = 3;
-  crew.add(shade);
-
-  /* ---------- the letter blocks ---------- */
-  const land = scene.getObjectByName("land")!.children[0] as THREE.Mesh;
-  const down = new THREE.Raycaster();
-  const height = (x: number, z: number) => {
-    down.set(new THREE.Vector3(x, 60, z), new THREE.Vector3(0, -1, 0));
-    land.updateWorldMatrix(true, false);
-    return down.intersectObject(land, false)[0]?.point.y ?? 0;
+  fix(read.poster, "billboard", 0, -0.045, 4.3);
+  fix(read.members, "notices", -1.375, -0.075, 1.72);
+  fix(read.questions, "notices", 1.375, -0.075, 1.72);
+  fix(read.notebook, "writer", 0, 0.42, 0.665, -1.05, Math.PI);
+  // The dinner card is held up by the one with the headscarf (people.py, round_the_fire).
+  {
+    const a = 0.95, mum = new THREE.Vector2(0, -1.75 + 0.5).rotateAround(new THREE.Vector2(), a);
+    fix(read.card, "campers", mum.x, mum.y, 1.0, -0.16, a + Math.PI);
+  }
+  const flat = (name: string, x: number, y: number, z: number, tilt = 0) => {
+    const o = new THREE.Object3D();
+    fix(o, name, x, y, z, tilt);
+    return o;
   };
-  const blocks = createBlocks(scene, land, height, font);
+  const surfaces: Partial<Record<Stop, Surface>> = {
+    shelf: { on: flat("shelf", 0, -0.2, 1.42), w: 6.3, h: 2.7 },
+    blanket: { on: flat("blanket", 0, 0, 0.06, -Math.PI / 2), w: 4.4, h: 3.2 },
+    journal: { on: read.spread, w: 0.52, h: 0.355 },
+    card: { on: read.dinner, w: 0.4, h: 0.3 },
+    notebook: { on: read.page, w: 0.4, h: 0.27 },
+    phone: { on: read.screen, w: 0.152, h: 0.3 },
+    billboard: { on: read.poster, w: 5.9, h: 3.5 },
+    members: { on: read.members, w: 2.34, h: 1.64 },
+    questions: { on: read.questions, w: 2.34, h: 1.64 },
+  };
 
-  /* ---------- birds, and smoke from the chimneys ---------- */
+  const blocks = createBlocks(scene, ground.land, ground.height, script.fonts.body);
+
+  /* ---------- birds, smoke, the fire, the clouds ---------- */
   const wing = new THREE.BufferGeometry();
   wing.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 0, -0.22, 0, 0, 0.26, 1, 0.08, 0.12]), 3));
   const feather = new THREE.MeshBasicMaterial({ color: "#4a6470", side: THREE.DoubleSide });
@@ -246,61 +234,113 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
     scene.add(g);
     return { g, l, r, flock: i < 5 ? 0 : 1, i };
   });
-  const puffs = [layout.places.cottage[0], layout.places.cottage[1], layout.places.cottage_brown[1]].flatMap(([x, y, z, , size], c) =>
-    Array.from({ length: 5 }, (_, i) => {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 2), new THREE.MeshLambertMaterial({ color: "#fffaf0", transparent: true, depthWrite: false }));
-      scene.add(m);
-      return { m, at: [x + 0.8, z + 3.7 * size, -y - 0.3], k: i / 5 + c * 0.13 };
-    }),
-  );
+  const ball = new THREE.IcosahedronGeometry(0.34, 2);
+  const puff = (at: [number, number, number], k: number, tone: string, size: number) => {
+    const m = new THREE.Mesh(ball, new THREE.MeshLambertMaterial({ color: tone, transparent: true, depthWrite: false }));
+    scene.add(m);
+    return { m, at, k, size };
+  };
+  const [hx, hy, hz] = layout.ones.house, [fx, fy, fz] = layout.ones.campfire;
+  const puffs = [
+    ...(layout.places.cottage ?? []).slice(0, 3).flatMap(([x, y, z, , size], c) => Array.from({ length: 5 }, (_, i) => puff([x + 0.8, z + 3.7 * size, -y - 0.3], i / 5 + c * 0.13, "#fffaf0", 1))),
+    ...Array.from({ length: 6 }, (_, i) => puff([hx + 2.6, hz + 6.2, -hy - 1.6], i / 6, "#fffaf0", 1.3)),
+    ...Array.from({ length: 5 }, (_, i) => puff([fx, fz + 1.2, -fy], i / 5, "#d8d3c6", 0.5)),
+  ];
+  const tongues = Array.from({ length: 7 }, (_, i) => {
+    const g = new THREE.ConeGeometry(0.17, 0.7, 7, 3);
+    g.translate(0, 0.35, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ["#ffcf5a", "#ff9d3c", "#f2713a"][i % 3], transparent: true, opacity: 0.88, depthWrite: false }));
+    const a = i * 2.4;
+    m.position.set(fx + Math.cos(a) * 0.13 * (i ? 1 : 0), fz + 0.12, -fy + Math.sin(a) * 0.13 * (i ? 1 : 0));
+    scene.add(m);
+    return { m, i, tall: i ? 0.65 + ((i * 7) % 5) * 0.1 : 1.15 };
+  });
+  const throng = random(21);
+  const banks = Array.from({ length: small ? 13 : 19 }, (_, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ map: clouds[i % 4], transparent: true, depthWrite: false, fog: false }));
+    clouds[i % 4].colorSpace = THREE.SRGBColorSpace;
+    const side = i % 2 ? 1 : -1, wide = 26 + throng() * 20;
+    m.scale.setScalar(wide);
+    m.renderOrder = 10;
+    scene.add(m);
+    return { m, side, wide, x: side * (3 + throng() * 17), up: 0.1 + (i / 19) * 0.78 * (small ? 19 / 13 : 1), away: 16 + throng() * 24 };
+  });
 
-  /* ---------- where the road goes ---------- */
-  const walk = layout.walk.map(([x, y, z]) => new THREE.Vector3(x, z, -y));
-  const onRoad = (d: number, out = new THREE.Vector3()) => {
-    const k = clamp(d, 0, walk.length - 1.001), i = Math.floor(k);
-    return out.copy(walk[i]).lerp(walk[i + 1], k - i);
+  /* ---------- the film ---------- */
+  const walkers = track(WALKERS.map(([t, d]) => ({ t, v: [d] })));
+  const day = track(DAY.map((h) => {
+    const c = (hex: string) => new THREE.Color(hex).toArray() as number[];
+    return { t: h.t, v: [...c(h.sun), h.sunlight, ...c(h.sky), ...c(h.earth), h.fill, ...c(h.haze), h.lamps, h.day] };
+  }));
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), eye = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3();
+  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m4 = new THREE.Matrix4();
+  const one: number[] = [0], hour: number[] = [], seen: number[] = [];
+  const along = (t: number) => walkers(t, one)[0];
+  const post = (d: number) => {
+    ground.at(d, crew.group.position);
+    ground.at(d + 1, a).sub(crew.group.position);
+    crew.group.rotation.set(0, Math.atan2(-a.x, -a.z), 0);
+  };
+  const where = ([x, h, ahead]: Point) => new THREE.Vector3(x, ground.height(x, -ahead) + h, -ahead);
+  let W = 1, H = 1, tall = false, lens = FILM.lens as number;
+  let camPath = track([{ t: 0, v: [0, 0, 0, 0, 0, 0, 0, 1, 0] }, { t: 1, v: [0, 0, 0, 0, 0, 0, 0, 1, 0] }]);
+
+  const direct = () => {
+    const clip = Math.max(camera.aspect, 0.4);
+    const pose = (stop: Stop): Pose => {
+      if (stop === "arrive") {
+        const p = tall ? FILM.arriveTall : FILM.arrive;
+        return { eye: new THREE.Vector3().fromArray(p.from), look: new THREE.Vector3().fromArray(p.look), up: HEAD };
+      }
+      if (stop === "lantern") return tall ? { eye: where([0.2, 2.2, 141]), look: where([0.9, 1.9, 151]), up: HEAD } : { eye: where([-0.7, 1.75, 144.2]), look: where([1.1, 1.75, 151]), up: HEAD };
+      if (stop === "journal" || stop === "phone") {
+        crew.still();
+        post(along(SECTIONS.findIndex((s) => s.stop === stop)));
+        crew.group.updateMatrixWorld(true);
+      }
+      return cover(surfaces[stop]!, clip, lens);
+    };
+    camPath = track(SHOTS.map((s) => {
+      let p: Pose;
+      if ("stop" in s) p = pose(s.stop);
+      else if ("from" in s) p = { eye: where(s.from), look: where(s.to), up: HEAD };
+      else {
+        const d = s.follow, on = ground.at(d);
+        const e = ground.at(d - (s.back ?? FOLLOW.back) * (tall && s.side ? 1.35 : 1)), l = ground.at(d + (s.ahead ?? FOLLOW.ahead));
+        // The camera steadies the bends of the road instead of copying them.
+        e.x += (on.x - e.x) * 0.35 + (s.side ?? 0) * (tall ? 1.5 : 1);
+        l.x += (on.x - l.x) * (tall ? 0.8 : 0.4);
+        e.y = Math.max(e.y, on.y - 0.5, ground.height(e.x, e.z)) + (s.high ?? FOLLOW.high);
+        l.y = on.y * 0.5 + l.y * 0.5 + (s.up ?? FOLLOW.up);
+        p = { eye: e, look: l, up: HEAD };
+      }
+      return { t: s.t, v: [...p.eye.toArray(), ...p.look.toArray(), ...p.up.toArray()] };
+    }));
   };
 
-  let W = 1, H = 1, tall = false;
-  let state = { fall: 0, walk: 0 };
-  const eye = new THREE.Vector3(), look = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
-  const face = (q: THREE.Quaternion, from: THREE.Vector3, to: THREE.Vector3) => q.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, THREE.Object3D.DEFAULT_UP));
-
-  const film = ({ fall, walk: w }: typeof state) => {
-    const d = FILM.start + (FILM.stop - FILM.start) * w;
-    onRoad(d - FILM.behind, eye);
-    // The camera steadies the bends of the road instead of copying them.
-    const keep = tall ? 0.85 : 0.45;
-    eye.x *= keep;
-    eye.y = Math.max(eye.y, onRoad(d, a).y - 0.4) + FILM.height;
-    onRoad(d + FILM.ahead, look);
-    // On a tall screen it keeps right behind the walkers; a wide one lets them stray.
-    const x = onRoad(d, a).x;
-    look.x = tall ? eye.x + ((x - eye.x) * (FILM.behind + FILM.ahead)) / FILM.behind : (look.x + x) * 0.4;
-    look.y = a.y * 0.6 + look.y * 0.4 + 0.95;
-    face(q0, eye, look);
-
-    const last = tall ? FILM.arriveTall : FILM.arrive;
-    const up = smooth(clamp((w - FILM.rise) / (1 - FILM.rise)));
-    if (up > 0) {
-      const goal = new THREE.Vector3().fromArray(last.from);
-      face(q1, goal, b.fromArray(last.look));
-      // Measured from the walkers, so they never slip out of the frame on the way.
-      const now = onRoad(d, new THREE.Vector3());
-      eye.sub(now).lerp(goal.sub(onRoad(FILM.stop, a)), up).add(now);
-      q0.slerp(q1, up);
-    }
-    const drop = smooth(clamp((1 - fall) / 0.92));
+  const film = (t: number) => {
+    const v = camPath(Math.max(t, -1), seen);
+    eye.fromArray(v, 0);
+    look.fromArray(v, 3);
+    up.fromArray(v, 6).normalize();
+    const close = eye.distanceTo(look);
+    camera.up.copy(up);
+    q0.setFromRotationMatrix(m4.lookAt(eye, look, up));
+    const drop = smooth(clamp((-1 - t) / 0.95));
     if (drop > 0) {
-      a.set(eye.x, eye.y + FILM.sky.height * drop ** 1.5, eye.z + FILM.sky.back * drop);
+      eye.y += FILM.sky.height * drop ** 1.35;
+      eye.z += FILM.sky.back * drop;
       q1.setFromEuler(new THREE.Euler((FILM.sky.pitch * Math.PI) / 180, 0, 0));
-      eye.copy(a);
       q0.slerp(q1, drop);
     }
     camera.position.copy(eye);
     camera.quaternion.copy(q0);
+    const nearest = clamp(close * 0.12, 0.012, 0.25);
+    if (Math.abs(nearest - camera.near) > 0.002) {
+      camera.near = nearest;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
-    shared.uJoin.value = smooth(clamp((w - 0.72) / 0.26));
   };
 
   const pixel = (v: THREE.Vector3): [number, number] => {
@@ -308,76 +348,115 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
     return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
   };
 
-  let clock = 0;
-  const draw = (dt: number) => {
+  let clock = 0, now = -2;
+  const draw = (t: number, dt: number) => {
+    now = t;
     clock += dt;
-    shared.uTime.value = clock;
-    const { walk: w, fall } = state;
-    const d = FILM.start + (FILM.stop - FILM.start) * w;
+    paint.shared.uTime.value = clock;
     wheel.rotation.z = -clock * 0.55;
 
-    onRoad(d, crew.position);
-    onRoad(d + 1.2, a).sub(crew.position);
+    // The light of the hour.
+    day(t, hour);
+    sun.color.fromArray(hour, 0);
+    sun.intensity = hour[3];
+    fill.color.fromArray(hour, 4);
+    fill.groundColor.fromArray(hour, 7);
+    // Indoors the light comes from everywhere.
+    fill.intensity = hour[10] * (1 + 0.55 * ramp(t, 0.68, 0.8) * (1 - ramp(t, 1.36, 1.5)));
+    haze.color.fromArray(hour, 11);
+    const lamps = hour[14];
+    paint.shared.uLamps.value = lamps;
+    paint.shared.uDay.value = hour[15];
+    // The billboard and the notice board have lights of their own: they only dim a little.
+    for (const o of [read.poster, read.members, read.questions, read.dinner]) (o.material as THREE.MeshBasicMaterial).color.setScalar(0.8 + 0.2 * hour[15]);
+    flame.opacity = 0.25 + 0.75 * Math.min(1, lamps);
+    const flicker = 0.9 + 0.1 * Math.sin(clock * 9) * Math.sin(clock * 5.3);
+    if (t < 6.4) {
+      lamp.position.set(fx, fz + 0.9, -fy);
+      lamp.intensity = 5 + 16 * lamps * flicker;
+    } else {
+      const [lx, ly, lz] = layout.ones.lantern;
+      lamp.position.set(lx + 0.4, lz + 2.2, -ly + 0.3);
+      lamp.intensity = 26 * lamps;
+    }
+
+    const d = along(t);
+    post(d);
     // At the signpost they turn to read it.
-    const read = smooth(clamp((w - 0.9) / 0.1));
-    crew.rotation.y = Math.atan2(-a.x, -a.z) * (1 - read) - 0.42 * read;
-    const step = d * 2.5, pace = 1 - read;
-    legs.forEach((g, i) => (g.rotation.x = Math.sin(step * (i > 1 ? 1.45 : 1) + (i % 2) * Math.PI) * (i > 1 ? 0.52 : 0.42) * pace));
-    arms.forEach((g, i) => (g.rotation.x = Math.sin(step * (i ? 1.45 : 1) + (i ? 0 : Math.PI)) * 0.4 * pace));
-    grown.position.y = Math.abs(Math.cos(step)) * 0.035 * pace + 0.05;
-    kid.position.y = Math.abs(Math.cos(step * 1.45)) * 0.04 * pace + 0.05 + Math.max(0, Math.sin(clock * 5)) * 0.03 * read * Math.max(0, Math.sin(clock * 0.7));
-    grown.rotation.z = Math.sin(step) * 0.022 * pace + Math.sin(clock * 1.1) * 0.006;
-    kid.rotation.z = Math.sin(step * 1.45) * 0.035 * pace;
+    const reading = ramp(t, -0.12, 0) * (1 - ramp(t, HOLD, HOLD + 0.08));
+    crew.group.rotation.y = crew.group.rotation.y * (1 - reading) - 0.42 * reading;
+    crew.hold(t > 2.3 && t < 3.66 ? "journal" : t > 4.7 && t < 6.66 ? "phone" : null);
+    crew.move(d, reading, clock, dt);
+    crew.group.visible = t > -1.9 && t < 10.4;
 
     birds.forEach(({ g, l, r, flock, i }) => {
-      const t = clock * (flock ? 0.055 : 0.07) + flock * 2.6;
+      const s = clock * (flock ? 0.055 : 0.07) + flock * 2.6;
       const R = flock ? 30 : 23, k = i * 0.09;
       const row = (i % 2 ? 1 : -1) * Math.ceil((i % 5) / 2);
-      g.position.set(Math.cos(t - k) * R + row * 0.8 + (flock ? 14 : -10), 15 + flock * 5 + Math.sin(clock * 0.6 + i) * 0.5, -34 + Math.sin(t - k) * R * 0.5);
-      g.rotation.y = -(t - k) + Math.PI;
+      g.position.set(Math.cos(s - k) * R + row * 0.8 + (flock ? 14 : -10), 17 + flock * 5 + Math.sin(clock * 0.6 + i) * 0.5, camera.position.z - 62 + Math.sin(s - k) * R * 0.5);
+      g.rotation.y = -(s - k) + Math.PI;
+      g.visible = t > -1.5 && t < 7.4;
       const flap = Math.sin(clock * 7 + i * 1.3) * (0.35 + 0.3 * Math.sin(clock * 0.5 + i));
       r.rotation.z = flap + 0.12;
       l.rotation.z = -flap - 0.12;
     });
-    puffs.forEach(({ m, at, k }) => {
-      const t = (clock * 0.085 + k) % 1;
-      m.position.set(at[0] + t * t * 3.4, at[1] + t * 4.6, at[2] - t);
-      m.scale.setScalar(0.45 + t * 1.9);
-      (m.material as THREE.MeshLambertMaterial).opacity = Math.min(1, t * 6) * (1 - t) * 0.75;
+    puffs.forEach(({ m, at, k, size }) => {
+      const s = (clock * 0.085 + k) % 1;
+      m.position.set(at[0] + s * s * 3.4 * size, at[1] + s * 4.6 * size, at[2] - s * size);
+      m.scale.setScalar((0.45 + s * 1.9) * size);
+      (m.material as THREE.MeshLambertMaterial).opacity = Math.min(1, s * 6) * (1 - s) * (size < 1 ? 0.4 : 0.75);
+    });
+    tongues.forEach(({ m, i, tall: k }) => {
+      const s = k * (0.85 + 0.25 * Math.sin(clock * (7 + i) + i * 2));
+      m.scale.set(0.8 + 0.2 * Math.sin(clock * 6 + i), s, 0.8 + 0.2 * Math.cos(clock * 5 + i));
+      m.rotation.z = Math.sin(clock * 4 + i * 1.7) * 0.16;
     });
     boards.forEach((o) => {
       o.rock *= Math.exp(-dt * 2.4);
       o.g.rotation.z = o.rest + Math.sin(clock * 9) * o.rock * 0.09 + Math.sin(clock * 0.9 + o.z) * 0.004;
     });
-    film(state);
-    // Their shadows move with them; everything else's stay put.
-    if (blocks.update(w, dt)) renderer.shadowMap.needsUpdate = true;
-    if (fall > 0.02) renderer.render(scene, camera);
-    else renderer.clear();
-  };
 
-  const resize = (w: number, h: number, density: number) => {
-    W = w;
-    H = h;
-    tall = w / h < 0.85;
-    renderer.setPixelRatio(density);
-    renderer.setSize(w, h + SPARE, false);
-    renderer.setViewport(0, SPARE, w, h);
-    camera.aspect = w / h;
-    camera.fov = tall ? FILM.lensTall : FILM.lens;
-    // A squarer window keeps the signpost in the frame by stepping back a little.
-    if (!tall && camera.aspect < 1.5) camera.fov = Math.min(56, FILM.lens * (1.5 / camera.aspect));
-    camera.updateProjectionMatrix();
-    shared.uFoot.value.set(SPARE * density, (SPARE + h * 0.24) * density);
+    film(t);
+    // The banks you fall through: they part as they come close.
+    const falling = t < -1.02;
+    const base = ground.at(-37 - FOLLOW.back, a);
+    banks.forEach(({ m, side, x, up: h, away }) => {
+      m.visible = falling;
+      if (!falling) return;
+      const p = clamp((t + 2) * 1.05);
+      m.position.set(base.x + x + side * p * 7 + Math.sin(clock * 0.1 + h * 9) * 0.8, base.y + 3 + h * FILM.sky.height, base.z + FILM.sky.back * 0.6 - away);
+      m.quaternion.copy(camera.quaternion);
+      const gap = b.copy(m.position).sub(camera.position).length();
+      (m.material as THREE.MeshBasicMaterial).opacity = clamp((gap - 7) / 9) * clamp((-1.02 - t) * 9) * 0.97 * clamp(0.0 + (t + 2) * 14);
+    });
+    for (const n of near) n.mesh.visible = Math.abs(n.z - camera.position.z) < n.reach;
+    if (blocks.update(t > HOLD + 0.35 ? -1 : t + 1, dt)) renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
   };
 
   return {
-    resize,
+    resize(w: number, h: number, density: number) {
+      W = w;
+      H = h;
+      const aspect = w / h;
+      tall = aspect < 0.85;
+      lens = tall ? FILM.lensTall : aspect < 1.5 ? Math.min(56, FILM.lens * (1.5 / aspect)) : FILM.lens;
+      renderer.setPixelRatio(density);
+      renderer.setSize(w, h, false);
+      camera.aspect = aspect;
+      camera.fov = lens;
+      camera.updateProjectionMatrix();
+      direct();
+    },
     draw,
-    set: (fall: number, w: number) => (state = { fall, walk: w }),
+    /** Get every material and texture ready before it is first seen. */
+    async warm() {
+      crew.hold("journal");
+      await renderer.compileAsync(scene, camera);
+    },
     rock: (i: number) => (boards[i].rock = 1),
-    /** The letter block at a point of the scene, in its own pixels; -1 for none. */
-    blockAt: (x: number, y: number) => blocks.at((x / W) * 2 - 1, 1 - (y / H) * 2, camera),
+    /** The letter block at a point of the window; -1 for none. */
+    blockAt: (x: number, y: number) => (now > -0.15 && now < HOLD + 0.15 ? blocks.at((x / W) * 2 - 1, 1 - (y / H) * 2, camera) : -1),
     hop: blocks.hop,
     /** Where each board of the signpost is in the window, for the links laid over them. */
     signs: (): Box[] =>
@@ -391,32 +470,7 @@ export async function createValley(canvas: HTMLCanvasElement, labels: string[], 
         const x = Math.min(...xs), y = Math.min(...ys);
         return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
       }),
-    /** The road as the last frame shows it, from the horizon to the foot of the window, and its width there. */
-    lastRoad: (): { line: [number, number][]; width: number } => {
-      const was = state;
-      film({ fall: 1, walk: 1 });
-      const line: [number, number][] = [];
-      let width = 60;
-      const behind = camera.position.z;
-      for (let d = walk.length - 34; d > 0; d -= 1) {
-        const at = onRoad(d);
-        if (at.z > behind - 2) break;
-        const p = pixel(at.clone());
-        line.push(p);
-        if (p[1] >= H) {
-          const s = pixel(at.clone().add(new THREE.Vector3(0.9, 0, 0)))[0] - pixel(at.clone().add(new THREE.Vector3(-0.9, 0, 0)))[0];
-          width = Math.abs(s);
-          const o = line[line.length - 2];
-          if (o) {
-            const t = (H - o[1]) / (p[1] - o[1]);
-            line[line.length - 1] = [o[0] + (p[0] - o[0]) * t, H];
-          }
-          break;
-        }
-      }
-      film(was);
-      return { line, width };
-    },
+    info: () => renderer.info.render,
     stop: () => {
       blocks.stop();
       scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());

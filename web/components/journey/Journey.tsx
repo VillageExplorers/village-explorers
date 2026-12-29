@@ -18,6 +18,10 @@ import styles from "./journey.module.css";
  * one, with a wooden sign at the fork. The signs replace the small trail in the left margin: the same finds,
  * the same links, now standing on the path itself. With reduced motion the
  * whole path is simply there, already lit.
+ *
+ * On a computer or phone that can draw it, the page is one 3D walk instead:
+ * the camera travels as you scroll, closes in on something at each section,
+ * and that section is read there.
  */
 export function Journey({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -27,6 +31,16 @@ export function Journey({ children }: { children: ReactNode }) {
   return (
     <div ref={root} className={styles.journey} data-journey>
       {children}
+      {/* The same journey as one 3D walk, behind the page's content, once it has loaded (valley3d/stage.ts). */}
+      <div className={styles.film} data-film-layer aria-hidden="true">
+        <div className={styles.skyDay} data-hour="day" />
+        <div className={styles.skyGolden} data-hour="golden" />
+        <div className={styles.skyDusk} data-hour="dusk" />
+        <div className={styles.skyNight} data-hour="night" />
+        <canvas className={styles.valley3d} data-valley3d />
+        <div className={styles.filmPage} data-film-page />
+        <div className={styles.filmVeil} data-film-veil />
+      </div>
       <div className={styles.path} data-journey-path aria-hidden="true">
         {stops.map((s) => (
           <svg key={s.id} className={styles.place} data-journey-place={s.id} viewBox="-60 -92 120 100" focusable="false">

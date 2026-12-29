@@ -1,15 +1,20 @@
-import type { Box, Valley3D } from "./scene";
+import { clamp, glide, ramp } from "./ease";
+import { FILM, HOLD, SECTIONS } from "./film";
+import type { Valley3D } from "./scene";
+import type { Words } from "./stops";
 
 /*
-  Puts the 3D valley (scene.ts) into the hero in place of the drawn one, and
-  lays the signpost's real links over its boards. The drawn valley stays for
-  anyone this cannot run for: no 3D hardware, data saver, reduced motion, or
-  while it is still loading.
+  Plays the 3D walk (scene.ts) behind the whole homepage. The page's scroll is
+  the film's clock: between sections you travel, at a section the camera has
+  closed in on something and the section's own content is read there, on the
+  page, as ordinary text and controls.
+
+  Only for windows that can run it well. With no 3D hardware, data saver or
+  reduced motion, and until it has loaded, the drawn page stays as it is.
 */
-export type ValleyStage = {
-  /** The road in the last frame, for the page's own road to carry on from. */
-  road: () => { line: [number, number][]; width: number };
-  frame: (fall: number, walk: number, seen: boolean, dt: number) => void;
+export type Film = {
+  /** Draws the next frame; returns how far the fall through the clouds has got, 0 to 1. */
+  frame: (dt: number) => number;
   measure: () => void;
   stop: () => void;
 };
@@ -28,116 +33,261 @@ const quiet = () =>
     if (document.readyState === "complete") idle();
     else addEventListener("load", idle, { once: true });
   });
+const picture = (src: string) =>
+  new Promise<HTMLImageElement>((go) => {
+    const img = new Image();
+    img.onload = img.onerror = () => go(img);
+    img.src = src;
+  });
 
-export async function stageValley(hero: HTMLElement, stage: HTMLElement, live: () => boolean, lost: () => void): Promise<ValleyStage | null> {
-  const canvas = stage.querySelector<HTMLCanvasElement>("[data-valley3d]");
-  const camp = hero.querySelector<HTMLElement>("[data-camp]");
-  const sign = hero.querySelector<HTMLElement>("[data-signpost]");
-  const note = hero.querySelector<HTMLElement>("[data-hero-card]");
-  if (!canvas || !camp || !sign || !canRun()) return null;
+type Stop = { el: HTMLElement; body: HTMLElement; ground: string; top: number; height: number; length: number; shown: number };
+
+export async function stageFilm(root: HTMLElement, live: () => boolean, lost: () => void): Promise<Film | null> {
+  const get = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel);
+  const layer = get("[data-film-layer]"), canvas = get<HTMLCanvasElement>("[data-valley3d]"), page = get("[data-film-page]"), veil = get("[data-film-veil]");
+  const hero = get("[data-hero]"), stage = get("[data-journey-stage]"), deck = get("[data-journey-deck]");
+  const camp = get("[data-camp]"), sign = get("[data-signpost]"), note = get("[data-hero-card]");
+  if (!layer || !canvas || !page || !veil || !hero || !stage || !deck || !camp || !sign || !canRun()) return null;
   // The words and pictures of the page come first.
   await Promise.all([quiet(), document.fonts?.ready]);
   if (!live()) return null;
+
   const links = Array.from(sign.querySelectorAll<HTMLAnchorElement>("li a"));
+  const small = innerWidth < 720;
   let valley: Valley3D;
   try {
-    const { createValley } = await import("./scene");
-    valley = await createValley(canvas, links.map((a) => a.textContent!.trim()), getComputedStyle(document.body).fontFamily);
+    // What the journal, the billboard and the rest say is what their sections say.
+    const words: Words = {};
+    for (const { id, stop } of SECTIONS) words[stop] = document.getElementById(id)?.querySelector("h2")?.textContent?.trim();
+    const h2 = root.querySelector("h2");
+    const [{ createValley }, ...photos] = await Promise.all([import("./scene"), ...Array.from(hero.querySelectorAll<HTMLImageElement>("[data-hero-card] img"), (i) => picture(i.src))]);
+    valley = await createValley(canvas, {
+      signs: links.map((a) => a.textContent!.trim()),
+      words,
+      fonts: { head: h2 ? getComputedStyle(h2).fontFamily : "serif", body: getComputedStyle(document.body).fontFamily },
+      photos,
+      small,
+    });
   } catch (e) {
-    console.warn("The 3D valley could not start; the drawn one stays.", e);
+    console.warn("The 3D walk could not start; the drawn page stays.", e);
     return null;
   }
+  // As sharp as the screen, unless that makes it stutter.
+  let density = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+  let shape = "";
+  const fit = () => {
+    const now = `${canvas.clientWidth}x${canvas.clientHeight}x${density}`;
+    if (now === shape) return;
+    shape = now;
+    valley.resize(canvas.clientWidth, canvas.clientHeight, density);
+  };
+  fit();
+  await valley.warm();
+  valley.draw(-1, 0);
   if (!live()) {
     valley.stop();
     return null;
   }
 
-  // As sharp as the screen, unless that makes it stutter.
-  let density = Math.min(devicePixelRatio, innerWidth < 720 ? 1.5 : 1.75);
-  let slow = 0, frames = 0, size = "", at = -1;
-  const measure = () => {
-    const now = `${stage.clientWidth}x${stage.clientHeight}x${density}`;
-    at = -1;
-    if (now === size) return;
-    size = now;
-    valley.resize(stage.clientWidth, stage.clientHeight, density);
+  /* ---------- the page makes room for the film, and you stay where you were ---------- */
+  const head = () => document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 72;
+  const jump = (top: number) => scrollTo({ top, behavior: "instant" });
+  const staying = (change: () => void) => {
+    const all = Array.from(root.querySelectorAll<HTMLElement>(":scope > section[id]"));
+    const at = all.filter((s) => s.getBoundingClientRect().top <= head() + 2).pop();
+    const into = at ? head() - at.getBoundingClientRect().top : 0;
+    const past = root.getBoundingClientRect().bottom < head();
+    const from = document.documentElement.scrollHeight - scrollY;
+    change();
+    if (past) jump(document.documentElement.scrollHeight - from);
+    else if (at && at !== hero) jump(at.getBoundingClientRect().top + scrollY - head() + Math.min(into, at.offsetHeight * 0.6));
   };
-  measure();
+  staying(() => root.setAttribute("data-film", ""));
 
+  /* ---------- scroll to story time ---------- */
+  let stops: Stop[] = [];
+  let laid: ReturnType<Valley3D["signs"]> | null = null, at = 0;
+  let header = 72, view = 1, fall = 1, walk = 1, rest = 0;
+  const measure = () => {
+    fit();
+    laid = null;
+    header = head();
+    view = stage.offsetHeight;
+    fall = deck.offsetHeight;
+    // As in journey.module.css: --linger, and what follows each section's own height.
+    const linger = innerHeight * 0.28;
+    rest = linger;
+    walk = Math.max(1, hero.offsetHeight - view - fall - linger);
+    const origin = scrollY;
+    stops = SECTIONS.slice(1).flatMap(({ id }) => {
+      const el = document.getElementById(id), body = el?.querySelector<HTMLElement>(":scope > .ve-container");
+      if (!el || !body) return [];
+      const height = body.offsetHeight + parseFloat(getComputedStyle(el).paddingTop) * 2;
+      return [{ el, body, ground: getComputedStyle(el).backgroundColor, top: el.getBoundingClientRect().top + origin - header, height, length: Math.max(0, height - view) + innerHeight * 0.3, shown: -1 }];
+    });
+  };
+  const story = (s: number) => {
+    if (s < fall) return -2 + s / fall;
+    if (s < fall + walk) return -1 + (s - fall) / walk;
+    let from = fall + walk, length = rest;
+    for (let i = 0; i <= stops.length; i++) {
+      if (s < from + length) return i + (HOLD * (s - from)) / length;
+      const next = stops[i];
+      if (!next) return i + HOLD;
+      const leave = from + length;
+      if (s < next.top) return i + HOLD + ((1 - HOLD) * (s - leave)) / Math.max(1, next.top - leave);
+      from = next.top;
+      length = next.length;
+    }
+    return stops.length + HOLD;
+  };
+
+  /* ---------- the signpost's links over its boards, and the blocks ---------- */
   const overlay = () => {
-    const s = stage.getBoundingClientRect(), n = sign.getBoundingClientRect();
-    valley.signs().forEach((b: Box, i) => {
-      const li = links[i].parentElement!;
-      const h = Math.max(44, b.h);
+    const s = canvas.getBoundingClientRect(), n = sign.getBoundingClientRect();
+    const now = valley.signs();
+    // The boards sway a little; what you press does not move for that.
+    if (laid && now.every((b, i) => Math.abs(b.x - laid![i].x) + Math.abs(b.y - laid![i].y) < 3) && Math.abs(n.top - at) < 0.5) return;
+    laid = now;
+    at = n.top;
+    now.forEach((b, i) => {
+      const li = links[i].parentElement!, h = Math.max(44, b.h);
       Object.assign(li.style, { left: `${(s.left + b.x - n.left).toFixed(1)}px`, top: `${(s.top + b.y - (h - b.h) / 2 - n.top).toFixed(1)}px`, width: `${b.w.toFixed(1)}px`, height: `${h.toFixed(1)}px` });
     });
   };
-  const rock = links.map((a, i) => {
-    const go = () => valley.rock(i);
-    a.addEventListener("pointerenter", go);
-    a.addEventListener("focus", go);
-    return () => {
-      a.removeEventListener("pointerenter", go);
-      a.removeEventListener("focus", go);
-    };
+  const off = new AbortController(), { signal } = off;
+  links.forEach((a, i) => {
+    a.addEventListener("pointerenter", () => valley.rock(i), { signal });
+    a.addEventListener("focus", () => valley.rock(i), { signal });
   });
-  // Tap a letter block and it hops.
-  const blockAt = (e: MouseEvent) => {
-    if ((e.target as Element).closest("a, button, [data-hero-card]")) return -1;
-    const s = stage.getBoundingClientRect();
-    return valley.blockAt(e.clientX - s.left, e.clientY - s.top);
-  };
-  const tap = (e: MouseEvent) => {
+  const blockAt = (e: MouseEvent) => ((e.target as Element).closest("a, button, [data-hero-card]") ? -1 : valley.blockAt(e.clientX, e.clientY - canvas.getBoundingClientRect().top));
+  hero.addEventListener("click", (e) => {
     const i = blockAt(e);
     if (i >= 0) valley.hop(i);
-  };
-  const hover = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") hero.style.cursor = at > 1.8 && blockAt(e) >= 0 ? "pointer" : "";
-  };
-  hero.addEventListener("click", tap);
-  hero.addEventListener("pointermove", hover);
-  const onLost = (e: Event) => {
+  }, { signal });
+  hero.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") hero.style.cursor = blockAt(e) >= 0 ? "pointer" : "";
+  }, { signal });
+  canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     lost();
+  }, { signal });
+  // Tabbing into a section that has not been reached yet goes there.
+  root.addEventListener("focusin", (e) => {
+    const to = e.target as HTMLElement;
+    const stop = stops.find((s) => s.body.contains(to));
+    if (!stop || (stop.shown > 0.9 && !to.matches(":focus-visible"))) return;
+    const y = to.getBoundingClientRect().top - stop.body.getBoundingClientRect().top;
+    const now = scrollY - stop.top, room = Math.max(0, stop.height - view);
+    const inView = now >= 0 && now <= stop.length && y - Math.min(now, room) > 0 && y - Math.min(now, room) < view - 90;
+    if (!inView) jump(stop.top + Math.min(room, Math.max(0, y - view * 0.4)));
+  }, { signal });
+
+  const skies = Array.from(layer.querySelectorAll<HTMLElement>("[data-hour]"), (el) => ({ el, hour: el.dataset.hour!, was: -1 }));
+  const marks = new Map(Array.from(root.querySelectorAll<HTMLElement>("[data-journey-stop]"), (el) => [el.dataset.journeyStop!, el]));
+  const see = (el: HTMLElement, v: number) => {
+    el.style.opacity = v.toFixed(3);
+    el.style.visibility = v < 0.004 ? "hidden" : "visible";
   };
-  canvas.addEventListener("webglcontextlost", onLost);
-  camp.style.transform = "";
-  valley.set(1, 0); // Everything is prepared here, before it is first seen.
-  valley.draw(0);
-  hero.setAttribute("data-valley", "3d");
+
+  let t = NaN, speed = 0, jumping = false, cover = 0, last = 0, turn = 0, slow = 0, frames = 0, near = -1;
+  measure();
+
+  const frame = (dt: number) => {
+    const s = scrollY, goal = story(s);
+    if (Number.isNaN(t)) t = goal;
+    // A long way to go (a link in the header): cut to it, behind a veil, instead of flying past everything.
+    if (Math.abs(goal - t) > 1.3) jumping = true;
+    if (jumping) {
+      cover = Math.min(1, cover + dt / 0.16);
+      if (cover === 1 && Math.abs(goal - last) < 0.004) {
+        t = goal;
+        speed = 0;
+        jumping = false;
+      }
+    } else {
+      cover = Math.max(0, cover - dt / 0.4);
+      // The camera glides after the scroll and eases to rest, however the wheel steps.
+      if (dt > 0) [t, speed] = glide(t, goal, speed, FILM.settle, dt);
+      if (Math.abs(goal - t) < 0.0002 && Math.abs(speed) < 0.001) t = goal;
+    }
+    last = goal;
+    see(veil, cover);
+    veil.toggleAttribute("data-night", goal > 7.5);
+
+    /* What is being read. */
+    let ink = 0, paper = "";
+    stops.forEach((stop, k) => {
+      const i = k + 1;
+      const v = jumping ? 0 : ramp(t, i - 0.11, i - 0.01) * (i === stops.length ? 1 : 1 - ramp(t, i + HOLD + 0.01, i + HOLD + 0.11));
+      const close = Math.abs(goal - i - HOLD / 2) < 0.6;
+      if (close) {
+        // It stays put while it comes and goes, and scrolls while there is more of it.
+        const into = s - stop.top, room = Math.max(0, stop.height - view);
+        const shift = into - clamp(into, 0, room) + Math.max(0, view - stop.height) / 2;
+        const leaving = i === stops.length && into > stop.length ? into - stop.length : 0;
+        stop.body.style.transform = `translate3d(0, ${(shift - leaving + (1 - v) * (goal < i ? 26 : -26)).toFixed(1)}px, 0)`;
+      } else if (stop.shown !== 0) stop.body.style.transform = "";
+      if (v !== stop.shown) {
+        stop.shown = v;
+        stop.body.style.opacity = v.toFixed(3);
+        stop.body.style.pointerEvents = v < 0.6 ? "none" : "";
+      }
+      if (v > ink) {
+        ink = v;
+        paper = stop.ground;
+      }
+    });
+    see(page, ink * (t > 9.6 ? 0.76 : 1));
+    if (paper) page.style.backgroundColor = paper;
+
+    /* The hour of the day. */
+    const hours: Record<string, number> = { day: ramp(t, -1.55, -1.08), golden: ramp(t, 3.3, 4.2), dusk: ramp(t, 5.6, 7), night: ramp(t, 8, 9.5) };
+    skies.forEach((sky) => {
+      const v = hours[sky.hour];
+      if (v !== sky.was) see(sky.el, (sky.was = v));
+    });
+    root.toggleAttribute("data-down", t > -1.05);
+    const here = Math.round(clamp(goal - HOLD / 2, 0, SECTIONS.length - 1));
+    if (here !== near) {
+      near = here;
+      marks.forEach((el, id) => el.toggleAttribute("data-lit", SECTIONS[here].id === id));
+    }
+
+    camp.toggleAttribute("data-away", t < -0.12 || t > HOLD + 0.09);
+    note?.toggleAttribute("data-away", t < -0.05 || t > HOLD + 0.06);
+
+    const gone = root.getBoundingClientRect().bottom < 0 || document.hidden;
+    // While something is being read, what moves behind it can move more slowly.
+    turn = (turn + 1) % 3;
+    if (!gone && cover < 1 && (ink < 1 || turn === 0)) valley.draw(t, Math.min(ink < 1 ? dt : dt * 3, 0.05));
+    if (t > -0.2 && t < HOLD + 0.12) overlay();
+
+    if (!gone && ink < 1 && dt < 0.25) {
+      slow += dt;
+      if (++frames === 45) {
+        if (slow / frames > 0.024 && density > 0.7) {
+          density = Math.max(0.66, density * 0.78);
+          fit();
+        }
+        slow = frames = 0;
+      }
+    }
+    return clamp(t + 2);
+  };
 
   return {
+    frame,
     measure,
-    road: valley.lastRoad,
-    frame: (fall, walk, seen, dt) => {
-      if (!seen) return;
-      valley.set(fall, walk);
-      valley.draw(Math.min(dt, 0.05));
-      if (fall + walk !== at) {
-        at = fall + walk;
-        camp.toggleAttribute("data-away", walk < 0.86);
-        note?.toggleAttribute("data-away", walk < 0.94);
-        if (walk > 0.8) overlay();
-      }
-      if (fall > 0.05 && dt < 0.25) {
-        slow += dt;
-        if (++frames === 45) {
-          if (slow / frames > 0.026 && density > 0.8) {
-            density = Math.max(0.75, density * 0.78);
-            measure();
-          }
-          slow = frames = 0;
-        }
-      }
-    },
     stop: () => {
-      hero.removeAttribute("data-valley");
-      canvas.removeEventListener("webglcontextlost", onLost);
-      hero.removeEventListener("click", tap);
-      hero.removeEventListener("pointermove", hover);
-      hero.style.cursor = "";
-      rock.forEach((off) => off());
+      off.abort();
+      staying(() => root.removeAttribute("data-film"));
+      root.removeAttribute("data-down");
+      stops.forEach(({ body }) => body.removeAttribute("style"));
+      [page, veil, ...skies.map((x) => x.el)].forEach((el) => el.removeAttribute("style"));
+      [camp, note].forEach((el) => el?.removeAttribute("data-away"));
       links.forEach((a) => a.parentElement!.removeAttribute("style"));
+      hero.style.cursor = "";
       valley.stop();
     },
   };

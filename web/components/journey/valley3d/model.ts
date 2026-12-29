@@ -1,6 +1,7 @@
-/* The valley modelled in Blender (scripts/valley3d/build.py). On its own so a build can swap how it is fetched. */
+/* The files of the 3D world (scripts/valley3d). On its own so a build can swap how they are fetched. */
 export async function modelBytes(): Promise<ArrayBuffer> {
   const res = await fetch("/journey/valley.glb");
   if (!res.ok) throw new Error(`valley.glb: ${res.status}`);
   return res.arrayBuffer();
 }
+export const cloudUrl = (n: 1 | 2 | 3 | 4) => `/journey/cloud-${n}.webp`;

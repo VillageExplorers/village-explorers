@@ -22,7 +22,7 @@ const DECK: DeckCloud[] = [
 
 export function CloudDeck({ front = false }: { front?: boolean }) {
   return (
-    <div className={`${styles.deck} ${front ? styles.deckFront : ""}`} aria-hidden="true">
+    <div className={`${styles.deck} ${front ? styles.deckFront : ""}`} data-journey-deck aria-hidden="true">
       {front ? null : <div className={styles.mist} />}
       {DECK.filter((c) => Boolean(c.front) === front).map((c, i) => {
         const vw = c.w + PAD * 2, vh = 100 + PAD * 2;
