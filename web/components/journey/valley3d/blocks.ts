@@ -41,12 +41,40 @@ const face = (letter: string, colour: string, font: string) => {
   return t;
 };
 
+const smudge = () => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!, r = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  r.addColorStop(0, "rgb(24 40 28 / 0.6)");
+  r.addColorStop(1, "rgb(24 40 28 / 0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+};
+
 export function createBlocks(scene: THREE.Scene, land: THREE.Mesh, height: (x: number, z: number) => number, font: string) {
   const shape = new RoundedBoxGeometry(SIZE, SIZE, SIZE, 3, 0.045);
+  const shades: THREE.Mesh[] = [];
+  const spot = new THREE.PlaneGeometry(SIZE * 2.1, SIZE * 2.1);
+  const dark = new THREE.MeshBasicMaterial({ map: smudge(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -40 });
+  const settle = () =>
+    shades.forEach((s, i) => {
+      const p = meshes[i].position, y = height(p.x, p.z);
+      s.visible = meshes[i].visible;
+      s.position.set(p.x - 0.06, y + 0.04, p.z + 0.02);
+      s.scale.setScalar(Math.max(0.3, 1.15 - (p.y - y) * 0.35));
+    });
   const meshes = BLOCKS.map(([letter, colour]) => {
     const mesh = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ map: face(letter, colour, font) }));
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.receiveShadow = true;
     mesh.visible = false;
+    // A soft shadow of its own, so the world's shadows need not be worked out again while it rolls.
+    const shade = new THREE.Mesh(spot, dark);
+    shade.rotation.x = -Math.PI / 2;
+    shade.renderOrder = 4;
+    shade.visible = false;
+    scene.add(shade);
+    shades.push(shade);
     scene.add(mesh);
     return mesh;
   });
@@ -68,15 +96,16 @@ export function createBlocks(scene: THREE.Scene, land: THREE.Mesh, height: (x: n
       // Only the ground around the pile.
       const pos = land.geometry.getAttribute("position"), idx = land.geometry.index!, v = new THREE.Vector3();
       land.updateMatrixWorld();
-      const points: number[] = [], near: boolean[] = [], tris: number[] = [];
+      const points: number[] = [], kept = new Map<number, number>(), tris: number[] = [];
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(land.matrixWorld);
+        if (Math.hypot(v.x - AT[0], v.z - AT[1]) > 10) continue;
+        kept.set(i, points.length / 3);
         points.push(v.x, v.y, v.z);
-        near.push(Math.hypot(v.x - AT[0], v.z - AT[1]) < 9);
       }
       for (let i = 0; i < idx.count; i += 3) {
-        const t = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
-        if (t.some((k) => near[k])) tris.push(...t);
+        const t = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)].map((k) => kept.get(k));
+        if (t.every((k) => k !== undefined)) tris.push(...(t as number[]));
       }
       const ground = world.createRigidBody(R.RigidBodyDesc.fixed());
       world.createCollider(R.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(tris)).setFriction(1.1), ground);
@@ -103,6 +132,7 @@ export function createBlocks(scene: THREE.Scene, land: THREE.Mesh, height: (x: n
         // No physics: in a loose pile.
         m.position.set(AT[0] + dx * 1.5, height(AT[0] + dx * 1.5, AT[1] + dz * 1.5) + SIZE / 2, AT[1] + dz * 1.5);
         m.rotation.y = i * 1.3;
+        settle();
         return;
       }
       const b = bodies[i];
@@ -122,6 +152,7 @@ export function createBlocks(scene: THREE.Scene, land: THREE.Mesh, height: (x: n
       if (walk < 0.6 && out) {
         out = false;
         meshes.forEach((m) => (m.visible = false));
+        settle();
         bodies.forEach((b) => b.setEnabled(false));
         return true;
       }
@@ -139,6 +170,7 @@ export function createBlocks(scene: THREE.Scene, land: THREE.Mesh, height: (x: n
         m.position.copy(bodies[i].translation());
         m.quaternion.copy(bodies[i].rotation());
       });
+      settle();
       return true;
     },
     /** The block under this point of the window (-1 to 1 each way), if any. */

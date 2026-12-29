@@ -18,7 +18,9 @@ export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-mo
 /** Where the window must scroll to so the section starts right under the header. */
 export function sectionTop(el: HTMLElement): number {
   const max = document.documentElement.scrollHeight - window.innerHeight;
-  return Math.min(max, Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - headerHeight())));
+  // A section can ask to be entered further in (a negative scroll margin: the homepage's 3D walk).
+  const into = Math.min(0, parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+  return Math.min(max, Math.max(0, Math.round(el.getBoundingClientRect().top - into + window.scrollY - headerHeight())));
 }
 
 export const MIN_MS = 350;

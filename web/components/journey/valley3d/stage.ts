@@ -95,12 +95,14 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
   const staying = (change: () => void) => {
     const all = Array.from(root.querySelectorAll<HTMLElement>(":scope > section[id]"));
     const at = all.filter((s) => s.getBoundingClientRect().top <= head() + 2).pop();
-    const into = at ? head() - at.getBoundingClientRect().top : 0;
+    // Sections begin a little into their own box while the film plays (journey.module.css, --lead).
+    const lead = (el: HTMLElement) => Math.max(0, -parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+    const into = at ? Math.max(0, head() - at.getBoundingClientRect().top - lead(at)) : 0;
     const past = root.getBoundingClientRect().bottom < head();
     const from = document.documentElement.scrollHeight - scrollY;
     change();
     if (past) jump(document.documentElement.scrollHeight - from);
-    else if (at && at !== hero) jump(at.getBoundingClientRect().top + scrollY - head() + Math.min(into, at.offsetHeight * 0.6));
+    else if (at && at !== hero) jump(at.getBoundingClientRect().top + lead(at) + scrollY - head() + Math.min(into, at.offsetHeight * 0.6));
   };
   staying(() => root.setAttribute("data-film", ""));
 
@@ -115,15 +117,16 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     view = stage.offsetHeight;
     fall = deck.offsetHeight;
     // As in journey.module.css: --linger, and what follows each section's own height.
-    const linger = innerHeight * 0.28;
+    const linger = (view + header) * 0.28;
     rest = linger;
     walk = Math.max(1, hero.offsetHeight - view - fall - linger);
-    const origin = scrollY;
+    const origin = scrollY, stay = (view + header) * 0.3;
     stops = SECTIONS.slice(1).flatMap(({ id }) => {
       const el = document.getElementById(id), body = el?.querySelector<HTMLElement>(":scope > .ve-container");
       if (!el || !body) return [];
-      const height = body.offsetHeight + parseFloat(getComputedStyle(el).paddingTop) * 2;
-      return [{ el, body, ground: getComputedStyle(el).backgroundColor, top: el.getBoundingClientRect().top + origin - header, height, length: Math.max(0, height - view) + innerHeight * 0.3, shown: -1 }];
+      const height = body.offsetHeight, style = getComputedStyle(el), spare = view - height;
+      el.style.setProperty("--pin", `${Math.round(spare > 0 ? spare / 2 : spare)}px`);
+      return [{ el, body, ground: style.backgroundColor, top: el.getBoundingClientRect().top - parseFloat(style.scrollMarginTop) + origin - header, height, length: Math.max(0, -spare) + stay, shown: -1 }];
     });
   };
   const story = (s: number) => {
@@ -190,7 +193,7 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     el.style.visibility = v < 0.004 ? "hidden" : "visible";
   };
 
-  let t = NaN, speed = 0, jumping = false, cover = 0, last = 0, turn = 0, slow = 0, frames = 0, near = -1;
+  let t = NaN, speed = 0, jumping = false, cover = 0, last = 0, turn = 0, slow = 0, frames = 0, near = -1, refit = false;
   measure();
 
   const frame = (dt: number) => {
@@ -220,17 +223,13 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     stops.forEach((stop, k) => {
       const i = k + 1;
       const v = jumping ? 0 : ramp(t, i - 0.11, i - 0.01) * (i === stops.length ? 1 : 1 - ramp(t, i + HOLD + 0.01, i + HOLD + 0.11));
-      const close = Math.abs(goal - i - HOLD / 2) < 0.6;
-      if (close) {
-        // It stays put while it comes and goes, and scrolls while there is more of it.
-        const into = s - stop.top, room = Math.max(0, stop.height - view);
-        const shift = into - clamp(into, 0, room) + Math.max(0, view - stop.height) / 2;
-        const leaving = i === stops.length && into > stop.length ? into - stop.length : 0;
-        stop.body.style.transform = `translate3d(0, ${(shift - leaving + (1 - v) * (goal < i ? 26 : -26)).toFixed(1)}px, 0)`;
-      } else if (stop.shown !== 0) stop.body.style.transform = "";
       if (v !== stop.shown) {
         stop.shown = v;
         stop.body.style.opacity = v.toFixed(3);
+        // It comes the last of the way with the camera, about the middle of the window.
+        const before = t < i, scale = v === 1 ? "" : `scale(${(before ? 0.94 + 0.06 * v : 1.04 - 0.04 * v).toFixed(4)})`;
+        stop.body.style.transformOrigin = `50% ${Math.round(before || stop.height < view ? Math.min(stop.height, view) / 2 : stop.height - view / 2)}px`;
+        stop.body.style.transform = scale;
         stop.body.style.pointerEvents = v < 0.6 ? "none" : "";
       }
       if (v > ink) {
@@ -260,15 +259,18 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     const gone = root.getBoundingClientRect().bottom < 0 || document.hidden;
     // While something is being read, what moves behind it can move more slowly.
     turn = (turn + 1) % 3;
-    if (!gone && cover < 1 && (ink < 1 || turn === 0)) valley.draw(t, Math.min(ink < 1 ? dt : dt * 3, 0.05));
+    // A new size empties the canvas, so it is drawn again at once.
+    if (refit) fit();
+    if (!gone && cover < 1 && (refit || ink < 1 || turn === 0)) valley.draw(t, Math.min(ink < 1 ? dt : dt * 3, 0.05));
+    refit = false;
     if (t > -0.2 && t < HOLD + 0.12) overlay();
 
     if (!gone && ink < 1 && dt < 0.25) {
       slow += dt;
       if (++frames === 45) {
         if (slow / frames > 0.024 && density > 0.7) {
-          density = Math.max(0.66, density * 0.78);
-          fit();
+          density = Math.max(0.66, density * 0.8);
+          refit = true;
         }
         slow = frames = 0;
       }
@@ -283,7 +285,10 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
       off.abort();
       staying(() => root.removeAttribute("data-film"));
       root.removeAttribute("data-down");
-      stops.forEach(({ body }) => body.removeAttribute("style"));
+      stops.forEach(({ el, body }) => {
+        body.removeAttribute("style");
+        el.style.removeProperty("--pin");
+      });
       [page, veil, ...skies.map((x) => x.el)].forEach((el) => el.removeAttribute("style"));
       [camp, note].forEach((el) => el?.removeAttribute("data-away"));
       links.forEach((a) => a.parentElement!.removeAttribute("style"));

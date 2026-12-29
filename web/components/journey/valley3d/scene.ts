@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { createBlocks } from "./blocks";
 import { createCrew } from "./crew";
-import { clamp, ramp, smooth, track } from "./ease";
+import { clamp, evenly, ramp, smooth, track } from "./ease";
 import { DAY, FILM, FOLLOW, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Stop } from "./film";
 import { createGround, type GroundData, type Line } from "./ground";
 import { cloudUrl, modelBytes } from "./model";
@@ -28,6 +29,10 @@ export type Script = { signs: string[]; words: Words; fonts: Fonts; photos: HTML
 const SWAYS: Record<string, number> = { oak: 0.02, roundtree: 0.026, pine: 0.018, oak_near: 0.012, roundtree_near: 0.016, pine_near: 0.012, bush: 0.03, grass: 0.26, flower_clay: 0.2, flower_honey: 0.2, flower_cream: 0.2 };
 /** Small things are only drawn this near, in metres. */
 const NEAR: Record<string, number> = { grass: 46, flower_clay: 60, flower_honey: 60, flower_cream: 60, mushroom: 40, rock: 80 };
+/** Swapped for a simpler model beyond this. */
+const FAR: Record<string, number> = { cottage: 64, cottage_brown: 64 };
+/** What only matters from nearby: not drawn beyond this. */
+const REACH: Record<string, number> = { shelf: 40, table: 40, campers: 78, writer: 70, campfire: 90, blanket: 60, picnic: 70, garden: 60, notices: 110 };
 const CHUNK = 24;
 const HEAD = new THREE.Vector3(0, 1, 0);
 
@@ -41,7 +46,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   const loader = new THREE.TextureLoader();
   const [bytes, ...clouds] = await Promise.all([modelBytes(), ...([1, 2, 3, 4] as const).map((n) => loader.loadAsync(cloudUrl(n)))]);
-  const gltf = await new GLTFLoader().parseAsync(bytes, "");
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "");
   const layout: Layout = JSON.parse((gltf.scene.userData.valley ?? gltf.userData.valley) as string);
   const models = new Map<string, THREE.Mesh>();
   gltf.scene.traverse((o) => {
@@ -77,13 +82,25 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const ground = createGround(layout.ground, layout.road, layout.sides, paint);
   scene.add(ground.group);
 
-  const single = (name: string, material: THREE.Material = paint.lit, shadow = true) => {
-    const mesh = new THREE.Mesh(models.get(name)!.geometry, material);
-    mesh.scale.copy(models.get(name)!.scale);
-    mesh.position.copy(models.get(name)!.position);
+  // Models are packed small; back to metres, so the breeze and the grain of things can go by real size.
+  const metres = new Map<string, THREE.BufferGeometry>();
+  const shape = (name: string) => {
+    if (!metres.has(name)) {
+      const model = models.get(name)!, geometry = model.geometry, pos = geometry.getAttribute("position");
+      const real = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+      model.updateMatrix();
+      for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(model.matrix).toArray(real, i * 3);
+      geometry.setAttribute("position", new THREE.BufferAttribute(real, 3));
+      geometry.boundingBox = geometry.boundingSphere = null;
+      metres.set(name, geometry);
+    }
+    return metres.get(name)!;
+  };
+  const single = (name: string, material?: THREE.Material, shadow = true) => {
+    const geometry = shape(name);
+    const mesh = new THREE.Mesh(geometry, material ?? paint.of(geometry, { windows: true }));
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;
-    // Quantised models carry a scale and offset of their own, so what moves is a group around them.
     const g = new THREE.Group();
     g.add(mesh);
     return g;
@@ -109,18 +126,12 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     lawn.push([x, ahead, ground.height(x, z) - 0.02, dice() * 6.3, 0.7 + dice() * 0.75]);
   }
   const places = { ...layout.places, grass: [...(layout.places.grass ?? []), ...lawn] };
-  const near: { mesh: THREE.InstancedMesh; z: number; reach: number }[] = [];
+  const near: { mesh: THREE.Object3D; z: number; reach: number; beyond?: boolean }[] = [];
   const dummy = new THREE.Object3D();
   for (const [name, all] of Object.entries(places)) {
-    const model = models.get(name);
-    if (!model || !all.length) continue;
-    // Baked back to metres, so the breeze can bend by height.
-    const geometry = model.geometry.clone();
-    const pos = geometry.getAttribute("position"), real = new Float32Array(pos.count * 3), v = new THREE.Vector3();
-    model.updateMatrix();
-    for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(model.matrix).toArray(real, i * 3);
-    geometry.setAttribute("position", new THREE.BufferAttribute(real, 3));
-    const material = SWAYS[name] ? paint.leafy(SWAYS[name]) : paint.lit;
+    if (!models.has(name) || !all.length) continue;
+    const geometry = shape(name), far = FAR[name] ? shape(`${name}_far`) : null;
+    const material = paint.of(geometry, SWAYS[name] ? { sway: SWAYS[name] } : { windows: true });
     // In stretches along the walk, so what is behind the camera is not drawn.
     const stretches = new Map<number, Place[]>();
     for (const p of all) {
@@ -128,27 +139,33 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
       stretches.set(k, [...(stretches.get(k) ?? []), p]);
     }
     for (const [k, list] of stretches) {
-      const many = new THREE.InstancedMesh(geometry, material, list.length);
-      list.forEach(([x, y, z, turn, size], i) => {
-        dummy.position.set(x, z, -y);
-        dummy.rotation.set(0, turn, 0);
-        dummy.scale.setScalar(size);
-        dummy.updateMatrix();
-        many.setMatrixAt(i, dummy.matrix);
-      });
-      many.computeBoundingSphere();
-      many.castShadow = !/grass|flower|mushroom/.test(name);
-      many.receiveShadow = true;
-      scene.add(many);
-      if (NEAR[name]) near.push({ mesh: many, z: -(k + 0.5) * CHUNK, reach: NEAR[name] + CHUNK / 2 });
+      for (const beyond of far ? [false, true] : [false]) {
+        const many = new THREE.InstancedMesh(beyond ? far! : geometry, beyond ? paint.of(far!, { windows: true }) : material, list.length);
+        list.forEach(([x, y, z, turn, size], i) => {
+          dummy.position.set(x, z, -y);
+          dummy.rotation.set(0, turn, 0);
+          dummy.scale.setScalar(size);
+          dummy.updateMatrix();
+          many.setMatrixAt(i, dummy.matrix);
+        });
+        many.computeBoundingSphere();
+        many.castShadow = !beyond && !/grass|flower|mushroom/.test(name);
+        many.receiveShadow = true;
+        scene.add(many);
+        if (far) near.push({ mesh: many, z: -(k + 0.5) * CHUNK, reach: FAR[name], beyond });
+        else if (NEAR[name]) near.push({ mesh: many, z: -(k + 0.5) * CHUNK, reach: NEAR[name] + CHUNK / 2 });
+      }
     }
   }
-  for (const [name, place] of Object.entries(layout.ones)) if (name !== "glow") stand(single(name), place);
+  for (const [name, place] of Object.entries(layout.ones)) if (name !== "glow") {
+    const o = stand(single(name), place);
+    if (REACH[name]) near.push({ mesh: o, z: -place[1], reach: REACH[name] });
+  }
   const flame = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2 });
   if (layout.ones.glow) stand(single("glow", flame, false), layout.ones.glow);
 
   const sails = new THREE.Group();
-  const wheel = single("sails", paint.plain, false);
+  const wheel = single("sails", undefined, false);
   wheel.position.set(0, 5.05, 1.62);
   sails.add(wheel);
   stand(sails, layout.ones.windmill);
@@ -183,7 +200,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
 
   /* ---------- what the camera closes in on ---------- */
   const read = faces(script.words, script.fonts, script.photos);
-  const crew = createCrew((name) => single(name, paint.plain, false), read.journal, read.phone);
+  const crew = createCrew((name) => single(name, paint.of(shape(name)), false), read.journal, read.phone);
   scene.add(crew.group);
   const fix = (o: THREE.Object3D, name: string, x: number, y: number, z: number, tilt = 0, turn = 0) => {
     // Given in the model's own frame: x across, y towards its back, z up.
@@ -246,9 +263,9 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     ...Array.from({ length: 6 }, (_, i) => puff([hx + 2.6, hz + 6.2, -hy - 1.6], i / 6, "#fffaf0", 1.3)),
     ...Array.from({ length: 5 }, (_, i) => puff([fx, fz + 1.2, -fy], i / 5, "#d8d3c6", 0.5)),
   ];
+  const tear = Array.from({ length: 13 }, (_, k) => new THREE.Vector2(0.155 * Math.sin(Math.PI * (k / 12) ** 0.62) * (1 - (k / 12) ** 3 * 0.4), (k / 12) * 0.78));
   const tongues = Array.from({ length: 7 }, (_, i) => {
-    const g = new THREE.ConeGeometry(0.17, 0.7, 7, 3);
-    g.translate(0, 0.35, 0);
+    const g = new THREE.LatheGeometry(tear, 18);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: ["#ffcf5a", "#ff9d3c", "#f2713a"][i % 3], transparent: true, opacity: 0.88, depthWrite: false }));
     const a = i * 2.4;
     m.position.set(fx + Math.cos(a) * 0.13 * (i ? 1 : 0), fz + 0.12, -fy + Math.sin(a) * 0.13 * (i ? 1 : 0));
@@ -274,7 +291,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   }));
   const a = new THREE.Vector3(), b = new THREE.Vector3(), eye = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3();
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m4 = new THREE.Matrix4();
-  const one: number[] = [0], hour: number[] = [], seen: number[] = [];
+  const one: number[] = [0], one9: number[] = [], hour: number[] = [], seen: number[] = [];
   const along = (t: number) => walkers(t, one)[0];
   const post = (d: number) => {
     ground.at(d, crew.group.position);
@@ -284,6 +301,10 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const where = ([x, h, ahead]: Point) => new THREE.Vector3(x, ground.height(x, -ahead) + h, -ahead);
   let W = 1, H = 1, tall = false, lens = FILM.lens as number;
   let camPath = track([{ t: 0, v: [0, 0, 0, 0, 0, 0, 0, 1, 0] }, { t: 1, v: [0, 0, 0, 0, 0, 0, 0, 1, 0] }]);
+
+  // When the camera gets where: scroll time to film time, one piece for each walk between two stops.
+  let pace: { from: number; to: number; at: (t: number) => number }[] = [];
+  const paced = (t: number) => pace.find((p) => t > p.from && t < p.to)?.at(t) ?? t;
 
   const direct = () => {
     const clip = Math.max(camera.aspect, 0.4);
@@ -316,6 +337,35 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
       }
       return { t: s.t, v: [...p.eye.toArray(), ...p.look.toArray(), ...p.up.toArray()] };
     }));
+    // Round off the corners between shots, except where the camera rests.
+    const raw = camPath, STEP = 0.0125, keys: { t: number; v: number[] }[] = [];
+    const last = SECTIONS.length - 1 + HOLD;
+    for (let k = 0; k <= Math.round((last + 1) / STEP); k++) {
+      const t = -1 + k * STEP, i = Math.floor(t + 1e-6), into = t - i;
+      const room = t < 0 ? Math.min(-t, t + 1 + 0.08) : into <= HOLD ? 0 : Math.min(into - HOLD, 1 - into);
+      const wide = Math.min(0.07, room * 0.6), v = new Array<number>(9).fill(0);
+      let weight = 0;
+      for (let j = -6; j <= 6; j++) {
+        const g = Math.exp(-(j * j) / 12);
+        raw(Math.max(-1, t + (j / 6) * wide), one9).forEach((n, d) => (v[d] += n * g));
+        weight += g;
+      }
+      keys.push({ t, v: v.map((n) => n / weight) });
+    }
+    camPath = track(keys);
+    // How much the picture changes from one moment to the next: nearing something counts by proportion, turning by angle.
+    const p0 = new Array<number>(9), p1 = new Array<number>(9), d0 = new THREE.Vector3(), d1 = new THREE.Vector3();
+    const change = (t0: number, t1: number) => {
+      camPath(t0, p0);
+      camPath(t1, p1);
+      d0.set(p0[3] - p0[0], p0[4] - p0[1], p0[5] - p0[2]);
+      d1.set(p1[3] - p1[0], p1[4] - p1[1], p1[5] - p1[2]);
+      const near = clamp((d0.length() + d1.length()) / 2, 0.2, 7);
+      const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]) / near;
+      return Math.hypot(moved, d0.angleTo(d1) * 1.5, Math.hypot(p1[6] - p0[6], p1[7] - p0[7], p1[8] - p0[8]) * 0.5) + 0.0004;
+    };
+    pace = [{ from: -1, to: 0, at: evenly(-1, 0, change, 0.12) }];
+    for (let i = 0; i < SECTIONS.length - 1; i++) pace.push({ from: i + HOLD, to: i + 1, at: evenly(i + HOLD, i + 1, change) });
   };
 
   const film = (t: number) => {
@@ -349,7 +399,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   };
 
   let clock = 0, now = -2;
-  const draw = (t: number, dt: number) => {
+  const draw = (scroll: number, dt: number) => {
+    const t = paced(scroll);
     now = t;
     clock += dt;
     paint.shared.uTime.value = clock;
@@ -429,8 +480,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
       const gap = b.copy(m.position).sub(camera.position).length();
       (m.material as THREE.MeshBasicMaterial).opacity = clamp((gap - 7) / 9) * clamp((-1.02 - t) * 9) * 0.97 * clamp(0.0 + (t + 2) * 14);
     });
-    for (const n of near) n.mesh.visible = Math.abs(n.z - camera.position.z) < n.reach;
-    if (blocks.update(t > HOLD + 0.35 ? -1 : t + 1, dt)) renderer.shadowMap.needsUpdate = true;
+    for (const n of near) n.mesh.visible = Math.abs(n.z - camera.position.z) < n.reach !== !!n.beyond;
+    blocks.update(t > HOLD + 0.35 ? -1 : t + 1, dt);
     renderer.render(scene, camera);
   };
 
@@ -451,8 +502,21 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     draw,
     /** Get every material and texture ready before it is first seen. */
     async warm() {
-      crew.hold("journal");
       await renderer.compileAsync(scene, camera);
+      // Draw everything there is once, tiny, so nothing has to be sent to the graphics card in mid-walk.
+      const kept: THREE.Object3D[] = [], hidden: THREE.Object3D[] = [];
+      scene.traverse((o) => {
+        if (o.frustumCulled) kept.push(o);
+        if (!o.visible) hidden.push(o);
+        o.frustumCulled = false;
+        o.visible = true;
+        for (const m of [(o as THREE.Mesh).material].flat()) for (const map of m ? [(m as THREE.MeshBasicMaterial).map, (m as THREE.MeshBasicMaterial).alphaMap] : []) if (map) renderer.initTexture(map);
+      });
+      renderer.setViewport(0, 0, 8, 8);
+      renderer.render(scene, camera);
+      renderer.setViewport(0, 0, W, H);
+      kept.forEach((o) => (o.frustumCulled = true));
+      hidden.forEach((o) => (o.visible = false));
     },
     rock: (i: number) => (boards[i].rock = 1),
     /** The letter block at a point of the window; -1 for none. */

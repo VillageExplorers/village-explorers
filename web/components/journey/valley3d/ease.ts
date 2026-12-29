@@ -42,3 +42,29 @@ export function glide(value: number, goal: number, speed: number, time: number, 
   const gap = value - goal, push = (speed + w * gap) * dt;
   return [goal + (gap + push) * k, (speed - w * push) * k];
 }
+
+/**
+ * The same route at an even pace. Samples `route` between two moments, rounds
+ * off its corners, and measures how much the picture changes at each step
+ * (`cost`), so that every bit of scroll moves the picture as much as the
+ * last, with a soft start and a soft landing. Returns new time for old.
+ */
+export function evenly(from: number, to: number, cost: (a: number, b: number) => number, softIn = 0.28, softOut = 0.34) {
+  const N = 320, sum = [0];
+  for (let i = 0; i < N; i++) sum.push(sum[i] + cost(from + ((to - from) * i) / N, from + ((to - from) * (i + 1)) / N));
+  const all = sum[N] || 1;
+  // Speed rises, holds and falls; this is how far that gets by u.
+  const speed = (u: number) => ramp(u, 0, softIn) * (1 - ramp(u, 1 - softOut, 1));
+  const gone = [0];
+  for (let i = 0; i < N; i++) gone.push(gone[i] + speed((i + 0.5) / N));
+  const time: number[] = [];
+  for (let i = 0, k = 0; i <= N; i++) {
+    const want = (gone[i] / gone[N]) * all;
+    while (k < N - 1 && sum[k + 1] < want) k++;
+    time.push(from + ((to - from) * (k + clamp((want - sum[k]) / Math.max(1e-9, sum[k + 1] - sum[k])))) / N);
+  }
+  return (t: number) => {
+    const u = clamp((t - from) / (to - from)) * N, i = Math.min(N - 1, Math.floor(u));
+    return time[i] + (time[i + 1] - time[i]) * (u - i);
+  };
+}

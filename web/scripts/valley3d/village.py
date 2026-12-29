@@ -2,22 +2,93 @@
 from kit import *
 from nature import tuft, flower, roundtree
 
+def leafy_box(s, c, w, blooms):
+    """A window box: soil, trailing leaves and flowers."""
+    s.box(c, (w, 0.18, 0.13), WOOD, None, 0.02)
+    n = int(w / 0.055)
+    for i in range(n):
+        x = c[0] - w / 2 + w * (i + 0.5) / n
+        s.of("foliage").ball((x, c[1] - 0.05 + 0.05 * (i % 2), c[2] + 0.08 + 0.02 * math.sin(i * 2.3)), 0.055, "#4f7f45", "#a3c878", 1, (1, 1, 0.8), 0.01).of(None)
+        if i % 2:
+            blossom(s, Vector((x, c[1] - 0.07, c[2] + 0.135 + 0.02 * math.sin(i))), Vector((0.2 * math.sin(i * 1.7), -0.7, 0.7)).normalized(), 0.045, blooms[i // 2 % len(blooms)])
+
+def blossom(s, c, d, r, petal):
+    q = d.to_track_quat("Z", "Y")
+    s.of("plain")
+    for i in range(5):
+        a = i * math.tau / 5
+        s.ball(c + q @ Vector((math.cos(a) * r * 0.62, math.sin(a) * r * 0.62, r * 0.1)), r * 0.46, petal, None, 1, (1, 1, 0.75))
+    s.ball(c + d * r * 0.3, r * 0.34, HONEY, None, 1).of(None)
+
+def stones(s, x0, x1, y, h, face=-1, size=0.24):
+    """A course of rounded stones along a wall's foot."""
+    n = max(1, int((x1 - x0) / size))
+    rows = max(1, int(h / 0.17))
+    for r in range(rows):
+        for i in range(n):
+            t = (i + 0.5 + 0.5 * (r % 2)) / n
+            if t < 1:
+                s.box((x0 + (x1 - x0) * t, y + face * 0.02, (r + 0.5) * h / rows), ((x1 - x0) / n * (0.93 + 0.05 * math.sin(i * 3.1)), 0.1, h / rows * 0.92), ("#a9a897", "#bdbba8", "#9b9c8c")[(i * 7 + r * 3) % 3], ("#c9c7b4", "#d8d5c2", "#bcbca9")[(i * 5 + r) % 3], 0.03)
+
+def panelled(s, c, w, h, lo, hi, knob):
+    """A plank door in its frame, with hinges."""
+    x, y, z = c
+    n = 5
+    for i in range(n):
+        s.box((x - w / 2 + w * (i + 0.5) / n, y, z), (w / n - 0.012, 0.08, h), lo, hi, 0.012)
+    for q in (-0.3, 0.3):
+        s.box((x, y - 0.045, z + q * h), (w * 0.94, 0.03, 0.08), "#5a412c", None, 0.008)
+    for q in (-1, 1):
+        s.box((x + q * (w / 2 + 0.045), y, z + 0.03), (0.09, 0.15, h + 0.1), "#e7d9b9", "#fffaf0", 0.015)
+    s.box((x, y - 0.01, z + h / 2 + 0.07), (w + 0.26, 0.19, 0.1), "#e7d9b9", "#fffaf0", 0.015)
+    s.ball((x + knob, y - 0.08, z), 0.04, HONEY, None, 2)
+
 def cottage(roof="#c97a5f", wall="#fff3dc"):
     s = Shape()
     s.box((0, 0, 0.9), (2.6, 2.1, 2.0), "#eadbbb", wall, 0.05)
     s.prism([(-1.3, 0), (1.3, 0), (0, 1.35)], 2.08, Matrix.Translation((0, 0, 1.85)), wall)
+    a = math.atan2(1.35, 1.3)
+    # Rows of tiles, each lying on the one below.
     for side in (-1, 1):
-        s.box((side * 0.79, 0, 2.52), (2.15, 2.6, 0.16), roof, "#e2a184", 0.05, (0, side * math.atan2(1.35, 1.3), 0))
-    s.box((0.72, 0.35, 3.1), (0.36, 0.36, 1.0), "#a5644c", "#b87a61", 0.03)
-    s.box((0, -1.07, 0.62), (0.6, 0.1, 1.24), "#6c4c2e", "#8a6644", 0.03)
-    s.ball((0.2, -1.14, 0.62), 0.045, HONEY, None, 1)
+        for i in range(7):
+            t = 0.14 + i * 0.31
+            s.of("roof").box((side * math.cos(a) * t, 0, 3.3 - math.sin(a) * t), (0.36, 2.62, 0.07), roof, "#e2a184", 0.02, (0, side * (a + 0.1), 0)).of(None)
+        s.box((side * 1.36, 0, 1.78), (0.07, 2.62, 0.12), "#e7d9b9", "#fffaf0", 0.015)
+        for y in (-1.28, 1.28):
+            s.box((side * 0.72, y, 2.5), (2.05, 0.07, 0.13), "#e7d9b9", "#fffaf0", 0.015, (0, side * a, 0))
+        stones(s, -1.33, 1.33, side * 1.05, 0.34, side)
+    s.of("roof").tube((0, -1.33, 3.34), (0, 1.33, 3.34), 0.085, 0.085, roof, "#e2a184", 10).of(None)
+    s.box((0.72, 0.35, 3.1), (0.36, 0.36, 1.0), "#a5644c", "#b87a61", 0.03).box((0.72, 0.35, 3.62), (0.44, 0.44, 0.09), "#8a5442", None, 0.02).of("plain").tube((0.72, 0.35, 3.62), (0.72, 0.35, 3.84), 0.09, 0.075, "#b9654a", "#d98d70", 12).of(None)
+    panelled(s, (0, -1.09, 0.65), 0.6, 1.2, "#6c4c2e", "#8a6644", 0.2)
     for x in (-0.8, 0.8):
-        s.box((x, -1.06, 1.12), (0.52, 0.08, 0.56), "#f4c95a", "#ffe7a0", 0.02)
-        s.box((x, -1.09, 1.12), (0.06, 0.08, 0.6), PARCH, None, 0).box((x, -1.09, 1.12), (0.56, 0.08, 0.06), PARCH, None, 0)
-        s.box((x, -1.14, 0.78), (0.6, 0.18, 0.13), WOOD, None, 0.02)
-        for i, c in enumerate((CLAY, HONEY, CLAY)):
-            s.ball((x - 0.18 + i * 0.18, -1.16, 0.89), 0.07, c, None, 1)
-    s.box((0, -1.35, 0.03), (0.9, 0.5, 0.12), "#cbbf9f", None, 0.03)
+        s.of("plain").box((x, -1.06, 1.12), (0.52, 0.08, 0.56), "#f4c95a", "#ffe7a0", 0.02)
+        for dx, w, h in ((0, 0.05, 0.6), (-0.27, 0.06, 0.62), (0.27, 0.06, 0.62)):
+            s.box((x + dx, -1.095, 1.12), (w, 0.08, h), PARCH, None, 0.008)
+        for dz in (-0.29, 0, 0.29):
+            s.box((x, -1.095, 1.12 + dz), (0.58, 0.08, 0.05), PARCH, None, 0.008)
+        for q in (-1, 1):
+            if abs(x + q * 0.39) > 0.42:
+                for k in range(6):
+                    s.box((x + q * 0.38, -1.075, 0.88 + k * 0.095), (0.16, 0.05, 0.085), "#4e7a5c", "#6f9c78", 0, (0.25, 0, 0))
+        s.kind = None
+        leafy_box(s, (x, -1.16, 0.77), 0.6, (CLAY, "#fff3df", "#f0b9a2"))
+    s.box((0, -1.4, 0.03), (0.95, 0.55, 0.12), "#cbbf9f", None, 0.03)
+    return s
+
+def cottage_far(roof="#c97a5f", wall="#fff3dc"):
+    """The same cottage for when it is a long way off."""
+    s = Shape()
+    s.box((0, 0, 0.9), (2.6, 2.1, 2.0), "#eadbbb", wall, 0)
+    s.prism([(-1.3, 0), (1.3, 0), (0, 1.35)], 2.08, Matrix.Translation((0, 0, 1.85)), wall)
+    a = math.atan2(1.35, 1.3)
+    for side in (-1, 1):
+        s.of("roof").box((side * 0.79, 0, 2.52), (2.15, 2.62, 0.14), roof, "#e2a184", 0, (0, side * a, 0)).of(None)
+        s.box((0, side * 1.07, 0.17), (2.66, 0.08, 0.34), "#a9a897", "#c9c7b4", 0)
+        s.box((side * 0.72, -1.28, 2.5), (2.05, 0.07, 0.13), "#fffaf0", None, 0, (0, side * a, 0))
+    s.box((0.72, 0.35, 3.1), (0.36, 0.36, 1.05), "#a5644c", "#b87a61", 0).box((0, -1.07, 0.65), (0.78, 0.1, 1.3), "#6c4c2e", "#8a6644", 0)
+    for x in (-0.8, 0.8):
+        s.of("plain").box((x, -1.08, 1.12), (0.52, 0.08, 0.56), "#f4c95a", "#ffe7a0", 0).box((x, -1.12, 1.12), (0.05, 0.05, 0.6), PARCH, None, 0).box((x, -1.12, 1.12), (0.56, 0.05, 0.05), PARCH, None, 0)
+        s.box((x, -1.16, 0.8), (0.6, 0.18, 0.16), "#5f8f4c", CLAY, 0).of(None)
     return s
 
 def windmill():
@@ -25,7 +96,15 @@ def windmill():
     s.tube((0, 0, -0.4), (0, 0, 5.2), 1.55, 1.0, "#e5d6b6", "#fff6e2", 20)
     s.tube((0, 0, 1.7), (0, 0, 1.86), 1.42, 1.4, CLAY, None, 20)
     s.ball((0, 0, 5.15), 1.12, "#b9654a", "#dd9478", 3, (1, 1, 0.95))
-    s.box((0, -1.42, 0.7), (0.72, 0.2, 1.4), "#6c4c2e", "#8a6644", 0.04)
+    panelled(s, (0, -1.5, 0.7), 0.72, 1.4, "#6c4c2e", "#8a6644", 0.25)
+    for i in range(3):
+        for q in range(22):
+            a = (q + 0.5 * (i % 2)) * math.tau / 22
+            r = 1.56 - i * 0.02
+            s.box((math.cos(a) * r, math.sin(a) * r, 0.1 + i * 0.2), (0.12, 0.42, 0.19), ("#a9a897", "#bdbba8", "#9b9c8c")[(q + i) % 3], ("#c9c7b4", "#d8d5c2", "#bcbca9")[(q * 2 + i) % 3], 0.03, (0, 0, a))
+    for a in (0.6, 2.2, 3.9):
+        c, sn = math.cos(a), math.sin(a)
+        s.of("plain").box((c * 1.25, sn * 1.25, 2.9), (0.16, 0.42, 0.56), "#f4c95a", "#ffe7a0", 0.02, (0, 0, a)).box((c * 1.31, sn * 1.31, 2.9), (0.12, 0.05, 0.62), PARCH, None, 0, (0, 0, a)).box((c * 1.31, sn * 1.31, 2.9), (0.12, 0.5, 0.05), PARCH, None, 0, (0, 0, a)).of(None)
     s.box((0, -1.22, 3.1), (0.5, 0.2, 0.6), "#f4c95a", "#ffe7a0", 0.03)
     s.tube((0, -0.8, 5.05), (0, -1.6, 5.05), 0.16, 0.16, WOOD_D)
     return s
@@ -185,7 +264,7 @@ def house():
     s = Shape()
     W, D, H, DOOR, LINTEL = HOUSE["w"], HOUSE["d"], HOUSE["h"], HOUSE["door"], HOUSE["lintel"]
     T, R = Matrix.Translation, lambda a: Matrix.Rotation(a, 4, "Z")
-    out, warm = ("#eadbbb", "#fff6e2"), ("#efe0c0", "#fbf0d6")
+    out, warm = ("#efe0c0", "#fffaf0"), ("#efe0c0", "#fff6e2")
     door = (0, DOOR, 0, LINTEL)
     front = [door, (-2.9, 1.3, 0.95, 2.15), (2.9, 1.3, 0.95, 2.15)]
     side = [(-2.4, 1.5, 0.9, 2.15), (2.2, 1.5, 0.9, 2.15)]
@@ -209,8 +288,20 @@ def house():
         s.box((0, y + o * 0.7, 0.02), (2.4, 1.1, 0.1), "#cbbf9f", "#ddd2b3", 0.03)
         for x in (-2.9, 2.9):
             s.box((x, y + o * 0.26, 0.82), (1.4, 0.26, 0.2), WOOD, None, 0.02)
-            for i in range(6):
-                s.ball((x - 0.55 + i * 0.22, y + o * 0.28, 0.97), 0.1, (CLAY, HONEY, "#f0b9a2")[i % 3], None, 1).ball((x - 0.46 + i * 0.22, y + o * 0.26, 0.93), 0.09, "#5f8f4c", "#8fb975", 1)
+            for i in range(20):
+                s.of("foliage").ball((x - 0.62 + i * 0.065, y + o * (0.27 + 0.04 * (i % 2)), 0.94 + 0.02 * math.sin(i * 2.1)), 0.068, "#4f7f45", "#a3c878", 2, (1, 1, 0.8), 0.012).of(None)
+                if i % 2:
+                    blossom(s, Vector((x - 0.62 + i * 0.065, y + o * 0.33, 1.01 + 0.025 * math.sin(i))), Vector((0.2 * math.sin(i * 1.7), o * 0.75, 0.65)).normalized(), 0.06, (CLAY, "#fff3df", "#f0b9a2")[i // 2 % 3])
+            for q in (-1, 1):
+                for k in range(12):
+                    s.of("plain").box((x + q * 0.92, y + o * 0.13, 1.0 + k * 0.1), (0.34, 0.05, 0.09), "#4e7a5c", "#6f9c78", 0, (0.25 * o, 0, 0))
+                for dx in (-0.19, 0.19):
+                    s.box((x + q * 0.92 + dx, y + o * 0.14, 1.55), (0.05, 0.07, 1.26), "#426b4f", "#5f8c69", 0.01)
+                s.kind = None
+        for x0, x1 in ((-W / 2, -DOOR / 2 - 0.15), (DOOR / 2 + 0.15, W / 2)):
+            stones(s, x0, x1, y + o * 0.11, 0.52, o)
+        for q in (-1, 1):
+            s.box((q * W * 0.27, y + o * 0.55, H + 1.27), (5.7, 0.09, 0.2), "#e7d9b9", "#fffaf0", 0.02, (0, q * math.atan2(2.7, W / 2), 0))
     wall_with_openings(s, D, T((-W / 2, 0, 0)) @ R(math.pi / 2), *out, [])
     wall_with_openings(s, D - 0.4, T((-W / 2 + 0.13, 0, 0)) @ R(math.pi / 2), "#dfe6cc", "#edf1de", [], H, 0.04)
     wall_with_openings(s, D, T((W / 2, 0, 0)) @ R(math.pi / 2), *out, side)
@@ -220,10 +311,12 @@ def house():
     # Roof with rows of tiles.
     a, L = math.atan2(2.7, W / 2), math.hypot(2.7, W / 2) + 0.55
     for x in (-1, 1):
-        for i in range(9):
-            t = (i + 0.5) / 9 * L
-            s.box((x * (math.cos(a) * t), 0, H + 2.82 - math.sin(a) * t), (L / 9 + 0.09, D + 1.0, 0.1), "#b9654a" if i % 2 else "#c57355", "#d98d70" if i % 2 else "#e2a184", 0.02, (0, x * (a + 0.07), 0))
-    s.box((0, 0, H + 2.86), (0.34, D + 1.06, 0.16), "#a5644c", "#c57355", 0.04)
+        for i in range(13):
+            t = (i + 0.5) / 13 * L
+            s.box((x * (math.cos(a) * t), 0, H + 2.82 - math.sin(a) * t), (L / 13 + 0.09, D + 1.0, 0.09), "#b9654a" if i % 2 else "#c57355", "#d98d70" if i % 2 else "#e2a184", 0.02, (0, x * (a + 0.07), 0))
+    for i in range(24):
+        y = -(D + 1.0) / 2 + (i + 0.5) * (D + 1.0) / 24
+        s.of("plain").tube((0, y - 0.25, H + 2.82), (0, y + 0.22, H + 2.87), 0.13, 0.15, "#a5644c", "#d98d70", 12).of(None)
     s.box((2.6, 1.6, H + 2.2), (0.75, 0.75, 1.9), "#a5644c", "#c08067", 0.03).box((2.6, 1.6, H + 3.2), (0.9, 0.9, 0.14), "#8a5442", None, 0.02)
     # Inside: boards underfoot, beams overhead, a rug.
     for i in range(18):
@@ -242,7 +335,7 @@ def shelf():
     """The long shelf in the house: along x, its front to -y."""
     s = Shape()
     W, rows = 6.4, [0.14, 0.86, 1.5, 2.12]
-    s.box((0, 0.17, 1.37), (W, 0.05, 2.7), "#caa677", "#dcbd90", 0)
+    s.box((0, 0.17, 1.37), (W, 0.05, 2.7), "#caa677", "#ecd2a8", 0)
     for x in (-W / 2, -W / 6, W / 6, W / 2):
         s.box((x, 0, 1.37), (0.09, 0.38, 2.74), WOOD, "#b08a60", 0.015)
     for z in rows + [2.74]:
@@ -256,7 +349,7 @@ def shelf():
             x += w + (0.05 if (i % 9) == 8 else 0.006)
             i += 1
     def pot(x, z, k=1.0):
-        s.tube((x, 0, z), (x, 0, z + 0.17 * k), 0.075 * k, 0.1 * k, "#b9654a", "#d98d70", 14)
+        s.of("plain").tube((x, 0, z), (x, 0, z + 0.17 * k), 0.075 * k, 0.1 * k, "#b9654a", "#d98d70", 20).tube((x, 0, z + 0.14 * k), (x, 0, z + 0.18 * k), 0.112 * k, 0.112 * k, "#c57355", "#d98d70", 20).tube((x, 0, z + 0.176 * k), (x, 0, z + 0.183 * k), 0.095 * k, 0.095 * k, "#4a3324", None, 20).of(None)
         for i in range(9):
             a = i * 2.4
             d = Vector((math.cos(a) * 0.17, math.sin(a) * 0.11, 0.2 + 0.05 * (i % 4))) * k
@@ -323,6 +416,7 @@ def blanket():
                 x, y = -W / 2 + W * (i + a) / n, -D / 2 + D * (j + b) / m
                 s.v.append((x, y, 0.045 + 0.012 * math.sin(x * 3.1 + y * 1.7) + 0.01 * math.sin(y * 4.3)))
                 s.c.append(cols[(i // 2 % 2, j // 2 % 2)])
+                s.m.append(0)
             s.f.append([base, base + 1, base + 2, base + 3])
             s.s.append(False)
     for i in range(44):
@@ -337,11 +431,11 @@ def blanket():
         k.tube((math.cos(a) * 0.44, 0, 0.36 + math.sin(a) * 0.32), (math.cos(b) * 0.44, 0, 0.36 + math.sin(b) * 0.32), 0.024, 0.024, "#94704a", None, 6)
     s.join(k, at(-1.72, 1.1, 0.05, 0.35))
     for x, y, r, c in ((1.55, 1.1, 0.13, CLAY), (1.78, 0.98, 0.12, "#c79a35"), (1.66, 1.28, 0.115, "#7fa06d")):
-        s.ball((x, y, 0.05 + r * 0.9), r, c, None, 2).tube((x, y, 0.05 + r * 1.7), (x + 0.02, y, 0.1 + r * 1.9), 0.012, 0.01, WOOD_D, None, 5)
+        s.ball((x, y, 0.05 + r * 0.9), r, c, None, 4, (1, 1, 0.93)).tube((x, y, 0.05 + r * 1.7), (x + 0.02, y, 0.1 + r * 1.9), 0.012, 0.01, WOOD_D, None, 5)
     # A magnifying glass, a snail, leaves and a pine cone.
-    for i in range(18):
-        a, b = i * math.tau / 18, (i + 1) * math.tau / 18
-        s.tube((1.55 + math.cos(a) * 0.17, -1.05 + math.sin(a) * 0.17, 0.08), (1.55 + math.cos(b) * 0.17, -1.05 + math.sin(b) * 0.17, 0.08), 0.02, 0.02, HONEY, None, 6)
+    for i in range(36):
+        a, b = i * math.tau / 36, (i + 1) * math.tau / 36
+        s.limb((1.55 + math.cos(a) * 0.17, -1.05 + math.sin(a) * 0.17, 0.08), (1.55 + math.cos(b) * 0.17, -1.05 + math.sin(b) * 0.17, 0.08), 0.02, 0.02, HONEY)
     s.tube((1.67, -1.17, 0.08), (1.92, -1.42, 0.08), 0.028, 0.034, WOOD_D, WOOD, 8)
     for i, (x, y) in enumerate(((-1.95, -1.1), (-1.6, -1.28), (-1.75, -0.85))):
         s.leaves((x, y, 0.09), 0.02, 1, 0.42, ("#c2694c", "#c79a35", "#6b9a55")[i], ("#d98d70", "#eac66b", "#a3c878")[i])

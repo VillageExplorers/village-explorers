@@ -1,118 +1,353 @@
-"""The two explorers, and the people they meet. Feet on z = 0, facing +y."""
+"""
+The two explorers, and the people they meet. Feet on z = 0, facing +y.
+
+Each piece (a head, a jumper, a trouser leg) is roughed out from simple forms,
+grown together into one skin and then sculpted: folds, ribbing, strands.
+"""
 from kit import *
 
-SKIN, HAIR = "#9a6747", "#3b2a20"
-def grownup():
-    s = Shape()
-    s.ball((0, 0, 0.98), 0.2, "#36503f", "#3f5a49", 2, (1.05, 0.8, 0.75))
-    s.tube((0, 0, 0.88), (0, 0, 1.42), 0.235, 0.17, "#d5a43e", "#f0cf7c", 16)
-    s.ball((0, 0, 1.42), 0.185, "#eac66b", "#f2d58a", 2, (1.08, 0.82, 0.55))
-    s.tube((0, 0, 1.45), (0, 0, 1.56), 0.06, 0.055, SKIN)
-    face(s, 1.67, SKIN, 0.135, False, 0.01)
-    for x, y, z, r in [(0, -0.05, 1.72, 0.155), (0.1, -0.04, 1.65, 0.08), (-0.1, -0.04, 1.65, 0.08), (0.06, -0.1, 1.6, 0.075), (-0.06, -0.1, 1.6, 0.075), (0, -0.03, 1.91, 0.09), (0.055, -0.03, 1.88, 0.055), (-0.055, -0.03, 1.88, 0.055)]:
-        s.ball((x, y, z), r, "#2e2018", "#5a4030", 2, (1, 1, 1), 0.012)
+SKIN = "#9a6747"
+V = Vector
+
+# ---------- pieces ----------
+def folds(p, k=1.0):
+    """Creases in cloth: shallow, slanted, never quite regular."""
+    a = math.sin(p.z * 34 / k + 7 * p.x + 2.4 * math.sin(p.y * 11 + p.z * 5))
+    b = math.sin(p.z * 19 / k - 9 * p.x + 1.7 * math.sin(p.x * 13))
+    return (0.0034 * a * abs(a) + 0.0024 * b) * k
+
+def head(skin, r=0.135, glasses=False, brow="#2e2018", smile=1.0):
+    """A head at the origin (its middle), facing +y."""
+    k = r / 0.135
+    h = Shape().of("skin")
+    h.ball((0, -0.012, 0.022), 0.134, skin, None, 3, (0.95, 1.04, 1.02))
+    h.ball((0, 0.03, -0.055), 0.098, skin, None, 3, (0.95, 0.92, 0.92))
+    h.ball((0, 0.075, -0.1), 0.036, skin, None, 2, (1.15, 0.9, 0.8))
+    for x in (-1, 1):
+        h.ball((x * 0.055, 0.082, -0.034), 0.042, skin, None, 2, (1, 0.8, 0.85))
+        h.ball((x * 0.128, -0.006, -0.006), 0.031, skin, None, 2, (0.5, 0.95, 1.25)).ball((x * 0.12, 0.002, -0.034), 0.017, skin, None, 2)
+        h.ball((x * 0.045, 0.108, 0.05), 0.026, skin, None, 2, (1.5, 0.6, 0.6))
+    h.limb((0, 0.115, 0.03), (0, 0.137, -0.008), 0.0125, 0.02, skin).ball((0.014, 0.128, -0.014), 0.0125, skin, None, 2).ball((-0.014, 0.128, -0.014), 0.0125, skin, None, 2)
+    s = h.fused(0.0065, 4, 2600, lambda p, n: -0.011 * sum(math.exp(-((abs(p.x) - 0.049) ** 2 + (p.z - 0.018) ** 2) / 0.00042) for _ in (0,)) if p.y > 0.06 else 0)
+    rosy = mix(lin(skin), lin("#d0664c"), 0.6)
+    for i, p in enumerate(s.v):
+        k_ = math.exp(-((abs(p[0]) - 0.07) ** 2 + (p[2] + 0.03) ** 2) / 0.0006) if p[1] > 0.04 else 0
+        s.c[i] = mix(s.c[i], rosy, 0.75 * k_)
+    s.kind = "plain"
+    for x in (-0.049, 0.049):
+        s.ball((x, 0.1, 0.018), 0.0235, "#fbf6ec", None, 3, (1, 0.62, 1.02))
+        s.ball((x * 0.97, 0.1115, 0.0175), 0.0145, "#4a2f1d", None, 3, (1, 0.42, 1.08)).ball((x * 0.97, 0.1168, 0.0175), 0.0082, "#120c09", None, 2, (1, 0.35, 1.08))
+        s.ball((x * 0.97 + 0.005, 0.1192, 0.0235), 0.0034, "#ffffff", None, 2)
+        # Upper lid and brow.
+        for i in range(5):
+            a, b = math.pi * (0.12 + 0.76 * i / 5), math.pi * (0.12 + 0.76 * (i + 1) / 5)
+            q = lambda t: (x + math.cos(t) * 0.0235, 0.1105 - abs(math.cos(t)) * 0.011, 0.018 + math.sin(t) * 0.0225)
+            s.tube(q(a), q(b), 0.0042, 0.0042, brow, None, 6)
+        e = 1 if x > 0 else -1
+        s.limb((x - e * 0.02, 0.122, 0.064), (x + e * 0.004, 0.1225, 0.0715), 0.0052, 0.0062, brow).limb((x + e * 0.004, 0.1225, 0.0715), (x + e * 0.028, 0.106, 0.063), 0.0062, 0.0035, brow)
+    lip = Shape().of("plain")
     for i in range(12):
-        a = i * math.tau / 12
-        s.ball((math.cos(a) * 0.142, math.sin(a) * 0.142 - 0.035, 1.765 + 0.03 * math.sin(a)), 0.036, CLAY, None, 1)
-    s.tube((-0.16, -0.12, 1.44), (0.2, -0.2, 0.98), 0.016, 0.016, "#7d5a37", None, 6)
-    s.box((0.2, -0.15, 0.9), (0.27, 0.13, 0.22), "#7a5735", "#a07a52", 0.03)
-    s.box((0.2, -0.22, 0.95), (0.27, 0.03, 0.12), "#6c4c2e", None, 0.01)
+        q = lambda t: (t * 0.034, 0.1235 - 0.016 * t * t, -0.061 + 0.0135 * smile * t * t)
+        a, b = -1 + i / 6, -1 + (i + 1) / 6
+        lip.limb(q(a), q(b), 0.0058 * (1.1 - abs(a) * 0.62), 0.0058 * (1.1 - abs(b) * 0.62), "#8a3f2e")
+    lip = lip.fused(0.0019, 4, 500, lambda p, n: -0.0022 * math.exp(-((p.z + 0.061 - 0.0135 * smile * (p.x / 0.034) ** 2) / 0.0014) ** 2) if n.y > 0.3 else 0)
+    lip.c = [mix(lin(skin), lin("#a8483c"), 0.55)] * len(lip.v)
+    s.join(lip)
+    if glasses:
+        for x in (-0.049, 0.049):
+            for i in range(20):
+                a, b = i * math.tau / 20, (i + 1) * math.tau / 20
+                s.tube((x + math.cos(a) * 0.036, 0.13, 0.016 + math.sin(a) * 0.034), (x + math.cos(b) * 0.036, 0.13, 0.016 + math.sin(b) * 0.034), 0.0036, 0.0036, "#4a331f", None, 5)
+            s.tube((x * 1.74, 0.128, 0.02), (x * 2.55, 0.0, 0.015), 0.003, 0.003, "#4a331f", None, 5)
+        s.tube((-0.014, 0.132, 0.02), (0.014, 0.132, 0.02), 0.0032, 0.0032, "#4a331f", None, 5)
+    return Shape().join(s, Matrix.Scale(k, 4))
+
+def hair(style, dark, light, r=0.135):
+    """Hair for head(), in the head's own space."""
+    k = r / 0.135
+    h = Shape().of("hair")
+    strand = lambda p, n: 0.0034 * math.sin(math.atan2(p.x, p.y + 0.06) * 46 + 3 * math.sin(p.z * 24)) + 0.0022 * math.sin(math.atan2(p.x, p.y) * 23 + p.z * 30)
+    if style == "scarf":
+        h.of("cloth")
+        h.ball((0, -0.022, 0.026), 0.158, dark, light, 3, (0.98, 1, 1.04)).ball((0, -0.03, -0.075), 0.128, dark, light, 3, (1, 0.98, 1.1)).ball((0, 0.02, -0.15), 0.115, dark, light, 3, (1.25, 1, 0.55))
+        s = h.fused(0.009, 3, 2600, lambda p, n: 0.005 * math.sin(p.z * 44 + 14 * abs(p.x) + 9 * p.y) - (0.05 if p.y > 0.062 and (p.x / 0.104) ** 2 + ((p.z + 0.012) / 0.118) ** 2 < 1 else 0))
+        return Shape().join(s, Matrix.Scale(k, 4))
+    # A cap of hair that leaves the face open.
+    h.ball((0, -0.036, 0.046), 0.147, dark, light, 3, (1.02, 0.98, 0.98))
+    if style in ("short", "curls"):
+        h.ball((0, -0.075, -0.01), 0.105, dark, light, 3, (1.12, 0.75, 1))
+        for x in (-1, 1):
+            h.ball((x * 0.115, -0.01, 0.035), 0.036, dark, light, 2, (0.6, 1.1, 1.4))
+    if style in ("bun", "tails", "long"):
+        for x in (-1, 1):
+            h.ball((x * 0.062, 0.052, 0.112), 0.062, dark, light, 2, (1.2, 1, 0.55))
+        h.ball((0, -0.085, -0.03), 0.1, dark, light, 3, (1.1, 0.66, 1.1))
+    if style == "bun":
+        h.ball((0, -0.075, 0.186), 0.068, dark, light, 3, (1.05, 1, 0.86))
+    if style == "long":
+        h.ball((0, -0.095, -0.13), 0.12, dark, light, 3, (1.05, 0.55, 1.35))
+    if style == "tails":
+        for x in (-1, 1):
+            h.limb((x * 0.13, -0.05, 0.03), (x * 0.185, -0.06, -0.05), 0.034, 0.052, dark, light).ball((x * 0.2, -0.055, -0.1), 0.045, dark, light, 2, (0.9, 0.9, 1.3))
+    if style == "curls":
+        n = 74
+        for i in range(n):
+            z = 1 - 1.5 * (i + 0.5) / n
+            a, q = i * 2.399963, math.sqrt(1 - z * z)
+            p = V((math.cos(a) * q * 0.15, math.sin(a) * q * 0.145 - 0.036, 0.046 + z * 0.15))
+            if p.y > 0.055 and p.z < 0.1:
+                continue
+            h.ball(p, 0.031 + 0.007 * math.sin(i * 1.7), dark, light, 2)
+        s = h.fused(0.0085, 1, 5200, lambda p, n: 0.0028 * math.sin(p.x * 150 + 5 * math.sin(p.z * 80)) * math.sin(p.z * 140 + p.y * 90))
+    else:
+        s = h.fused(0.0075, 3, 3600, strand)
+    if style == "bun":
+        for i in range(16):
+            a, b = i * math.tau / 16, (i + 1) * math.tau / 16
+            s.tube((math.cos(a) * 0.052, -0.072 + math.sin(a) * 0.05, 0.14), (math.cos(b) * 0.052, -0.072 + math.sin(b) * 0.05, 0.14), 0.009, 0.009, CLAY, None, 6)
+    if style == "tails":
+        for x in (-1, 1):
+            s.ball((x * 0.137, -0.05, 0.022), 0.024, "#d9604a", None, 2, (1, 1, 0.8))
+    return Shape().join(s, Matrix.Scale(k, 4))
+
+def hand(wrist, along, palm, skin, size=1.0, curl=0.35, side=1, fine=False):
+    """A hand reaching `along` from the wrist, its palm facing `palm`. `curl` 0 is flat, 1 a fist. `side` is where the thumb is."""
+    y, z = V(along).normalized(), V(palm)
+    z = (z - y * z.dot(y)).normalized()
+    x = y.cross(z) * side
+    k = 0.058 * size
+    P = lambda a, b, c: V(wrist) + (x * a + y * b + z * c) * k
+    s = Shape().of("skin")
+    s.limb(P(0, -0.2, 0), P(0, 0.35, 0), 0.4 * k, 0.5 * k, skin)
+    for i in range(4):
+        q = (i - 1.5) * 0.4
+        s.limb(P(q * 0.7, 0.35, 0), P(q * 0.95, 0.9, 0.02), 0.34 * k, 0.23 * k, skin)
+        bend, l = curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
+        a = P(q, 0.95, 0.02)
+        b = a + (y * math.cos(bend) + z * math.sin(bend)) * l * k
+        c = b + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
+        s.limb(a, b, 0.172 * k, 0.165 * k, skin).limb(b, c, 0.165 * k, 0.13 * k, skin)
+    a = P(-0.5, 0.2, 0.12)
+    b = P(-0.92, 0.72, 0.3 + 0.2 * curl)
+    c = P(-0.86 + 0.5 * curl, 1.15 - 0.2 * curl, 0.42 + 0.5 * curl)
+    s.limb(a, b, 0.27 * k, 0.21 * k, skin).limb(b, c, 0.21 * k, 0.16 * k, skin)
+    s = s.fused((0.0026 if fine else 0.0046) * size, 3 if fine else 1, 5200 if fine else 1100)
+    if fine:
+        # Nails.
+        for i in range(4):
+            q, bend, l = (i - 1.5) * 0.4, curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
+            c = P(q, 0.95, 0.02) + (y * math.cos(bend) + z * math.sin(bend)) * l * k + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
+            up = (z * math.cos(bend * 2.1) - y * math.sin(bend * 2.1)) * -1
+            out = y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)
+            m = Matrix((x * side, out, up * side)).transposed()
+            t = Shape().of("plain").ball((0, 0, 0), 0.105 * k, "#c79078", None, 2, (0.95, 1.2, 0.35))
+            s.join(t, Matrix.Translation(c + up * 0.105 * k) @ m.to_4x4())
     return s
 
-def arm(length, r, sleeve, hand, swing=(0, 0)):
-    end = Vector((swing[0], swing[1], -1)).normalized() * length
-    return Shape().limb((0, 0, 0), end * 0.92, r, r * 0.78, sleeve, sleeve).ball(end * 1.04, r * 0.82, hand, None, 2)
+def sleeve(points, r0, r1, colour, cuff=None, kind="cloth"):
+    """A sleeve or trouser leg through `points`, creased where it bends, with a ribbed cuff."""
+    pts = [V(p) for p in points]
+    s, n = Shape().of(kind), len(pts) - 1
+    for i in range(n):
+        s.limb(pts[i], pts[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, colour)
+    mids = pts[1:-1] or [(pts[0] + pts[-1]) / 2]
+    d = (pts[-1] - pts[-2]).normalized()
+    def crease(p, _):
+        near = min((p - m).length for m in mids)
+        t = (p - pts[0]).length
+        return (0.0048 * math.exp(-((near / (r0 * 1.5)) ** 2)) + 0.0012) * math.sin(t * 64 + 2.6 * math.sin(p.x * 23 + p.y * 17 + p.z * 5))
+    out = s.fused(min(0.011, r1 * 0.2), 2, 1500, crease)
+    end = pts[-1] + d * r1 * 0.55
+    out.kind = kind
+    return out.tube(end - d * 0.045, end + d * 0.012, r1 * 1.1, r1 * 1.04, cuff or colour, None, 18).tube(end - d * 0.05, end - d * 0.04, r1 * 1.17, r1 * 1.17, cuff or colour, None, 18)
+
+def boot(at_, colour, sole="#3a2a1d", k=1.0):
+    """Ankle at `at_`, the toe towards +y."""
+    p = V(at_)
+    s = Shape()
+    s.limb(p + V((0, -0.005, 0.03)) * k, p + V((0, 0, -0.05)) * k, 0.062 * k, 0.06 * k, colour)
+    s.limb(p + V((0, -0.012, -0.072)) * k, p + V((0, 0.12, -0.082)) * k, 0.056 * k, 0.058 * k, colour).ball(p + V((0, 0.155, -0.085)) * k, 0.056 * k, colour, None, 3, (1, 1.05, 0.82))
+    out = s.fused(0.009 * k, 3, 900, lambda q, n: 0.0014 * math.sin(q.y * 150))
+    out.box(p + V((0, 0.065, -0.127)) * k, (0.112 * k, 0.285 * k, 0.028 * k), sole, None, 0.01 * k)
+    out.tube(p + V((0, -0.005, 0.045)) * k, p + V((0, -0.005, 0.066)) * k, 0.07 * k, 0.07 * k, "#e7d9b9", None, 16)
+    for i in range(3):
+        y, z = 0.045 + i * 0.03, -0.018 - i * 0.012
+        out.tube(p + V((-0.03, y, z)) * k, p + V((0.03, y + 0.004, z)) * k, 0.005 * k, 0.005 * k, "#e7d9b9", None, 5)
+    return out
+
+# ---------- the explorers ----------
+def grownup():
+    s = Shape()
+    # Trousers at the hip, and a chunky jumper over them.
+    hips = Shape().of("plain").ball((0, 0, 0.96), 0.195, "#34503f", "#3f5d4b", 3, (1.03, 0.78, 0.8)).fused(0.014, 2, 700, lambda p, n: folds(p))
+    s.join(hips)
+    j = Shape().of("cloth")
+    for i in range(9):
+        k = i / 8
+        j.ball((0, -0.005 * k, 0.98 + 0.37 * k), 0.218 - 0.012 * math.sin(k * math.pi), "#d5a43e", None, 3, (1.0, 0.75, 0.62))
+    for x in (-1, 1):
+        j.ball((x * 0.15, 0, 1.4), 0.098, "#eac66b", None, 3, (1.05, 0.95, 0.9))
+        j.ball((x * 0.085, -0.075, 1.31), 0.1, "#e6bb5a", None, 3, (1, 0.7, 1.25))
+    j.limb((0, -0.005, 1.4), (0, 0.0, 1.47), 0.115, 0.082, "#eac66b", "#f0cf7c")
+    sweep = lambda p, n: folds(p, 1.35) + 0.007 * math.exp(-((p.z - 1.02) / 0.035) ** 2) - 0.012 * math.exp(-(p.x / 0.02) ** 2 - ((p.z - 1.27) / 0.13) ** 2) * (n.y < -0.3)
+    s.join(j.fused(0.0115, 6, 6200, sweep).tint("#d29f38", "#efcd78"))
+    s.kind = "cloth"
+    # Ribbed hem and a rolled collar.
+    for i in range(44):
+        a = i * math.tau / 44
+        c = V((math.cos(a) * 0.226, math.sin(a) * 0.17, 0))
+        s.tube(c + V((0, 0, 0.885)), c * 0.985 + V((0, 0, 0.965)), 0.0135, 0.0135, "#c9973a" if i % 2 else "#d9ab48", None, 6)
+    for i in range(26):
+        a, b = i * math.tau / 26, (i + 1) * math.tau / 26
+        for r, z, w in ((0.086, 1.487, 0.024), (0.079, 1.515, 0.021)):
+            s.tube((math.cos(a) * r, math.sin(a) * r * 0.95, z), (math.cos(b) * r, math.sin(b) * r * 0.95, z), w, w, "#e3b850", "#f2d58a", 8)
+    s.of("skin").tube((0, 0, 1.45), (0, 0.004, 1.58), 0.058, 0.055, SKIN, None, 18)
+    up = Matrix.Translation((0, 0.012, 1.672))
+    s.join(head(SKIN), up)
+    # Thick curls gathered up into a bun, with a band of flowers.
+    h = Shape().of("hair")
+    h.ball((0, -0.036, 0.05), 0.15, "#2e2018", "#5a4030", 3, (1.03, 1, 1))
+    random.seed(11)
+    for i in range(96):
+        z = 1 - 1.62 * (i + 0.5) / 96
+        a, q = i * 2.399963, math.sqrt(1 - z * z)
+        p = V((math.cos(a) * q * 0.154, math.sin(a) * q * 0.15 - 0.036, 0.05 + z * 0.15))
+        if p.y > 0.05 and p.z < 0.105:
+            continue
+        h.ball(p, random.uniform(0.026, 0.036), "#2e2018", "#5f4433", 2)
+    for i in range(46):
+        z = 1 - 2 * (i + 0.5) / 46
+        a, q = i * 2.399963, math.sqrt(1 - z * z)
+        h.ball((math.cos(a) * q * 0.088, math.sin(a) * q * 0.084 - 0.05, 0.248 + z * 0.074), random.uniform(0.02, 0.029), "#33241b", "#6a4c38", 2)
+    h.ball((0, -0.05, 0.248), 0.08, "#33241b", "#5a4030", 3)
+    s.join(h.fused(0.0082, 1, 9500, lambda p, n: 0.0024 * math.sin(p.x * 170 + 4 * math.sin(p.z * 95)) * math.sin(p.z * 160 + p.y * 110)), up)
+    for i in range(15):
+        a = i * math.tau / 15
+        c = V((math.cos(a) * 0.157, math.sin(a) * 0.153 - 0.024, 1.768 + 0.028 * math.sin(a)))
+        d = V((math.cos(a), math.sin(a), 0.1)).normalized()
+        blossom(s, c, d, 0.031, (CLAY, "#f0b9a2", "#fff3df")[i % 3])
+    s.kind = "cloth"
+    # The satchel: strap across the back, flap, buckle, stitching, and a rolled map in the top.
+    ring = [V((0.195, 0.05, 1.0)), V((0.12, -0.155, 1.12)), V((-0.02, -0.183, 1.28)), V((-0.115, -0.13, 1.425)), V((-0.135, 0.0, 1.488)), V((-0.08, 0.12, 1.4)), V((0.08, 0.17, 1.2)), V((0.2, 0.1, 1.0))]
+    ring = [V((p.x * 1.07, p.y * 1.09, p.z + (0.022 if p.z > 1.35 else 0))) for p in ring]
+    for a, b in zip(ring, ring[1:]):
+        s.of("plain").tube(a, b, 0.017, 0.017, "#6f4c2d", "#8d6640", 14)
+    s.kind = "plain"
+    s.box((0.275, -0.02, 0.87), (0.11, 0.3, 0.23), "#7a5735", "#94704a", 0.03).box((0.29, -0.02, 0.925), (0.115, 0.315, 0.14), "#8a6340", "#a97d52", 0.03)
+    s.box((0.352, -0.02, 0.862), (0.014, 0.05, 0.07), "#6c4c2e", None, 0.005).box((0.36, -0.02, 0.858), (0.012, 0.034, 0.036), HONEY, "#f6dc92", 0.004)
+    for i in range(12):
+        s.ball((0.349, -0.155 + i * 0.0245, 0.985), 0.0045, "#f3dfb4", None, 1)
+    s.tube((0.27, -0.16, 0.97), (0.26, 0.1, 1.05), 0.024, 0.024, "#f3e6c8", "#fff8e6", 12)
+    return s
+
+def blossom(s, c, d, r, petal):
+    """One small flower lying flat on whatever faces `d`."""
+    q = d.to_track_quat("Z", "Y")
+    for i in range(5):
+        a = i * math.tau / 5
+        s.of("plain").ball(c + q @ V((math.cos(a) * r * 0.62, math.sin(a) * r * 0.62, r * 0.1)), r * 0.46, petal, None, 1, (1, 1, 0.75))
+    s.ball(c + d * r * 0.3, r * 0.34, HONEY, None, 1)
+
+def arm(length, r, colour, skin, swing=(0, 0), side=1):
+    d = V((swing[0], swing[1], -1)).normalized()
+    out = V((0.02 * side, -0.02, 0)) * (length / 0.56)
+    k = length / 0.56
+    s = sleeve([(0, 0, 0.0), d * length * 0.42 + out, d * length * 0.8], r, r * 0.74, colour)
+    return s.join(hand(d * length * 0.86, d, (-side, 0.25, 0), skin, 0.95 * k ** 0.8, 0.4, side))
 
 def leg(length, r, trouser, shoe):
-    s = Shape().limb((0, 0, 0), (0, 0, -length + 0.1), r, r * 0.76, trouser, trouser)
-    return s.ball((0, 0.04, -length + 0.06), r * 1.0, "#4a331f" if shoe == WOOD_D else "#a04a2e", shoe, 2, (0.86, 1.45, 0.7))
+    k = length / 0.92
+    s = sleeve([(0, 0, 0.0), (0, 0.012, -length * 0.45), (0, -0.004, -length * 0.8)], r, r * 0.74, trouser, None, "plain")
+    return s.join(boot((0, -0.01, -length + 0.14 * min(1, k * 1.25)), shoe if shoe != WOOD_D else "#7a5232", "#3a2a1d" if k > 0.8 else "#f3e6c8", min(1, k * 1.25)))
 
 def child():
     s = Shape()
-    s.ball((0, 0, 0.5), 0.13, "#6e865c", "#7b9368", 2, (1.05, 0.85, 0.8))
-    s.tube((0, 0, 0.45), (0, 0, 0.8), 0.155, 0.12, "#bd7055", "#e3a38c", 14)
-    s.ball((0, 0, 0.8), 0.13, CLAY, "#e3a38c", 2, (1.08, 0.85, 0.6))
-    s.box((0, -0.15, 0.65), (0.25, 0.14, 0.34), "#456f4b", "#6f9c69", 0.05)
-    s.box((0, -0.225, 0.57), (0.17, 0.05, 0.13), "#3c6343", "#4a7350", 0.02)
-    s.ball((0, -0.228, 0.72), 0.06, PARCH, None, 2, (0.55, 0.3, 1.1), 0, (0, 0.5, 0))
-    face(s, 1.0, "#b97f5a", 0.118)
-    s.ball((0, -0.02, 1.02), 0.127, "#4a2f1f", "#6b4630", 2, (1, 1, 0.95))
-    s.tube((0, 0, 1.055), (0, 0, 1.075), 0.225, 0.215, "#e0cb95", "#f6e8bf", 24)
-    s.ball((0, 0, 1.08), 0.128, "#eadbae", "#fff6da", 2, (1, 1, 0.82))
-    s.tube((0, 0, 1.075), (0, 0, 1.115), 0.131, 0.13, CLAY, None, 20)
+    s.join(Shape().of("plain").ball((0, 0, 0.49), 0.13, "#6a8358", "#7b9368", 3, (1.03, 0.85, 0.8)).fused(0.012, 2, 500, lambda p, n: folds(p, 0.7)))
+    j = Shape().of("cloth")
+    for i in range(7):
+        k = i / 6
+        j.ball((0, 0, 0.54 + 0.22 * k), 0.145 - 0.008 * k, "#bd7055", None, 3, (1.01, 0.81, 0.7))
+    for x in (-1, 1):
+        j.ball((x * 0.095, 0, 0.79), 0.062, "#dd9a80", None, 3)
+    j.limb((0, 0, 0.79), (0, 0, 0.85), 0.075, 0.056, "#d58b70", "#e3a38c")
+    s.join(j.fused(0.0095, 5, 2600, lambda p, n: folds(p, 0.8) + 0.005 * math.exp(-((p.z - 0.5) / 0.02) ** 2)).tint("#b9694e", "#e09c83"))
+    for i in range(20):
+        a, b = i * math.tau / 20, (i + 1) * math.tau / 20
+        s.of("cloth").tube((math.cos(a) * 0.058, math.sin(a) * 0.056, 0.864), (math.cos(b) * 0.058, math.sin(b) * 0.056, 0.864), 0.0155, 0.0155, "#e3a38c", None, 7)
+    s.of("skin").tube((0, 0, 0.84), (0, 0, 0.92), 0.042, 0.04, "#b97f5a", None, 14)
+    # A canvas backpack: pocket, straps, buckles, piping, a leaf badge.
+    s.kind = "cloth"
+    s.box((0, -0.165, 0.655), (0.25, 0.135, 0.33), "#426b48", "#6a9764", 0.05).box((0, -0.18, 0.79), (0.262, 0.16, 0.1), "#5b8a58", "#7cab72", 0.042).box((0, -0.245, 0.585), (0.185, 0.05, 0.14), "#3c6343", "#4f7d55", 0.022)
+    s.kind = "plain"
+    for x in (-0.065, 0.065):
+        s.box((x, -0.262, 0.74), (0.024, 0.014, 0.13), "#7a5735", "#8d6640", 0.004).box((x, -0.27, 0.7), (0.032, 0.012, 0.026), HONEY, "#f6dc92", 0.004)
+        s.of("cloth").limb((x * 1.45, -0.09, 0.8), (x * 1.5, 0.03, 0.845), 0.02, 0.02, "#3c6343").limb((x * 1.5, 0.03, 0.845), (x * 1.55, 0.115, 0.7), 0.02, 0.018, "#3c6343").of("plain")
+    s.tube((-0.03, -0.17, 0.845), (0.03, -0.17, 0.845), 0.011, 0.011, "#7a5735", None, 8)
+    s.ball((0, -0.272, 0.595), 0.038, PARCH, None, 3, (0.62, 0.2, 1.1), 0, (0, 0.5, 0)).tube((-0.014, -0.281, 0.57), (0.014, -0.281, 0.625), 0.0025, 0.0025, SAGE, None, 5)
+    s.of("cloth").tube((-0.14, -0.17, 0.5), (0.14, -0.17, 0.5), 0.032, 0.032, "#c79a35", "#eac66b", 16)
+    top = Matrix.Translation((0, 0.008, 0.995))
+    s.join(head("#b97f5a", 0.118, False, "#3b2419"), top).join(hair("short", "#4a2f1f", "#7a5238", 0.118), top)
+    # A straw hat, woven round and round.
+    for i in range(13):
+        r, z = 0.118 + i * 0.0092, 1.072 - 0.0016 * i - 0.00012 * i * i
+        n = 34
+        for q in range(n):
+            a, b = q * math.tau / n, (q + 1) * math.tau / n
+            w = 0.004 * math.sin(a * 3 + 1)
+            w2 = 0.004 * math.sin(b * 3 + 1)
+            s.of("plain").tube((math.cos(a) * r, math.sin(a) * r, z + w * i / 12), (math.cos(b) * r, math.sin(b) * r, z + w2 * i / 12), 0.0062, 0.0062, "#e0cb95" if (q + i) % 2 else "#f2e2b6", None, 5)
+    for i in range(11):
+        t = i / 11
+        r, z = 0.13 * math.sqrt(max(0.0, 1 - (t * 0.98) ** 2.6)), 1.075 + 0.108 * t
+        n = 26
+        for q in range(n):
+            a, b = q * math.tau / n, (q + 1) * math.tau / n
+            s.tube((math.cos(a) * r, math.sin(a) * r, z), (math.cos(b) * r, math.sin(b) * r, z), 0.0066, 0.0066, "#e6d3a0" if (q + i) % 2 else "#f6e8bf", None, 5)
+    s.ball((0, 0, 1.07), 0.127, "#e6d3a0", "#f2e2b6", 2, (1, 1, 0.84))
+    s.of("cloth").tube((0, 0, 1.078), (0, 0, 1.112), 0.1395, 0.136, CLAY, "#e39b80", 30)
     return s
 
-
-# ---------- anyone else ----------
-def bend(s, a, b, r0, r1, colour, end, down=0.1, out=0.0):
-    """An arm or a leg from a to b, bent in the middle."""
-    a, b = Vector(a), Vector(b)
-    m = (a + b) / 2 + Vector((out, 0, -down))
-    s.limb(a, m, r0, (r0 + r1) / 2, colour).limb(m, b, (r0 + r1) / 2, r1, colour)
-    return s.ball(b + (b - m).normalized() * r1 * 0.9, r1 * 1.12, end, None, 2)
-
-def face(s, z, skin, r=0.135, glasses=False, y=0.0):
-    k = r / 0.135
-    s.ball((0, y, z), r, skin, None, 3, (0.95, 1, 1.07))
-    s.ball((0, y + 0.133 * k, z - 0.012 * k), 0.019 * k, skin, None, 1)
-    for x in (-0.05 * k, 0.05 * k):
-        s.ball((x, y + 0.121 * k, z + 0.022 * k), 0.0165 * k, "#2a1d16", None, 2, (0.85, 0.5, 1.15))
-        s.ball((x * 1.55, y + 0.103 * k, z - 0.03 * k), 0.024 * k, "#d98f76", None, 1, (1, 0.35, 0.7))
-        s.ball((x * 2.65, y, z), 0.028 * k, skin, None, 1)
-        if glasses:
-            for i in range(10):
-                a, b = i * math.tau / 10, (i + 1) * math.tau / 10
-                s.tube((x + math.cos(a) * 0.034, y + 0.135, z + 0.022 + math.sin(a) * 0.034), (x + math.cos(b) * 0.034, y + 0.135, z + 0.022 + math.sin(b) * 0.034), 0.004, 0.004, "#4a331f", None, 4)
-    for i in range(6):
-        a, b = math.pi * (1.2 + 0.6 * i / 6), math.pi * (1.2 + 0.6 * (i + 1) / 6)
-        p = lambda t: (math.cos(t) * 0.045 * k, y + (0.122 - 0.02 * abs(math.cos(t))) * k, z - 0.018 * k + math.sin(t) * 0.036 * k)
-        s.tube(p(a), p(b), 0.0055 * k, 0.0055 * k, "#8a3f2e", None, 5)
-
-def hair(s, z, style, dark, light, r=0.135):
-    k = r / 0.135
-    if style == "scarf":
-        s.ball((0, -0.02 * k, z + 0.012), r * 1.14, dark, light, 3, (1, 1, 1.08))
-        s.ball((0, 0.045 * k, z), r * 0.93, light, None, 2)
-        return s.tube((0, -0.01, z - 0.17 * k), (0, -0.01, z - 0.04 * k), 0.15 * k, 0.12 * k, dark, light, 14)
-    s.ball((0, -0.034 * k, z + 0.034 * k), r * 1.1, dark, light, 3, (1.02, 1, 1), 0.006)
-    if style == "bun":
-        s.ball((0, -0.06, z + 0.19 * k), 0.075 * k, dark, light, 2)
-    if style == "curls":
-        for i in range(16):
-            a = i * 2.4
-            h = 0.02 + 0.15 * (i % 4) / 3
-            s.ball((math.cos(a) * 0.12 * k, math.sin(a) * 0.1 * k - 0.045, z + h * k), 0.052 * k, dark, light, 1)
-    if style == "long":
-        s.ball((0, -0.085, z - 0.1 * k), 0.13 * k, dark, light, 2, (1, 0.62, 1.4))
-    if style == "tails":
-        for x in (-1, 1):
-            s.ball((x * 0.155 * k, -0.04, z - 0.03), 0.06 * k, dark, light, 2, (0.8, 0.8, 1.3))
-    return s
-
-def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=False):
+# ---------- the people they meet ----------
+def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=False, grip=(0.75, 0.75), fine=False):
     """Someone on a log 0.42 high, facing +y, with their hands at `right` and `left`."""
     s = Shape()
-    s.ball((0, 0, 0.55), 0.19, trouser, None, 2, (1.1, 0.95, 0.7))
-    s.tube((0, 0, 0.5), (0, 0.03, 1.02), 0.215, 0.165, top[0], top[1], 16)
-    s.ball((0, 0.03, 1.02), 0.178, top[1], None, 2, (1.12, 0.85, 0.55))
-    s.tube((0, 0.03, 1.05), (0, 0.04, 1.17), 0.058, 0.055, skin)
+    j = Shape().of("cloth")
+    for i in range(8):
+        k = i / 7
+        j.ball((0, 0.025 * k, 0.59 + 0.36 * k), 0.198 - 0.016 * math.sin(k * math.pi), top[0], None, 3, (1.03 + 0.02 * k, 0.85, 0.7))
+    for x in (-1, 1):
+        j.ball((x * 0.145, 0.03, 0.985), 0.086, top[1], None, 3)
+    j.limb((0, 0.03, 1.0), (0, 0.035, 1.075), 0.1, 0.072, top[1])
+    s.join(j.fused(0.0125, 5, 2000, lambda p, n: folds(p, 1.1) + 0.007 * math.exp(-((p.z - 0.55) / 0.03) ** 2)).tint(top[0], top[1]))
+    s.kind = "cloth"
+    for i in range(22):
+        a, b = i * math.tau / 22, (i + 1) * math.tau / 22
+        s.tube((math.cos(a) * 0.074, 0.037 + math.sin(a) * 0.07, 1.09), (math.cos(b) * 0.074, 0.037 + math.sin(b) * 0.07, 1.09), 0.0185, 0.0185, top[1], None, 7)
+    s.of("skin").tube((0, 0.035, 1.05), (0, 0.045, 1.18), 0.054, 0.052, skin, None, 16)
+    s.join(Shape().of("plain").ball((0, 0.0, 0.5), 0.185, trouser, None, 3, (1.08, 0.95, 0.55)).fused(0.014, 2, 500))
     for x in (-0.11, 0.11):
-        s.limb((x, 0.05, 0.53), (x * 1.25, 0.46, 0.5), 0.094, 0.078, trouser).limb((x * 1.25, 0.46, 0.5), (x * 1.2, 0.5, 0.1), 0.076, 0.06, trouser)
-        s.ball((x * 1.2, 0.56, 0.06), 0.085, shoe, None, 2, (0.8, 1.4, 0.65))
-    bend(s, (0.2, 0.04, 0.98), right, 0.06, 0.046, top[1], skin, 0.12, 0.06)
-    bend(s, (-0.2, 0.04, 0.98), left, 0.06, 0.046, top[1], skin, 0.12, -0.06)
-    head = Shape()
-    face(head, 0, skin, 0.135 if k > 0.8 else 0.16, glasses)
-    hair(head, 0, style, *tone, 0.135 if k > 0.8 else 0.16)
-    s.join(head, Matrix.Translation((0, 0.05, 1.27 if k > 0.8 else 1.29)) @ Matrix.Rotation(-0.16, 4, "X"))
+        s.join(sleeve([(x * 0.9, 0.04, 0.53), (x * 1.25, 0.46, 0.5), (x * 1.2, 0.49, 0.2)], 0.094, 0.066, trouser, None, "plain"))
+        s.join(boot((x * 1.2, 0.49, 0.142), shoe))
+    for q, end, x in ((grip[0], V(right), 1), (grip[1], V(left), -1)):
+        a = V((0.195 * x, 0.035, 0.975))
+        mid = (a + end) / 2 + V((0.075 * x, -0.03, -0.125))
+        d = (end - mid).normalized()
+        s.join(sleeve([a, mid, end - d * 0.055], 0.066, 0.045, top[1]))
+        s.join(hand(end - d * 0.012, d, V((-0.55 * x, 0.1, -0.6 if q > 0.5 else 0.3)), skin, 0.92, q, x, fine))
+    big = k > 0.8
+    r = 0.135 if big else 0.158
+    h = head(skin, r, glasses, tone[0] if style != "bun" else "#a59f97").join(hair(style, *tone, r))
+    s.join(h, Matrix.Translation((0, 0.05, 1.285 if big else 1.3)) @ Matrix.Rotation(-0.2, 4, "X"))
     return Shape().join(s, Matrix.Scale(k, 4))
 
 def stick(s, a, b, dog=True):
-    a, b = Vector(a), Vector(b)
-    s.tube(a - (b - a) * 0.1, b, 0.012, 0.008, "#6c4c2e", "#94704a", 6)
+    a, b = V(a), V(b)
+    s.of(None).tube(a - (b - a) * 0.1, b, 0.012, 0.008, WOOD_D, WOOD, 7)
     if dog:
         d = (b - a).normalized()
-        s.limb(b - d * 0.17, b - d * 0.02, 0.028, 0.028, "#b5583c", "#cf7a55")
+        # A hot dog, scored and shining, in good company with the flames.
+        f = Shape().limb(b - d * 0.19, b - d * 0.02, 0.029, 0.029, "#a94c32", "#d9805a").fused(0.0055, 3, 700, lambda p, n: -0.004 * (math.sin((p - b).dot(d) * 150) > 0.86))
+        s.join(f)
     return s
 
 def round_the_fire():
@@ -134,38 +369,57 @@ def round_the_fire():
     sit(mum, 0.95)
     return s
 
+def log(s, a, b, r):
+    """A sawn log: bark outside, rings at both ends."""
+    a, b = V(a), V(b)
+    d = (b - a).normalized()
+    s.join(Shape().of("bark").tube(a, b, r, r * 0.97, "#6b4e35", "#94704a", 20).split(0.2).fused(0.028, 1, 900, lambda p, n: 0.009 * math.sin(math.atan2(p.z - a.z, (p - a).cross(d).length or 1) * 9 + 6 * (p - a).dot(d)) + 0.006 * math.sin((p - a).dot(d) * 23)))
+    for e, o in ((a, -1), (b, 1)):
+        for i, c in enumerate(("#d7b98a", "#c39f6c", "#e2c99c", "#c9a675", "#e7d2aa")):
+            s.of("plain").tube(e, e + d * o * (0.012 + i * 0.0022), r * (0.9 - i * 0.18), r * (0.9 - i * 0.18), c, None, 22)
+
 def campfire():
     s = Shape()
+    random.seed(3)
     for i in range(12):
         a = i * math.tau / 12
-        s.ball((math.cos(a) * 0.56, math.sin(a) * 0.56, 0.04), 0.13 + 0.02 * (i % 3), "#7d8379", "#bfc4b4", 2, (1, 1, 0.75), 0.01)
-    for i in range(5):
-        a = i * math.tau / 5
-        s.tube((math.cos(a) * 0.42, math.sin(a) * 0.42, 0.05), (math.cos(a + 0.4) * 0.05, math.sin(a + 0.4) * 0.05, 0.48), 0.06, 0.045, "#3f2c1f", "#8a6242", 8)
+        r = 0.13 + 0.02 * (i % 3)
+        s.join(Shape().of("stone").ball((math.cos(a) * 0.56, math.sin(a) * 0.56, 0.05), r, "#7d8379", "#bfc4b4", 3, (1.1, 0.9, 0.75), 0, (0, 0, a)).fused(0.022, 1, 260, lambda p, n: 0.014 * math.sin(p.x * 21 + i) * math.sin(p.y * 24 + i * 2) + 0.006 * math.sin(p.z * 50 + p.x * 30)))
+    for i in range(6):
+        a = i * math.tau / 6
+        s.of("bark").tube((math.cos(a) * 0.44, math.sin(a) * 0.44, 0.05), (math.cos(a + 0.4) * 0.05, math.sin(a + 0.4) * 0.05, 0.5), 0.058, 0.045, "#3f2c1f", "#8a6242", 9)
+        s.of("plain").tube((math.cos(a) * 0.452, math.sin(a) * 0.452, 0.038), (math.cos(a) * 0.44, math.sin(a) * 0.44, 0.05), 0.05, 0.05, "#d7b98a", None, 9)
     s.ball((0, 0, 0.03), 0.36, "#5a2d1c", "#d2682f", 2, (1, 1, 0.25))
+    for i in range(16):
+        a = i * 2.4
+        s.ball((math.cos(a) * 0.05 * (i % 6), math.sin(a) * 0.05 * (i % 6), 0.1), 0.04, "#e8752f" if i % 3 else "#3a2620", None, 1)
     # Logs to sit on, round three sides.
     for a, r, l in ((2.95, 1.75, 1.9), (4.25, 1.75, 1.2), (0.95, 1.75, 1.2)):
-        d = Vector((math.cos(a), math.sin(a), 0))
-        c = Vector((math.sin(a), -math.cos(a), 0)) * r + Vector((0, 0, 0.21))
-        s.tube(c - d * l / 2, c + d * l / 2, 0.21, 0.21, "#6b4e35", "#94704a", 14)
-        for e in (-1, 1):
-            s.tube(c + d * e * l * 0.5, c + d * e * (l * 0.5 + 0.012), 0.185, 0.185, "#d7b98a", "#e7cfa3", 14)
-    s.box((-0.5, 1.95, 0.22), (0.62, 0.42, 0.44), "#8a6644", "#a3825c", 0.03)
-    s.ball((-0.62, 1.95, 0.52), 0.1, "#c79a35", HONEY, 2).box((-0.38, 1.92, 0.47), (0.24, 0.2, 0.06), "#fff6e2", None, 0.01)
+        d = V((math.cos(a), math.sin(a), 0))
+        c = V((math.sin(a), -math.cos(a), 0)) * r + V((0, 0, 0.21))
+        log(s, c - d * l / 2, c + d * l / 2, 0.21)
+    s.of(None).box((-0.5, 1.95, 0.22), (0.62, 0.42, 0.44), "#8a6644", "#a3825c", 0.02)
+    for z in (0.1, 0.22, 0.34):
+        s.box((-0.5, 1.733, z), (0.64, 0.02, 0.09), "#94704a", "#b48e63", 0.005)
+    s.of("plain").ball((-0.62, 1.95, 0.52), 0.1, "#c79a35", HONEY, 2).box((-0.38, 1.92, 0.47), (0.24, 0.2, 0.06), "#fff6e2", None, 0.01)
+    for i in range(3):
+        s.limb((-0.44 + i * 0.05, 1.86, 0.52), (-0.42 + i * 0.05, 1.99, 0.52), 0.02, 0.02, "#a94c32", "#d9805a")
     return s
 
 def writer():
     """Someone on a stump on the other side of the path, writing in a notebook on their knees."""
-    s = seated("#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", (0.1, 0.42, 0.72), (-0.2, 0.36, 0.66), 1, True)
-    s.tube((0, 0, -0.1), (0, 0, 0.42), 0.27, 0.24, "#6b4e35", "#94704a", 16)
-    s.tube((0, 0, 0.42), (0, 0, 0.432), 0.225, 0.225, "#e0c597", None, 16)
-    s.tube((0.09, 0.44, 0.66), (0.14, 0.4, 0.86), 0.009, 0.011, HONEY, CLAY, 6)
+    s = seated("#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", (0.13, 0.43, 0.73), (-0.215, 0.38, 0.655), 1, True, (0.7, 0.25), True)
+    s.join(Shape().of("bark").tube((0, 0, -0.1), (0, 0, 0.42), 0.29, 0.24, "#6b4e35", "#94704a", 24).split(0.12).fused(0.03, 1, 900, lambda p, n: 0.013 * math.sin(math.atan2(p.y, p.x) * 11 + 2 * math.sin(p.z * 9)) * (1 if p.z < 0.38 else 0) + 0.05 * max(0, 0.08 - p.z) / 0.18 * max(0, math.sin(math.atan2(p.y, p.x) * 5))))
+    for i, c in enumerate(("#e0c597", "#c9a675", "#e7d2aa", "#c9a675", "#e7d2aa")):
+        s.of("plain").tube((0, 0, 0.415), (0, 0, 0.432 + i * 0.001), 0.222 - i * 0.045, 0.222 - i * 0.045, c, None, 24)
+    s.tube((0.1, 0.445, 0.665), (0.155, 0.4, 0.87), 0.0085, 0.0095, HONEY, CLAY, 7).tube((0.092, 0.452, 0.636), (0.1, 0.445, 0.665), 0.002, 0.0085, "#e7cfa3", None, 7)
     # A satchel and a flask beside them.
-    s.box((0.52, 0.1, 0.17), (0.36, 0.18, 0.32), "#5c7a58", "#86a57d", 0.05).tube((0.45, 0.42, 0), (0.45, 0.42, 0.26), 0.055, 0.05, "#d58b70", "#e8b09a", 12)
+    s.of("cloth").box((0.52, 0.1, 0.17), (0.36, 0.18, 0.32), "#5c7a58", "#7f9f77", 0.05).box((0.52, 0.09, 0.25), (0.375, 0.2, 0.19), "#6d8f68", "#8fb086", 0.045)
+    s.of("plain").box((0.52, -0.018, 0.17), (0.035, 0.012, 0.07), "#7a5735", None, 0.004)
+    s.tube((0.45, 0.42, 0), (0.45, 0.42, 0.2), 0.055, 0.055, "#d58b70", "#e8b09a", 20).tube((0.45, 0.42, 0.2), (0.45, 0.42, 0.235), 0.055, 0.036, "#e8b09a", None, 20).tube((0.45, 0.42, 0.235), (0.45, 0.42, 0.285), 0.04, 0.038, "#4f7a86", "#79a3ab", 20)
     return s
 
 def carrying():
     """The grown-up's free arm, held out to look at what is in the hand."""
-    s = Shape()
-    s.limb((0, 0, 0), (-0.05, 0.03, -0.29), 0.062, 0.055, "#dcb04a", "#dcb04a").limb((-0.05, 0.03, -0.29), (0.06, 0.29, -0.21), 0.054, 0.044, "#e3b850", "#e3b850")
-    return s.ball((0.075, 0.325, -0.205), 0.05, SKIN, None, 2)
+    s = sleeve([(0, 0, 0), (-0.05, 0.03, -0.29), (0.045, 0.25, -0.222)], 0.064, 0.046, "#dcb04a")
+    return s.join(hand((0.06, 0.29, -0.212), (0.25, 1, 0.28), (0, -0.3, 1), SKIN, 0.98, 0.3, -1, True))

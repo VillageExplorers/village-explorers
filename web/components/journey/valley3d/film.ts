@@ -69,9 +69,12 @@ export const SHOTS: Shot[] = [
   { t: 2.42, from: [-1.6, 3.1, 46.6], to: [-0.6, 0.9, 58] },
   { t: 2.62, follow: 58.6, back: 5.2, high: 2.5, ahead: 5 },
   { t: 2.82, follow: 61, back: 1.9, high: 2.2, ahead: 0.6, up: 1.25, side: -0.6 },
+  { t: 2.91, follow: 61, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.72 },
   { t: 3, stop: "journal" }, { t: 3 + HOLD, stop: "journal" },
 
   // Look right: the campfire.
+  { t: 3.25, follow: 61, back: 0.75, high: 2.02, ahead: 0.6, up: 1.15, side: -0.75 },
+  { t: 3.3, follow: 61.4, back: 2.6, high: 2.25, ahead: 3, up: 1.3, side: -0.8 },
   { t: 3.36, follow: 63.2, back: 4.6, high: 2.3, ahead: 6 },
   { t: 3.56, from: [0.6, 2.2, 63.4], to: [9.4, 0.8, 73.4] },
   { t: 3.78, from: [5.6, 1.9, 68.6], to: [11.4, 0.7, 73.2] },
@@ -88,9 +91,12 @@ export const SHOTS: Shot[] = [
   { t: 5.43, from: [-1.4, 2.5, 80.6], to: [0.9, 1, 90] },
   { t: 5.62, follow: 91.6, back: 4.6, high: 2.4, ahead: 5 },
   { t: 5.83, follow: 93.5, back: 1.8, high: 2.15, ahead: 0.6, up: 1.3, side: -0.6 },
+  { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.72 },
   { t: 6, stop: "phone" }, { t: 6 + HOLD, stop: "phone" },
 
   // Look up.
+  { t: 6.25, follow: 93.5, back: 0.75, high: 2.02, ahead: 0.6, up: 1.2, side: -0.75 },
+  { t: 6.31, follow: 94.2, back: 2.8, high: 2.25, ahead: 3, up: 1.5, side: -0.85 },
   { t: 6.4, follow: 98, back: 6.4, high: 1.9, ahead: 8, up: 2 },
   { t: 6.62, from: [-0.6, 1.5, 96.2], to: [6.2, 3.7, 108] },
   { t: 6.82, from: [2.4, 2, 99], to: [7.3, 4.2, 108] },
@@ -122,7 +128,7 @@ export const FILM = {
   arrive: { from: [-1.1, 4.9, 11.6], look: [-0.9, 1.15, -3] },
   arriveTall: { from: [0.8, 5.4, 11.8], look: [1.62, 2.6, -3] },
   /** Seconds the camera takes to settle after the scroll. Longer is smoother and lazier. */
-  settle: 0.36,
+  settle: 0.6,
 } as const;
 
 /* ---------- one day, from sunrise to lantern light ---------- */

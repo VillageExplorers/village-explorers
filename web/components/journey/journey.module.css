@@ -157,11 +157,29 @@
 @media (min-width: 75rem) {
   .filmPage { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000 max(5rem, calc(50vw - 38rem)), #000 calc(100% - max(5rem, calc(50vw - 38rem))), rgb(0 0 0 / 0.25)); }
 }
-/* Room to walk between the sections. */
-.journey[data-film] .rise { height: 78svh; visibility: hidden; }
-.journey[data-film] :global(.ve-section) { display: block; --page-pad: clamp(1.5rem, 4svh, 3rem); min-height: calc(130svh - var(--ve-header-h)); padding-block: var(--page-pad) calc(30svh + var(--page-pad)); }
-.journey[data-film] :global(.ve-section > :not(.ve-container)) { visibility: hidden; }
-.journey[data-film] :global(#sample-activity) { margin-top: 85svh; padding-block: var(--page-pad) calc(30svh + var(--page-pad)); }
+/*
+  Room to walk between the sections, and the way a section holds still while
+  it comes and goes: its content sticks, between a lead before it and a tail
+  after it. The browser does that itself, in step with the scroll, so nothing
+  shakes. --pin is set by valley3d/stage.ts: the space above content that is
+  shorter than the window, or minus what does not fit of content that is taller.
+*/
+.journey[data-film] { --view: calc(100svh - var(--ve-header-h)); --lead: 32svh; --stay: 30svh; --tail: 32svh; }
+.journey[data-film] .rise { height: 44svh; visibility: hidden; }
+.journey[data-film] :global(.ve-section) {
+  display: block;
+  margin: 0;
+  padding-block: 0;
+  overflow: visible;
+  scroll-margin-top: calc(-1 * var(--lead));
+  min-height: calc(var(--lead) + var(--view) + var(--stay) + var(--tail));
+}
+.journey[data-film] :global(.ve-section)::before, .journey[data-film] :global(.ve-section)::after { content: ""; display: block; position: static; height: var(--lead); background: none; }
+.journey[data-film] :global(.ve-section)::after { height: calc(var(--stay) + var(--tail)); }
+.journey[data-film] :global(.ve-section > .ve-container) { position: sticky; top: calc(var(--ve-header-h) + var(--pin, 0px)); bottom: var(--pin, 0px); padding-block: clamp(1.5rem, 4svh, 3rem); }
+.journey[data-film] :global(.ve-section > :not(.ve-container)) { display: none; }
+.journey[data-film] :global(#sample-activity) { margin-top: 74svh; padding-block: 0; }
+.journey[data-film] :global(#join) { --tail: 0px; }
 .journey[data-film] .path, .journey[data-film] .deck { visibility: hidden; }
 .journey[data-film] :global([data-journey-land]), .journey[data-film] :global([data-walk]) { visibility: hidden !important; }
 .journey[data-film][data-down] .stage { visibility: hidden; }
