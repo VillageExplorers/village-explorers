@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -43,36 +44,35 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Learning content</p>
           <h1>Content review</h1>
           <p className="ve-muted">Sample content was written to test the portal, not by you. For each piece: <strong>Edit</strong> it into your own words, <strong>Mark as ours</strong> once you&apos;re happy with it, or <strong>Archive</strong> it. Sample content can never be published to the live site.</p>
         </div>
       </div>
       <Flash ok={sp.ok} error={sp.error} />
-      <div className="ve-stats" style={{ marginBottom: "1.5rem" }}>
+      <div className="ve-stats ve-stats--row">
         <div className="ve-stat"><b>{items.length}</b><span>Sample items waiting for you</span></div>
         <div className="ve-stat"><b>{d.own}</b><span>Your own published items</span></div>
       </div>
       {items.length === 0 ? (
         <p className="ve-empty" data-testid="review-empty">Nothing left to review. Everything families can see is your own content.</p>
       ) : (
-        <div className="ve-table-wrap">
-          <table className="ve-table" data-testid="content-review">
+        <div className="ve-card ve-box ve-table-wrap">
+          <table className="ve-table ve-table--lines" data-testid="content-review">
             <thead><tr><th scope="col">Title</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Decide</th></tr></thead>
             <tbody>
               {items.map((i) => (
                 <tr key={`${i.kind}-${i.id}`}>
                   <th scope="row">{i.title}</th>
                   <td>{i.where}</td>
-                  <td><span className={`ve-tag${i.status === "published" ? " ve-tag--forest" : " ve-tag--draft"}`}>{i.status === "published" ? "Families see it" : i.status}</span></td>
-                  <td className="ve-row" style={{ justifyContent: "flex-start" }}>
+                  <td><span className={`ve-tag${i.status === "published" ? "" : " ve-tag--draft"}`}>{i.status === "published" ? "Families see it" : i.status}</span></td>
+                  <td className="ve-row-links">
                     <Link className="ve-textlink" href={i.edit}>Edit</Link>
                     <form action={i.kind === "form" ? approveFormTemplateAction : approveResourceFromReviewAction}>
-                      <input type="hidden" name="id" value={i.id} /><button className="ve-linkbtn" type="submit">Mark as ours</button>
+                      <input type="hidden" name="id" value={i.id} /><Submit className="ve-linkbtn">Mark as ours</Submit>
                     </form>
                     <form action={archiveFromReviewAction}>
                       <input type="hidden" name="id" value={i.id} /><input type="hidden" name="kind" value={i.kind} />
-                      <button className="ve-linkbtn" type="submit">Archive</button>
+                      <Submit className="ve-linkbtn ve-linkbtn--danger">Archive</Submit>
                     </form>
                   </td>
                 </tr>
@@ -87,7 +87,7 @@ export default async function ContentReview({ searchParams }: { searchParams: Pr
           <form action={archiveAllSamplesAction} className="ve-stack-sm" style={{ marginTop: "0.75rem" }}>
             <p>Use this when you&apos;re ready to start with only your own content. Archived items disappear from families&apos; resource pages; activities already in a child&apos;s published week stay there. You can reopen any archived item from its page.</p>
             <label className="ve-check"><input type="checkbox" name="confirm" /> Archive all {items.length} sample items</label>
-            <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Archive all samples</button></div>
+            <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Archive all samples</Submit></div>
           </form>
         </details>
       )}

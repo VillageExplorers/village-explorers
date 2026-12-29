@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { WoodlandScene, Vignette, Sprig, Trail } from "@/components/illustrations/Woodland";
-import { faqs, founders, hero, join, membershipIncludes, philosophy, steps } from "@/content/site";
+import { hero, join } from "@/content/site";
+import { siteContent } from "@/lib/site/content";
+import { photoSrc } from "@/lib/site/sections";
 import { HeroDiscovery } from "./HeroDiscovery";
 import styles from "./home.module.css";
 import { Leafy } from "@/components/ui/Leafy";
@@ -45,7 +47,8 @@ export function Hero() {
 /* ---------- Philosophy ---------- */
 const vignettes = ["question", "drawer", "village", "ways"] as const;
 
-export function Philosophy({ asPage = false }: { asPage?: boolean }) {
+export async function Philosophy({ asPage = false }: { asPage?: boolean }) {
+  const { learn } = await siteContent();
   return (
     <Section id="philosophy" ground="sage" hill={asPage ? undefined : 1} labelledBy="philosophy-title">
       <SectionHead
@@ -58,10 +61,10 @@ export function Philosophy({ asPage = false }: { asPage?: boolean }) {
             Little Adventures. <em>Big discoveries.</em>
           </>
         }
-        lede="Young children learn by doing, wondering and repeating. Our job is to make that easy to do at home, in the time families really have."
+        lede={learn.lede}
       />
       <ol className={styles.philosophy}>
-        {philosophy.map((p, i) => (
+        {learn.cards.map((p, i) => (
           <li key={p.title} className={styles.stop}>
             <div className={styles.vignette}>
               <Vignette kind={vignettes[i]} />
@@ -76,7 +79,8 @@ export function Philosophy({ asPage = false }: { asPage?: boolean }) {
 }
 
 /* ---------- How it works ---------- */
-export function HowItWorks({ asPage = false }: { asPage?: boolean }) {
+export async function HowItWorks({ asPage = false }: { asPage?: boolean }) {
+  const { how_it_works: how } = await siteContent();
   return (
     <Section id="how-it-works" ground="parchment" hill={asPage ? undefined : 2} labelledBy="how-title">
       <div className={styles.howGrid}>
@@ -89,14 +93,14 @@ export function HowItWorks({ asPage = false }: { asPage?: boolean }) {
               A week with us, <em>in three steps</em>
             </>
           }
-          lede="No logins to juggle and no lesson plans to write. You tell us about your family once, then a little more each week."
+          lede={how.lede}
         />
         <div className={styles.stepsWrap}>
         <svg className={styles.stepsTrail} viewBox="0 0 24 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <Trail d="M12 8V392" width={5} gap={14} />
         </svg>
         <ol className={styles.steps}>
-          {steps.map((s, i) => (
+          {how.steps.map((s, i) => (
             <li key={s.title} className={styles.step}>
               <span className={styles.stepNum} aria-hidden="true">
                 {i + 1}
@@ -118,7 +122,8 @@ export function HowItWorks({ asPage = false }: { asPage?: boolean }) {
 }
 
 /* ---------- Founders ---------- */
-export function Founders({ asPage = false }: { asPage?: boolean }) {
+export async function Founders({ asPage = false }: { asPage?: boolean }) {
+  const { founders } = await siteContent();
   return (
     <Section id="founders" ground="clay" hill={asPage ? undefined : 3} labelledBy="founders-title">
       <SectionHead
@@ -138,7 +143,7 @@ export function Founders({ asPage = false }: { asPage?: boolean }) {
             <figure className={styles.portrait}>
               <img
                 className={styles.photo}
-                src={f.photo}
+                src={photoSrc(f.photo)}
                 alt={`Portrait of ${f.name}`}
                 width={640}
                 height={800}
@@ -179,7 +184,8 @@ export function Founders({ asPage = false }: { asPage?: boolean }) {
 }
 
 /* ---------- Membership preview ---------- */
-export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
+export async function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
+  const { memberships } = await siteContent();
   return (
     <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} labelledBy="membership-title">
       <div className={styles.memberGrid}>
@@ -193,14 +199,14 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
               One membership, <em>the whole village</em>
             </>
           }
-          lede="Every membership covers your child's weekly plan and everyone who helps care for them."
+          lede={memberships.lede}
         />
-        <p className={styles.memberNote}>Plans and pricing are being finalised, so nothing can be bought yet. {join.note}</p>
+        <p className={styles.memberNote}>{memberships.note} {join.note}</p>
         </div>
         <div className={`ve-card ${styles.memberCard}`}>
           <h3 className="ve-h3">Every membership includes</h3>
           <ul className={styles.includes}>
-            {membershipIncludes.map((item) => (
+            {memberships.includes.map((item) => (
               <li key={item}>
                 <Sprig className={styles.tick} color="var(--ve-sage-ink)" />
                 {item}
@@ -226,8 +232,9 @@ export function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
 }
 
 /* ---------- FAQ ---------- */
-export function Faq({ asPage = false, limit }: { asPage?: boolean; limit?: number }) {
-  const items = limit ? faqs.slice(0, limit) : faqs;
+export async function Faq({ asPage = false, limit }: { asPage?: boolean; limit?: number }) {
+  const { faqs } = await siteContent();
+  const items = limit ? faqs.items.slice(0, limit) : faqs.items;
   return (
     <Section id="faq" ground="sage" hill={asPage ? undefined : 2} labelledBy="faq-title">
       <div className={styles.faqGrid}>

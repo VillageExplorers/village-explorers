@@ -25,7 +25,6 @@ export default async function AdminForms({ searchParams }: { searchParams: Promi
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Forms &amp; documents</p>
           <h1>Forms</h1>
           <p className="ve-muted">Build a form once, send it to any family you&apos;re assigned to. Upload documents from a family&apos;s page.</p>
         </div>

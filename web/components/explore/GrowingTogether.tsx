@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Section } from "@/components/ui/Section";
-import { steps as howSteps } from "@/content/site";
 import { adaptations, checkInNotes, cycleSteps } from "@/content/explore";
 import { PARTICIPATION } from "@/lib/lesson";
 import styles from "./explore.module.css";
@@ -15,7 +14,7 @@ const C = 2 * Math.PI * R;
  * Share → Adapt → Explore again. At Share the visitor picks how the activity
  * went (the portal's real check-in answers) and sees next week change.
  */
-export function GrowingTogether() {
+export function GrowingTogether({ steps: howSteps }: { steps: { title: string; body: string }[] }) {
   const [step, setStep] = useState(2);
   const [part, setPart] = useState("joined_some");
   const [note, setNote] = useState("");

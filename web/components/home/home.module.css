@@ -570,3 +570,28 @@
   margin-inline: auto;
 }
 .ctaInner :global(.ve-actions) { justify-content: center; }
+
+/* ---------- More sample activities (added by the founders) ---------- */
+.moreActivities {
+  list-style: none;
+  margin: var(--ve-space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ve-space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.moreActivities > li {
+  display: grid;
+  gap: var(--ve-space-3);
+  align-content: start;
+  padding: var(--ve-space-5);
+}
+.moreActivities ol {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: var(--ve-space-2);
+}
+.moreActivities p {
+  margin: 0;
+}

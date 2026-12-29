@@ -734,9 +734,43 @@ try {
   await admin.go("/admin");
   check("Founder: Today offers the optional tour and points to content waiting for review",
     (await admin.eval(`!!document.querySelector("[data-testid=tour-prompt]")`)) && (await admin.text()).includes("Content review"));
-  const navGroups = await admin.eval(`[...document.querySelectorAll(".ve-admin-nav ul")].map(u => u.getAttribute("aria-label"))`);
-  check("Founder: the menu is grouped (families, content, business, technical, you)",
-    ["Families", "Learning content", "Business", "Technical", "You"].every((g) => navGroups.includes(g)), navGroups.join(","));
+  const depts = await admin.eval(`[...document.querySelectorAll(".ve-admin-nav a")].map(a => a.dataset.dept)`);
+  check("Founder: the menu is the ten departments",
+    depts.join() === "dashboard,families,learning,communication,forms,resources,memberships,operations,website,settings", depts.join(","));
+  check("Dashboard: what needs someone is listed, each with a link",
+    (await admin.eval(`[...document.querySelectorAll("[data-testid=needs-you] a")].every(a => a.getAttribute("href").startsWith("/admin/")) && document.querySelectorAll("[data-testid=needs-you] a").length > 2`)));
+  // Saving part-way down a long page: the button says it's working, and the page stays where it was.
+  await admin.go("/admin/help");
+  await admin.waitFor(`Object.keys(document.querySelector("#main form button")).some((k) => k.startsWith("__reactProps"))`);
+  const place = await admin.eval(`(() => { const b = [...document.querySelectorAll("#main button")].filter((x) => x.textContent === "Mark as done").at(-1); b.scrollIntoView({ block: "center" }); window.__busy = false;
+    new MutationObserver(() => { if (document.querySelector("[data-busy]")) window.__busy = true; }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-busy"] });
+    const y = window.scrollY; b.click(); return y; })()`);
+  await admin.waitFor(`!!document.querySelector(".ve-flash--ok")`);
+  await sleep(300);
+  const stayed = await admin.eval("window.scrollY");
+  check("Saving keeps your place on the page and shows it's working", place > 200 && Math.abs(stayed - place) < 5 && (await admin.eval("window.__busy")), `${place} -> ${stayed}`);
+  await admin.eval(`document.querySelector('.ve-admin-nav a[data-dept=memberships]').click()`);
+  await admin.waitFor(`document.querySelector("#main h1")?.textContent === "Memberships"`);
+  await sleep(300);
+  check("The next page after a save opens at its top", (await admin.eval("window.scrollY")) === 0, String(await admin.eval("window.scrollY")));
+  await admin.go("/admin/families/00000000-0000-4000-8000-00000000dead");
+  check("A missing admin page explains itself inside the portal", (await admin.text()).includes("This page isn't available") && (await admin.eval(`!!document.querySelector(".ve-admin-nav a")`)));
+  await admin.go("/admin/plans");
+  check("Weekly planner: every assigned child has a row, and this week's published plan shows",
+    (await admin.eval(`[...document.querySelectorAll("[data-testid=planner] tbody tr")].some(r => r.innerText.includes("Fern") && !!r.querySelector(".is-published"))`)));
+  await admin.both("admin-planner");
+  const planRow = `[data-testid=planner] tbody tr:has(a[href="/admin/children/${fernId}"]) td:last-child form`;
+  await admin.submit(planRow, {});
+  check("Weekly planner: 'Plan it' starts a draft week", /^\/admin\/plans\/[0-9a-f-]{36}/.test(await admin.path()) && /draft/i.test(await admin.text()));
+  await admin.go("/admin/documents?kind=consent_form&find=fernhollow");
+  check("Documents: search and type narrow the list", (await admin.eval(`[...document.querySelectorAll("[data-testid=documents] tbody tr")].length > 0 && [...document.querySelectorAll("[data-testid=documents] tbody tr")].every(r => r.innerText.includes("Fernhollow") && r.innerText.includes("Consent form"))`)));
+  await admin.go("/admin/memberships");
+  check("Memberships: every family's plan, marked as test mode", (await admin.eval(`document.querySelector("[data-testid=memberships]").innerText.includes("Thistlewood family")`)) && (await admin.text()).includes("no card is charged"));
+  await admin.both("admin-memberships");
+  await admin.go("/admin/memberships/plans");
+  check("Plans and prices: unapproved prices are labelled proposals", (await admin.eval(`document.querySelectorAll("[data-testid=plans] > li .ve-tag--draft").length`)) === 3);
+  await admin.go("/admin/operations/activity?who=team");
+  check("Activity history: the team's changes read as sentences", (await admin.eval(`document.querySelector("[data-testid=audit]").innerText`)).includes("Test Admin"));
   await admin.go("/admin/help");
   check("Founder: Help lists the tour, everyday tasks and when to ask the developer",
     (await admin.eval(`document.querySelectorAll("[data-testid=tour] li").length`)) === 10 && (await admin.text()).includes("When to ask the developer"));
@@ -776,6 +810,114 @@ try {
   await admin.submit("#cleanup form", {});
   check("Health and support: the file clean-up can be run by hand", /Removed|Nothing to clean up/.test(await admin.text()));
 
+  // ======== Website management ========
+  // React inputs need the browser's own setter, then an input event.
+  // The editor is a client form: wait until React has attached to it, as a person's first keystroke would.
+  const editorReady = () => admin.waitFor(`(() => { const f = document.querySelector("#website-editor"); return !!f && Object.keys(f).some((k) => k.startsWith("__reactProps")); })()`);
+  const edit = async (sel, v) => await editorReady() && admin.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false;
+    if (el.type === "checkbox") { if (el.checked !== ${JSON.stringify(v)}) el.click(); return true; }
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, ${JSON.stringify(v)});
+    el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); return true; })()`);
+  const press = async (label) => await editorReady() && admin.eval(`(() => { const b = [...document.querySelectorAll("main button")].find((x) => x.textContent.trim() === ${JSON.stringify(label)} && !x.disabled); b?.click(); return Boolean(b); })()`);
+  const flash = (t) => admin.waitFor(`[...document.querySelectorAll(".ve-flash")].some((x) => x.textContent.includes(${JSON.stringify(t)}))`);
+  const siteVisitor = await Actor.create("site visitor");
+  const visitorSees = async (path, t) => { await siteVisitor.go(path); return siteVisitor.eval(`document.body.innerText.includes(${JSON.stringify(t)})`); };
+
+  await admin.go("/admin/website");
+  check("Website: every section is listed", (await admin.eval(`document.querySelectorAll("[data-testid=website-sections] li").length`)) === 8);
+  await admin.go("/admin/website/faqs");
+  await press("Add a question");
+  await edit("[id='w-items.6.q']", "Do you have a fictional test question?");
+  await press("Publish");
+  await flash("One field needs");
+  check("Website: a problem is named next to its field and nothing typed is lost",
+    await admin.eval(`document.activeElement?.id === "w-items.6.a" && document.querySelector("[id='w-items.6.q']").value.includes("fictional test")`));
+  await edit("[id='w-items.6.a']", "Yes, this <b>answer</b> is only for testing.");
+  await press("Save draft");
+  await flash("Draft saved");
+  check("Website: visitors don't see a draft", !(await visitorSees("/faq", "fictional test question")));
+  await press("Preview");
+  await admin.waitFor(`location.pathname === "/faq" && !!document.querySelector("[data-testid=preview-bar]")`);
+  check("Website: preview shows the draft on the real page", await admin.eval(`document.body.innerText.includes("fictional test question")`));
+  const bypass = (await admin.cookies()).find((c) => c.name === "__prerender_bypass");
+  if (bypass) await siteVisitor.cmd("Network.setCookie", { name: bypass.name, value: bypass.value, url: BASE, httpOnly: true });
+  check("Website: the preview cookie alone shows no drafts", Boolean(bypass) && !(await visitorSees("/faq", "fictional test question"))
+    && !(await siteVisitor.eval(`!!document.querySelector("[data-testid=preview-bar]")`)));
+  await siteVisitor.cmd("Network.clearBrowserCookies");
+  await admin.shot("website-preview", { full: false });
+  await admin.eval(`document.querySelector("[data-testid=preview-bar] button").click(), true`);
+  await admin.waitFor(`location.pathname === "/admin/website"`);
+  await admin.both("website-sections");
+  await admin.go("/admin/website/faqs");
+  await admin.both("website-faqs");
+  await press("Publish");
+  await flash("Published");
+  check("Website: publishing shows it to visitors, as plain text", await visitorSees("/faq", "fictional test question")
+    && (await siteVisitor.eval(`[...document.querySelectorAll("details p")].some((p) => p.textContent.includes("<b>answer</b>"))`)));
+  await admin.go("/admin/website/faqs");
+  await admin.submit("form:has(input[name=revision][value=original])", {});
+  check("Website: the original wording can be brought back as a draft", (await admin.text()).includes("loaded as a draft")
+    && (await admin.eval(`document.querySelectorAll("#website-editor details").length`)) === 6 && (await visitorSees("/faq", "fictional test question")));
+  await press("Publish");
+  await flash("Published");
+  check("Website: publishing the original wording takes the test question down", !(await visitorSees("/faq", "fictional test question")));
+
+  await admin.go("/admin/website/announcement");
+  await edit("#w-show", true);
+  await edit("#w-text", "Our fictional open house is Saturday.");
+  await edit("#w-link", "/sign-up");
+  await press("Publish");
+  await flash("Published");
+  check("Website: the announcement appears on public pages", await visitorSees("/memberships", "fictional open house"));
+  await siteVisitor.go("/");
+  await siteVisitor.shot("website-announcement-home", { full: false });
+  await edit("#w-until", "2020-01-01");
+  await press("Publish");
+  await admin.waitFor(`document.querySelector("[data-testid=editor-status]").textContent.includes("No unpublished") && document.querySelector("#w-until").value === "2020-01-01"`);
+  check("Website: an announcement past its last day is hidden", !(await visitorSees("/", "fictional open house")));
+
+  await admin.go("/admin/website/memberships");
+  await edit("#w-note", "Memberships are $29 a month.");
+  await press("Publish");
+  await flash("mentions a price");
+  check("Website: prices can't be published before plans are confirmed", !(await visitorSees("/memberships", "$29")));
+  await admin.go("/admin/website/memberships");
+  await admin.submit("form[data-replaces-draft]:not(:has([name=revision]))", {});
+  check("Website: a draft can be discarded", !(await admin.eval(`document.querySelector("#w-note").value.includes("$29")`)));
+
+  await admin.go("/admin/website/founders");
+  await setFile(admin, "[id='w-people.0.photo']", join(process.cwd(), "public", "founders", "bianca.jpg"));
+  await admin.waitFor(`!!document.querySelector("canvas")`);
+  check("Website: a photo can't be used until the founder confirms who is in it", !(await press("Use this photo")));
+  await admin.shot("website-photo", { full: false });
+  await admin.eval(`[...document.querySelectorAll("label")].find((l) => l.textContent.includes("Only Bianca is in the frame")).querySelector("input").click(), true`);
+  await admin.waitFor(`[...document.querySelectorAll("button")].some((b) => b.textContent === "Use this photo" && !b.disabled)`);
+  await press("Use this photo");
+  await admin.waitFor(`document.querySelector("#website-editor img")?.getAttribute("src").startsWith("/media/")`);
+  const media = await admin.eval(`document.querySelector("#website-editor img").getAttribute("src")`);
+  await press("Save draft");
+  await flash("Draft saved");
+  check("Website: an unpublished photo is private to the founders", (await siteVisitor.status(media)) === 404 && (await nia.status(media)) === 404 && (await admin.status(media)) === 200);
+  await admin.both("website-founders");
+  await press("Publish");
+  await flash("Published");
+  await siteVisitor.go("/founders");
+  check("Website: a published photo is public and loads on the founders page", (await siteVisitor.status(media)) === 200
+    && (await siteVisitor.eval(`(async () => { const i = document.querySelector('img[src="${media}"]'); if (!i) return false; i.loading = "eager"; await i.decode(); return i.naturalWidth === 960; })()`)));
+
+  await admin.go("/admin/website/sample_activities");
+  await press("Add an activity");
+  for (const [k, v] of Object.entries({ title: "Sock Match Parade", theme: "Laundry", ages: "Ages 1–2", materials: "Five pairs of clean socks\nA basket", steps: "Tip the socks into a pile.\nFind two that match.\nParade them to the basket.", ask: "Which pair is the silliest?" })) await edit(`[id='w-more.0.${k}']`, v);
+  await edit("[id='w-main.bands.2-3.steps']", "One step.\nTwo step.\nThree step.\nFour step.\nFive step.");
+  await press("Publish");
+  await flash("Published");
+  check("Website: a new sample activity and a longer step list appear", (await visitorSees("/sample-activities", "Sock Match Parade"))
+    && (await siteVisitor.eval(`(async () => { const el = document.querySelector('input[value="2-3"]');
+      for (let i = 0; i < 100 && !Object.keys(el).some((k) => k.startsWith("__reactProps")); i++) await new Promise((r) => setTimeout(r, 50));
+      el.click(); await new Promise((r) => setTimeout(r, 300)); return document.body.innerText.includes("0 of 5 done"); })()`)));
+  await siteVisitor.both("website-sample-activities");
+  check("Website: families and signed-out visitors can't open the editor", (await nia.status("/admin/website")) === 404 && (await siteVisitor.status("/admin/website")) === 307);
+
   // ======== Operations ========
   await admin.go("/admin/operations");
   const ops = await admin.text();
@@ -807,7 +949,10 @@ try {
   await tech.go("/admin/technical");
   const techOps = await tech.text();
   check("Technical admin: sees health, usage and support requests", /technical administration/i.test(techOps) && techOps.includes("Sign-in code arrives late"));
-  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload") && (await tech.status("/admin/content")) === 404);
+  check("Technical admin: no business figures", !techOps.includes("Enrollment pipeline") && !techOps.includes("Personalized planning workload") && (await tech.status("/admin/content")) === 404 && (await tech.status("/admin/memberships")) === 404 && (await tech.status("/admin/memberships/plans")) === 404 && (await tech.status("/admin/operations/activity")) === 404);
+  const techDepts = await tech.eval(`[...document.querySelectorAll(".ve-admin-nav a")].map(a => a.dataset.dept)`);
+  check("Technical admin: is only offered the dashboard and settings", techDepts.join() === "dashboard,settings", techDepts.join(","));
+  check("Technical admin: can't edit the website", (await tech.status("/admin/website")) === 404 && (await tech.status("/admin/website/faqs")) === 404);
   check("Technical admin: no family records", (await tech.status(`/admin/families/${famId}`)) === 404 && (await tech.status(`/portal/children/${fernId}`)) !== 200);
   await tech.submit("[data-testid=support-requests] li:first-child form", { status: "resolved", note: "Fictional: resent the code." });
   await rowan.go("/portal/support");
@@ -817,7 +962,8 @@ try {
   // ======== Team access: individual accounts, routing by permission, owners only ========
   const ADMIN_PAGES = ["/admin", "/admin/account", "/admin/content", "/admin/families", `/admin/families/${famId}`, "/admin/feedback", "/admin/forms",
     "/admin/forms/templates/new", "/admin/help", "/admin/inquiries", "/admin/library", "/admin/library/new", "/admin/messages", "/admin/notifications",
-    "/admin/operations", "/admin/resources", "/admin/resources/new", "/admin/team", "/admin/technical", `/admin/children/${fernId}`];
+    "/admin/operations", "/admin/operations/activity", "/admin/plans", "/admin/documents", "/admin/memberships", "/admin/memberships/plans", "/admin/website",
+    "/admin/resources", "/admin/resources/new", "/admin/team", "/admin/technical", `/admin/children/${fernId}`];
   const sweep = async (actor, want) => {
     const got = await Promise.all(ADMIN_PAGES.map(async (p) => [p, await actor.status(p)]));
     return got.filter(([, st]) => st !== want).map(([p, st]) => `${p}=${st}`).join(" ");

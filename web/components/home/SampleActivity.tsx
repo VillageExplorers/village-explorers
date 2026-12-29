@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { join, sampleActivity, type AgeBand } from "@/content/site";
+import { join, type AgeBand } from "@/content/site";
+import type { SiteContent } from "@/lib/site/sections";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { Trail } from "@/components/illustrations/Woodland";
 import styles from "./home.module.css";
@@ -16,20 +17,19 @@ const bandOrder: AgeBand[] = ["2-3", "4-5", "together"];
  * learning engine will adapt one master lesson for each child. Progress
  * lives only in this component's state; nothing is stored or sent.
  */
-export function SampleActivity({ asPage = false, ground = "parchment" }: { asPage?: boolean; ground?: "parchment" | "sage" }) {
+export function SampleActivity({ activity: sampleActivity, asPage = false, ground = "parchment" }: {
+  activity: SiteContent["sample_activities"]["main"]; asPage?: boolean; ground?: "parchment" | "sage";
+}) {
+  const noSteps = () => Object.fromEntries(bandOrder.map((b) => [b, sampleActivity.bands[b].steps.map(() => false)])) as Record<AgeBand, boolean[]>;
   const [band, setBand] = useState<AgeBand>("4-5");
   const [gathered, setGathered] = useState<boolean[]>(() => sampleActivity.materials.map(() => false));
-  const [done, setDone] = useState<Record<AgeBand, boolean[]>>({
-    "2-3": [false, false, false, false],
-    "4-5": [false, false, false, false],
-    together: [false, false, false, false],
-  });
+  const [done, setDone] = useState(noSteps);
   const groupId = useId();
   // The hero's Today's Discovery card can open this sample on the version it showed.
   useEffect(() => {
     const onBand = (e: Event) => {
       const b = (e as CustomEvent<AgeBand>).detail;
-      if (b in sampleActivity.bands) setBand(b);
+      if (bandOrder.includes(b)) setBand(b);
     };
     window.addEventListener(SAMPLE_BAND_EVENT, onBand);
     return () => window.removeEventListener(SAMPLE_BAND_EVENT, onBand);
@@ -45,7 +45,7 @@ export function SampleActivity({ asPage = false, ground = "parchment" }: { asPag
 
   const reset = () => {
     setGathered(sampleActivity.materials.map(() => false));
-    setDone({ "2-3": [false, false, false, false], "4-5": [false, false, false, false], together: [false, false, false, false] });
+    setDone(noSteps());
   };
 
   return (

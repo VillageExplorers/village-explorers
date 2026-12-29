@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -86,6 +87,9 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
         </div>
       </div>
       <Flash {...sp} />
+      <nav className="ve-jump" aria-label="On this page">
+        <a href="#kids-h">Children</a><a href="#inv-h">Invite</a><a href="#child-h">Add a child</a><a href="#msg-h">Conversations</a><a href="#forms-h">Forms</a><a href="#docs-h">Documents</a><a href="#membership">Membership</a><a href="#planning-time">Planning time</a>{s.staffRole !== "educator" && <a href="#recovery">Account recovery</a>}
+      </nav>
 
       <div className="ve-stack">
         <section aria-labelledby="kids-h" className="ve-stack-sm">
@@ -122,6 +126,9 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                         {cs.map((g) => (
                           <li key={g.id} data-caregiver={g.display_name}>
                             <p><strong>{g.display_name}</strong> · {g.relationship}{g.household ? ` · ${g.household}` : ""}</p>
+                            <p className="ve-meta">{PERMISSIONS.filter((p) => g[p.key]).length ? `Can: ${PERMISSIONS.filter((p) => g[p.key]).map((p) => p.label.charAt(0).toLowerCase() + p.label.slice(1)).join("; ")}` : "No permissions switched on"}</p>
+                            <details>
+                            <summary className="ve-textlink">Change what {g.display_name} can do</summary>
                             <form action={updateCaregiverAction} className="ve-stack-sm">
                               <input type="hidden" name="family_id" value={id} />
                               <input type="hidden" name="link_id" value={g.id} />
@@ -133,14 +140,15 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                                   </label>
                                 ))}
                               </fieldset>
-                              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save permissions</button></div>
+                              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Save permissions</Submit></div>
                             </form>
                             <form action={revokeCaregiverAction}>
                               <input type="hidden" name="family_id" value={id} />
                               <input type="hidden" name="child_id" value={c.id} />
                               <input type="hidden" name="user_id" value={g.user_id} />
-                              <button className="ve-linkbtn" type="submit">Remove {g.display_name}&apos;s access to {c.first_name}</button>
+                              <Submit className="ve-linkbtn ve-linkbtn--danger">Remove {g.display_name}&apos;s access to {c.first_name}</Submit>
                             </form>
+                            </details>
                           </li>
                         ))}
                       </ul>
@@ -195,7 +203,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               ))}
             </fieldset>
             <label className="ve-check"><input type="checkbox" name="can_manage_caregivers" /> Guardians only: can invite and manage caregivers</label>
-            <div className="ve-actions"><button className="ve-btn" type="submit">Send invitation</button></div>
+            <div className="ve-actions"><Submit className="ve-btn">Send invitation</Submit></div>
           </form>
           {d.invitations.length > 0 && (
             <>
@@ -207,7 +215,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                     <form action={revokeInvitationAction}>
                       <input type="hidden" name="family_id" value={id} />
                       <input type="hidden" name="invitation_id" value={i.id} />
-                      <button className="ve-linkbtn" type="submit">Withdraw</button>
+                      <Submit className="ve-linkbtn ve-linkbtn--danger">Withdraw</Submit>
                     </form>
                   </li>
                 ))}
@@ -253,7 +261,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                 <div className="ve-field"><label className="ve-label" htmlFor="ch-pref">What helps them learn</label>
                   <input id="ch-pref" name="preferences" className="ve-input" maxLength={300} placeholder="e.g. short sessions, moving around" /></div>
               </fieldset>
-              <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Add child</button></div>
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Add child</Submit></div>
             </form>
           </section>
           <section className="ve-card ve-box" aria-labelledby="house-h">
@@ -266,7 +274,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                 <label className="ve-label" htmlFor="h-name">Household name</label>
                 <input id="h-name" name="name" className="ve-input" required maxLength={60} placeholder="e.g. Oak Street" />
               </div>
-              <button className="ve-btn ve-btn--secondary" type="submit">Add</button>
+              <Submit className="ve-btn ve-btn--secondary">Add</Submit>
             </form>
           </section>
         </div>
@@ -296,7 +304,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               </div>
               <div className="ve-field"><label className="ve-label" htmlFor="m-subj">Subject</label><input id="m-subj" name="subject" className="ve-input" required maxLength={120} /></div>
               <div className="ve-field"><label className="ve-label" htmlFor="m-body">Message</label><textarea id="m-body" name="body" className="ve-textarea" rows={4} required maxLength={5000} /></div>
-              <div className="ve-actions"><button className="ve-btn" type="submit">Send</button></div>
+              <div className="ve-actions"><Submit className="ve-btn">Send</Submit></div>
             </form>
           </details>
         </section>
@@ -347,7 +355,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   </select>
                   <p className="ve-hint">An assigned person is the only one who can fill it in. Guardians can always see their child&apos;s forms.</p>
                 </div>
-                <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Send form</button></div>
+                <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Send form</Submit></div>
               </form>
             )}
           </section>
@@ -396,7 +404,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   <p className="ve-hint">Only that caregiver, the child&apos;s guardians and the team will see it.</p>
                 </div>
               )}
-              <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Upload</button></div>
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Upload</Submit></div>
             </form>
           </section>
         </div>
@@ -432,7 +440,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                     {Object.entries(PROVISIONAL_PRICES).map(([k, v]) => <option key={k} value={k}>{v.label}: {v.includes}</option>)}
                   </select></div>
               </div>
-              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Record test event</button></div>
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Record test event</Submit></div>
             </form>
             {d.billing.length > 0 && (
               <ul className="ve-list" data-testid="admin-billing">
@@ -457,7 +465,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
               </div>
               <div className="ve-field"><label className="ve-label" htmlFor="pt-note">What it was for</label>
                 <input id="pt-note" name="note" className="ve-input" maxLength={300} placeholder="Adapting next week's plan" /></div>
-              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Log time</button></div>
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Log time</Submit></div>
             </form>
             {d.time.length > 0 && <ul className="ve-list">{d.time.map((t, i) => <li key={i}><p>{t.minutes} min{t.child ? ` · ${t.child}` : ""}{t.note ? ` · ${t.note}` : ""}</p><p className="ve-meta">{t.who} · {shortDate(t.worked_on)}</p></li>)}</ul>}
           </section>
@@ -473,10 +481,10 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                   <div className="ve-row">
                     {r.mine ? <span className="ve-meta">Waiting for a different admin to approve.</span> : (
                       <form action={approveRecoveryAction}><input type="hidden" name="family_id" value={id} /><input type="hidden" name="id" value={r.id} />
-                        <button className="ve-btn ve-btn--small" type="submit">Approve</button></form>
+                        <Submit className="ve-btn ve-btn--small">Approve</Submit></form>
                     )}
                     <form action={cancelRecoveryAction}><input type="hidden" name="family_id" value={id} /><input type="hidden" name="id" value={r.id} />
-                      <button className="ve-linkbtn" type="submit">Cancel</button></form>
+                      <Submit className="ve-linkbtn ve-linkbtn--danger">Cancel</Submit></form>
                   </div>
                 </div>
               ))}
@@ -493,7 +501,7 @@ export default async function FamilyPage({ params, searchParams }: { params: Pro
                       <textarea id="rc-ver" name="verification" className="ve-textarea" required minLength={20} maxLength={2000}
                         placeholder="Called back on the phone number on file and confirmed details from enrollment." />
                       <p className="ve-hint">Never record ID numbers here.</p></div>
-                    <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Open recovery</button></div>
+                    <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Open recovery</Submit></div>
                   </form>
                 </details>
               )}

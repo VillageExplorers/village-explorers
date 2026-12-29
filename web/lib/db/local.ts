@@ -24,9 +24,11 @@ export type LocalDbOptions = {
   dataDir?: string;
   /** Load the fictional families. */
   seed?: boolean;
+  /** Also load a working month of fictional activity (db/seed/operations.sql). The tests don't use it. */
+  sampleActivity?: boolean;
 };
 
-export async function createLocalDb({ dataDir, seed = false }: LocalDbOptions = {}): Promise<PGlite> {
+export async function createLocalDb({ dataDir, seed = false, sampleActivity = false }: LocalDbOptions = {}): Promise<PGlite> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("The local database must not run in production.");
   }
@@ -39,5 +41,6 @@ export async function createLocalDb({ dataDir, seed = false }: LocalDbOptions = 
     await db.exec(readFileSync(file, "utf8"));
   }
   if (seed) await db.exec(readFileSync(join(dbDir, "seed", "fictional.sql"), "utf8"));
+  if (seed && sampleActivity) await db.exec(readFileSync(join(dbDir, "seed", "operations.sql"), "utf8"));
   return db;
 }

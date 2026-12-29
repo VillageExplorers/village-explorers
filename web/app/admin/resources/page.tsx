@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -7,7 +8,7 @@ import { moveResourceAction } from "../resource-actions";
 
 export const metadata = { title: "Family resources" };
 
-const STATUS_TAG: Record<string, string> = { draft: " ve-tag--draft", published: " ve-tag--forest", archived: "" };
+const STATUS_TAG: Record<string, string> = { draft: " ve-tag--draft", published: "", archived: "" };
 
 /* Bianca and Alex's publishing desk for the family resource collections. */
 export default async function ResourcesAdmin({ searchParams }: { searchParams: Promise<{ collection?: string; ok?: string; error?: string }> }) {
@@ -26,7 +27,6 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: P
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Publishing</p>
           <h1>Family resources</h1>
           <p className="ve-muted">Create, edit, order, preview and publish. Anything marked Sample was written to test the portal; approve it to make it yours, or replace it.</p>
         </div>
@@ -40,24 +40,24 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      <p className="ve-muted">{COLLECTIONS[current].intro}</p>
+      <p className="ve-muted ve-tabs-intro">{COLLECTIONS[current].intro}</p>
       {d.items.length === 0 ? <p className="ve-empty">Nothing here yet.</p> : (
-        <div className="ve-table-wrap">
-          <table className="ve-table" data-testid="resource-table">
+        <div className="ve-card ve-box ve-table-wrap">
+          <table className="ve-table ve-table--lines" data-testid="resource-table">
             <thead><tr><th scope="col">Order</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Ages</th><th scope="col"><span className="ve-sr-only">Move</span></th></tr></thead>
             <tbody>
               {d.items.map((r, i) => (
                 <tr key={r.id}>
-                  <td>{i + 1}</td>
+                  <td className="ve-wide-only">{i + 1}</td>
                   <td><Link className="ve-textlink" href={`/admin/resources/${r.id}`}>{r.title}</Link>
                     {r.collection === "around_the_table" && <span className="ve-meta"> · {r.body.card === "game" ? "game" : "topic"}</span>}</td>
                   <td><span className={`ve-tag${STATUS_TAG[r.status] ?? ""}`}>{r.status}</span>{r.sample && <span className="ve-tag ve-tag--draft" style={{ marginLeft: 4 }}>Sample</span>}</td>
-                  <td>{r.age_min}–{r.age_max}</td>
-                  <td className="ve-row">
+                  <td data-label="Ages">{r.age_min}–{r.age_max}</td>
+                  <td className="ve-movers">
                     {r.status !== "archived" && (["up", "down"] as const).map((dir) => (
                       <form key={dir} action={moveResourceAction}>
                         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="dir" value={dir} /><input type="hidden" name="collection" value={current} />
-                        <button className="ve-linkbtn" type="submit" aria-label={`Move ${r.title} ${dir}`} disabled={(dir === "up" && i === 0) || (dir === "down" && i === d.items.length - 1)}>{dir === "up" ? "↑" : "↓"}</button>
+                        <Submit className="ve-iconbtn" aria-label={`Move ${r.title} ${dir}`} disabled={(dir === "up" && i === 0) || (dir === "down" && i === d.items.length - 1)}>{dir === "up" ? "↑" : "↓"}</Submit>
                       </form>
                     ))}
                   </td>

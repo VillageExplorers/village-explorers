@@ -1,3 +1,4 @@
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireOwner } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -43,7 +44,6 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ o
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Owners only</p>
           <h1>Team access</h1>
           <p className="ve-muted">Everyone has their own account, and everyone uses two-step sign-in. Changes are recorded in the history.</p>
         </div>
@@ -78,25 +78,25 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ o
                                 <label className="ve-label" htmlFor={`a-${m.user_id}`}>Access</label>
                                 <AccessSelect id={`a-${m.user_id}`} value={m.access} />
                               </div>
-                              <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Save access</button></div>
+                              <div className="ve-actions"><Submit className="ve-btn ve-btn--small">Save access</Submit></div>
                             </form>
                             <form action={resetMfaAction} className="ve-form" data-form="mfa">
                               <input type="hidden" name="user_id" value={m.user_id} />
                               <label className="ve-check"><input type="checkbox" name="confirm" /> They lost their phone and their recovery codes, and I checked with them directly.</label>
-                              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Reset two-step sign-in</button></div>
+                              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Reset two-step sign-in</Submit></div>
                             </form>
                             <form action={setActiveAction} className="ve-form" data-form="remove">
                               <input type="hidden" name="user_id" value={m.user_id} />
                               <input type="hidden" name="active" value="0" />
                               <label className="ve-check"><input type="checkbox" name="confirm" /> End their access now, including any families they&apos;re assigned to.</label>
-                              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Remove access</button></div>
+                              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Remove access</Submit></div>
                             </form>
                           </>
                         ) : (
                           <form action={setActiveAction} data-form="restore">
                             <input type="hidden" name="user_id" value={m.user_id} />
                             <input type="hidden" name="active" value="1" />
-                            <button className="ve-btn ve-btn--small" type="submit">Restore access</button>
+                            <Submit className="ve-btn ve-btn--small">Restore access</Submit>
                           </form>
                         )}
                       </div>
@@ -123,7 +123,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ o
               <label className="ve-label" htmlFor="t-access">Access</label>
               <AccessSelect id="t-access" />
             </div>
-            <div className="ve-actions"><button className="ve-btn" type="submit">Add to the team</button></div>
+            <div className="ve-actions"><Submit className="ve-btn">Add to the team</Submit></div>
           </form>
         </section>
         <section className="ve-card ve-box" aria-labelledby="what-h">

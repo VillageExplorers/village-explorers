@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { FormBuilder } from "@/components/app/FormBuilder";
@@ -40,8 +41,8 @@ export default async function FormTemplatePage({ params, searchParams }: { param
             <form action={setFormTemplateStatusAction} className="ve-actions">
               <input type="hidden" name="id" value={t.id} />
               {t.status === "published"
-                ? <button className="ve-btn ve-btn--secondary ve-btn--small" name="status" value="draft" type="submit">Move back to drafts</button>
-                : <button className="ve-btn ve-btn--small" name="status" value="published" type="submit">Publish</button>}
+                ? <Submit className="ve-btn ve-btn--secondary ve-btn--small" name="status" value="draft">Move back to drafts</Submit>
+                : <Submit className="ve-btn ve-btn--small" name="status" value="published">Publish</Submit>}
             </form>
           )}
           <FormBuilder action={saveFormTemplateAction} template={t} disabled={!admin} />

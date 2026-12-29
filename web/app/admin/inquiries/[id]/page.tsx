@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -70,7 +71,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
           </select></div>
         <div className="ve-field"><label className="ve-label" htmlFor="iq-notes">Team notes (only owners and admins see these)</label>
           <textarea id="iq-notes" name="notes" className="ve-textarea" rows={4} maxLength={5000} defaultValue={i.notes} /></div>
-        <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Save</button></div>
+        <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Save</Submit></div>
       </form>
 
       {d.progress && i.status !== "closed" && (
@@ -97,7 +98,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
             <form action={approveInquiryAction} className="ve-actions" data-step="approve">
               <input type="hidden" name="id" value={i.id} />
               <p className="ve-muted" style={{ margin: 0 }}>Approving records that you&apos;ve agreed to enroll this family. Nothing is sent yet.</p>
-              <button className="ve-btn" type="submit">Approve enrollment</button>
+              <Submit className="ve-btn">Approve enrollment</Submit>
             </form>
           )}
 
@@ -112,7 +113,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
                 <div className="ve-field"><label className="ve-label" htmlFor="cv-plan">Membership (proposed tiers)</label>
                   <select id="cv-plan" name="plan" className="ve-input">{d.plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></div>
               </div>
-              <div className="ve-actions"><button className="ve-btn" type="submit">Create family and invite</button></div>
+              <div className="ve-actions"><Submit className="ve-btn">Create family and invite</Submit></div>
             </form>
           )}
 
@@ -126,7 +127,7 @@ export default async function InquiryPage({ params, searchParams }: { params: Pr
           {i.status === "invited" && (
             <form action={completeEnrollmentAction} className="ve-actions" data-step="enroll">
               <input type="hidden" name="id" value={i.id} />
-              <button className="ve-btn" type="submit" disabled={!d.progress.account_holder_joined || d.progress.children === 0 || d.progress.children_without_guardian > 0}>Mark as enrolled</button>
+              <Submit className="ve-btn" disabled={!d.progress.account_holder_joined || d.progress.children === 0 || d.progress.children_without_guardian > 0}>Mark as enrolled</Submit>
               {(!d.progress.account_holder_joined || d.progress.children === 0 || d.progress.children_without_guardian > 0) && (
                 <p className="ve-hint" style={{ margin: 0 }}>Available once {i.parent_name} has joined and every child is added with a parent linked.</p>
               )}

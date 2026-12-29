@@ -27,7 +27,8 @@ export const SIGNED_URL_SECONDS = 60;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 // family/<child or "family">/<id>.<ext>, or library/<resource>/<id>.<ext> for coloring sheets and printables.
-const SAFE_PATH = /^(?:[0-9a-f-]{36}\/(?:[0-9a-f-]{36}|family)|library\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
+// site/<id>.jpg holds founder photos for the public website.
+const SAFE_PATH = /^(?:[0-9a-f-]{36}\/(?:[0-9a-f-]{36}|family)|library\/[0-9a-f-]{36}|site)\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
 
 function resolve(path: string): string {
   if (!SAFE_PATH.test(path)) throw new Error("bad storage path");

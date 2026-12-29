@@ -1,4 +1,8 @@
+"use client";
+
 /* Form template editor: title, scope, signature and up to 12 questions. */
+import { useState } from "react";
+import { Submit } from "@/components/app/Submit";
 import type { FormField } from "@/lib/comms";
 
 const TYPES: { v: FormField["type"]; label: string }[] = [
@@ -15,6 +19,8 @@ export function FormBuilder({ action, template, disabled }: {
   disabled?: boolean;
 }) {
   const rows = Array.from({ length: Math.max(12, (template?.fields.length ?? 0) + 3) }, (_, i) => template?.fields[i]);
+  // Every row is always in the form; the unused ones stay out of sight until asked for.
+  const [shown, setShown] = useState(Math.min(rows.length, Math.max(3, (template?.fields.length ?? 0) + (disabled ? 0 : 1))));
   return (
     <form action={action} className="ve-card ve-box ve-form">
       {template && <input type="hidden" name="id" value={template.id} />}
@@ -34,12 +40,12 @@ export function FormBuilder({ action, template, disabled }: {
           </label>
         </div>
         <div className="ve-table-wrap">
-          <table className="ve-table">
-            <caption className="ve-label" style={{ textAlign: "left" }}>Questions (leave a row blank to skip it)</caption>
+          <table className="ve-table ve-questions">
+            <caption>Questions <span className="ve-hint">(a blank row is skipped)</span></caption>
             <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Answer type</th><th scope="col">Required</th></tr></thead>
             <tbody>
               {rows.map((f, i) => (
-                <tr key={i}>
+                <tr key={i} hidden={i >= shown}>
                   <td>{i + 1}{f && <input type="hidden" name={`key_${i}`} value={f.key} />}</td>
                   <td><input aria-label={`Question ${i + 1}`} name={`label_${i}`} className="ve-input" maxLength={200} defaultValue={f?.label} /></td>
                   <td>
@@ -47,14 +53,17 @@ export function FormBuilder({ action, template, disabled }: {
                       {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                     </select>
                   </td>
-                  <td><input aria-label={`Question ${i + 1} is required`} type="checkbox" name={`required_${i}`} defaultChecked={f?.required ?? false} /></td>
+                  <td><label className="ve-check"><input aria-label={`Question ${i + 1} is required`} type="checkbox" name={`required_${i}`} defaultChecked={f?.required ?? false} /><span aria-hidden="true">Required</span></label></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {!disabled && shown < rows.length && (
+          <button type="button" className="ve-btn ve-btn--small ve-btn--secondary" style={{ justifySelf: "start" }} onClick={() => setShown(shown + 1)}>Add a question</button>
+        )}
         <p className="ve-hint">Avoid asking for more than you need. Medical and support details are visible only to the child&apos;s guardians and the assigned team.</p>
-        <div className="ve-actions"><button className="ve-btn" type="submit">Save form</button></div>
+        <div className="ve-actions"><Submit className="ve-btn">Save form</Submit></div>
       </fieldset>
     </form>
   );

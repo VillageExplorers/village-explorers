@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { ThreadView } from "@/components/app/Messages";
@@ -24,7 +25,7 @@ export default async function AdminThread({ params, searchParams }: { params: Pr
       <form action={closeThreadAction} style={{ marginTop: "1rem" }}>
         <input type="hidden" name="thread_id" value={id} />
         {d.thread.closed_at && <input type="hidden" name="reopen" value="1" />}
-        <button className="ve-linkbtn" type="submit">{d.thread.closed_at ? "Reopen this conversation" : "Close this conversation"}</button>
+        <Submit className={`ve-linkbtn${d.thread.closed_at ? "" : " ve-linkbtn--danger"}`}>{d.thread.closed_at ? "Reopen this conversation" : "Close this conversation"}</Submit>
       </form>
     </>
   );

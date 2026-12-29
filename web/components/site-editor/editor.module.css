@@ -1,0 +1,168 @@
+.form,
+.plain {
+  display: grid;
+  gap: var(--ve-space-5);
+  min-width: 0;
+}
+.plain,
+.group,
+.items {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.group,
+.items {
+  display: grid;
+  gap: var(--ve-space-4);
+}
+.group > legend,
+.items > legend {
+  padding: 0;
+  margin-bottom: var(--ve-space-3);
+  font: 600 var(--ve-step-1) / 1.2 var(--ve-font-display);
+  color: var(--ve-forest);
+}
+.items:focus,
+.message:focus {
+  outline: none;
+}
+/* Empty until there's something to say; no gap in the meantime. */
+.message:empty {
+  margin-bottom: calc(-1 * var(--ve-space-5));
+}
+.message > p {
+  margin-bottom: 0;
+}
+.group .group {
+  padding-left: var(--ve-space-4);
+  border-left: 3px solid var(--ve-sage-tint);
+}
+.short {
+  max-width: 12rem;
+}
+.count {
+  margin: 0;
+}
+.count[data-over] {
+  color: var(--ve-clay-ink);
+  font-weight: 800;
+}
+
+.item {
+  border: 1px solid var(--ve-line);
+  border-radius: var(--ve-radius-panel);
+  background: var(--ve-card);
+}
+.item[data-bad] {
+  border-color: var(--ve-clay);
+}
+.item > summary {
+  min-height: 44px;
+  padding: 0.7rem 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.item > summary > span + span {
+  margin-left: 0.6rem;
+}
+.itemBody {
+  display: grid;
+  gap: var(--ve-space-4);
+  padding: 0.25rem 1rem 1rem;
+}
+.itemTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.itemTools button {
+  min-height: 44px;
+}
+.itemTools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.photo {
+  display: grid;
+  gap: var(--ve-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+}
+.photo > img,
+.frame {
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--ve-radius-panel);
+  background: var(--ve-sage-tint);
+}
+.frame {
+  cursor: grab;
+  touch-action: none;
+  outline: 3px solid var(--ve-honey);
+}
+.photoTools {
+  display: grid;
+  gap: var(--ve-space-3);
+}
+.photoTools p {
+  margin: 0;
+}
+.slider {
+  display: grid;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.slider input {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--ve-forest);
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 calc(-1 * clamp(1rem, 3vw, 1.5rem)) calc(-1 * clamp(1rem, 3vw, 1.5rem));
+  padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
+  background: var(--ve-card);
+  border-top: 1px solid var(--ve-line);
+  border-radius: 0 0 var(--ve-radius-card) var(--ve-radius-card);
+}
+.bar p {
+  margin: 0;
+}
+.bar :global(.ve-actions) {
+  flex-wrap: nowrap;
+  flex-direction: row;
+}
+@media (max-width: 40rem) {
+  .bar {
+    gap: 0.25rem;
+    padding-block: 0.5rem 0.75rem;
+  }
+  .bar :global(.ve-actions) {
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .bar :global(.ve-btn) {
+    flex: 1 1 0;
+    width: auto;
+    padding-inline: 0.5rem;
+  }
+}
+.bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
