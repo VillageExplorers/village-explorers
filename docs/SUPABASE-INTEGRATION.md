@@ -32,7 +32,7 @@ Settings live in `web/.env.hosted`, which git ignores, or in the hosting provide
 | Variable | Where | Notes |
 |---|---|---|
 | `VE_ENVIRONMENT` | server | `development`, `staging` or `production` |
-| `DATABASE_URL` | server | Session pooler URL for the `postgres` role. Never exposed to the browser |
+| `DATABASE_URL` | server | Pooler URL for the `postgres` role: port 5432 (session) for the scripts, 6543 (transaction) on Vercel. Never exposed to the browser |
 | `SUPABASE_URL` | server | `https://<ref>.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | Never prefixed `NEXT_PUBLIC_`. Used for Auth admin calls and private Storage |
 | `SUPABASE_STORAGE_BUCKET` | server | Default `family-files` |
@@ -41,6 +41,7 @@ Settings live in `web/.env.hosted`, which git ignores, or in the hosting provide
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | server | Test mode only (section 9) |
 | `VE_EMAIL_MODE`, `RESEND_API_KEY`, `VE_EMAIL_FROM` | server | Sign-in codes and invitations |
 | `NOTIFICATION_EMAIL` | server | Leave unset. Notification email stays held |
+| `VE_INQUIRIES` | server | `open` lets a deployed site accept public family inquiries. Leave unset until the privacy review is done |
 | `VE_TRUSTED_PROXY` | server | `vercel` in production on Vercel; `hops:N` behind your own proxies; unset locally. Decides which client address rate limits may trust |
 
 The Operations page reports *whether* each setting is present. It never displays a value.
@@ -94,6 +95,12 @@ The app keeps its own sessions and uses Supabase Auth as the identity store and 
   - **notifies the other owners and admins** (new in this cycle).
 
 Supabase's own MFA is deliberately not used, so there is one enforcement point, not two. If that ever changes, `session_aal()` is the only function to adapt.
+
+### Team accounts
+
+- Only an owner can add, change or remove a teammate, or reset their two-step sign-in (`/admin/team`, migration 0009). The database refuses everyone else, including admins.
+- The first owners are created once with `npm run hosted:team -- --confirm-first-owners`, which refuses if a real owner already exists. See `docs/ADMIN-ACCESS.md`.
+- The test mailbox (`/dev/mail`) never opens on a deployed build. A hosted deployment needs `VE_EMAIL_MODE=resend` before anyone can sign in.
 
 ## 6. Invitation-based enrollment
 

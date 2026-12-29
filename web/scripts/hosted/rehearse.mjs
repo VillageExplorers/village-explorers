@@ -82,7 +82,7 @@ try {
   await c.end();
 
   const testFiles = readdirSync(join(WEB, "db", "test")).filter((f) => f.endsWith(".test.ts")).map((f) => join("db", "test", f));
-  r = await run(["--test", "--test-concurrency=1", ...testFiles], { VE_TEST_TARGET: "hosted", VE_AUTH_REHEARSAL: "1" });
+  r = await run(["--test", "--test-reporter=spec", "--test-concurrency=1", ...testFiles], { VE_TEST_TARGET: "hosted", VE_AUTH_REHEARSAL: "1" });
   const summary = (r.stdout.match(/ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/) ?? []).slice(1).map(Number);
   step(`Database tests in hosted mode over node-postgres: ${summary[0] ?? 0} passed, ${summary[1] ?? "?"} failed`,
     r.status === 0 && summary[1] === 0,

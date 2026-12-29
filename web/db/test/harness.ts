@@ -12,6 +12,7 @@
 */
 import pg from "pg";
 import type { Queryable, TransactionalDb } from "../../lib/db/withUser.ts";
+import { databaseTls } from "../../lib/db/tls.ts";
 import { createLocalDb } from "../../lib/db/local.ts";
 
 /**
@@ -64,7 +65,7 @@ export async function openTestDb(): Promise<TestDb> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required for hosted tests.");
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  const client = new pg.Client({ connectionString: url, ssl: local ? undefined : { rejectUnauthorized: process.env.VE_DB_TLS_INSECURE !== "1" } });
+  const client = new pg.Client({ connectionString: url, ssl: databaseTls(url) });
   await client.connect();
   const marker = (await client.query("select name from ve_ops.environment")).rows[0]?.name;
   if (marker !== env) {
@@ -78,6 +79,9 @@ export async function openTestDb(): Promise<TestDb> {
   }
 
   await client.query("begin");
+  // Real team accounts step aside for the tests, which expect only the fictional
+  // team. This is inside the transaction, so nobody's access really changes.
+  await client.query("update staff_members set active = false where user_id in (select id from auth.users where email not like '%.invalid')");
   let n = 0;
   const run: Queryable["query"] = async <T,>(sql: string, params?: unknown[]) =>
     ({ rows: (await client.query(sql, params as unknown[] | undefined)).rows as T[] });

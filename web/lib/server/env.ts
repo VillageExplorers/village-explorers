@@ -35,8 +35,14 @@ export function assertStripeTestMode(): void {
   if (key && !key.startsWith("sk_test_")) throw new Error("Only Stripe test-mode keys are allowed in this build.");
 }
 
+/** The private forwarded address when the preview runs in a GitHub Codespace (.devcontainer/). */
+export function codespaceHost(): string | null {
+  const { CODESPACE_NAME: name, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: domain } = process.env;
+  return !isProduction && name && domain ? `${name}-4500.${domain}` : null;
+}
+
 export function appOrigin(): string {
-  return process.env.VE_APP_ORIGIN ?? "http://localhost:4500";
+  return process.env.VE_APP_ORIGIN ?? (codespaceHost() ? `https://${codespaceHost()}` : "http://localhost:4500");
 }
 
 export type Environment = "local" | "development" | "staging" | "production";
@@ -71,9 +77,13 @@ export function requireSupabase() {
   return c;
 }
 
-/** Development mailbox (/dev/mail) is only for local and development, never staging or production. */
+/**
+ * Development mailbox (/dev/mail): only for a server running in development
+ * mode on someone's own machine. A deployed build never shows it, whatever
+ * VE_ENVIRONMENT says, because anyone who could open it could read sign-in codes.
+ */
 export function devMailboxEnabled(): boolean {
   if (process.env.VE_EMAIL_MODE === "resend") return false;
   const env = process.env.DATABASE_URL ? process.env.VE_ENVIRONMENT : "local";
-  return (env === "local" && !isProduction) || env === "development";
+  return !isProduction && (env === "local" || env === "development");
 }

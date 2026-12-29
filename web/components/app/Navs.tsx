@@ -29,7 +29,7 @@ type NavItem = { href: string; label: string; exact?: boolean };
   the content families see, the business, then the technical side, which is
   kept apart and never opens family records by itself.
 */
-export function AdminNav({ admin, technical = false, unread = 0 }: { admin: boolean; technical?: boolean; unread?: number }) {
+export function AdminNav({ admin, owner = false, technical = false, unread = 0 }: { admin: boolean; owner?: boolean; technical?: boolean; unread?: number }) {
   const path = usePathname();
   const techOnly = technical && !admin;
   const groups: { label: string; items: NavItem[] }[] = techOnly ? [
@@ -49,7 +49,10 @@ export function AdminNav({ admin, technical = false, unread = 0 }: { admin: bool
       { href: "/admin/resources", label: "Family resources" },
       ...(admin ? [{ href: "/admin/content", label: "Content review" }] : []),
     ] },
-    ...(admin ? [{ label: "Business", items: [{ href: "/admin/operations", label: "Operations" }] }] : []),
+    ...(admin ? [{ label: "Business", items: [
+      { href: "/admin/operations", label: "Operations" },
+      ...(owner ? [{ href: "/admin/team", label: "Team access" }] : []),
+    ] }] : []),
     ...(admin || technical ? [{ label: "Technical", items: [{ href: "/admin/technical", label: "Health and support" }] }] : []),
     { label: "You", items: [
       { href: "/admin/notifications", label: "Notifications" },

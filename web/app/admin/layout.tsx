@@ -30,9 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <span>Team</span>
           <Bell href="/admin/notifications" n={notes} />
         </div>
-        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} technical={technical} unread={unread} />
+        <AdminNav admin={s.staffRole === "owner" || s.staffRole === "admin"} owner={s.staffRole === "owner"} technical={technical} unread={unread} />
         <div className="ve-admin-who">
-          <span>Signed in as <strong>{s.displayName ?? s.email}</strong> ({s.staffRole})</span>
+          <span>Signed in as <strong>{s.displayName ?? s.email}</strong> ({s.technical ? "technical administrator" : s.staffRole})</span>
           <form action={signOutAction}><button type="submit" className="ve-linkbtn">Sign out</button></form>
         </div>
       </aside>
