@@ -6,11 +6,13 @@
   drops to the "authenticated" role so row-level security applies exactly as
   it does locally.
 
-  DATABASE_URL should be Supabase's connection pooler in session mode (port
-  5432) or the direct connection. Transaction mode (6543) also works because
-  every per-user setting is "set local" inside a transaction.
+  On a deployed site (Vercel) use Supabase's pooler in transaction mode, port
+  6543: many short-lived servers share it, and session mode's few slots would
+  run out. It is safe because every per-user setting is "set local" inside a
+  transaction. The scripts use session mode (5432).
 */
 import { Pool, type PoolClient } from "pg";
+import { databaseTls } from "./tls";
 import type { Queryable, TransactionalDb } from "./withUser";
 
 export type HostedDb = Queryable & TransactionalDb & { end(): Promise<void> };
@@ -19,8 +21,7 @@ export function createHostedDb(connectionString: string, opts: { max?: number } 
   const pool = new Pool({
     connectionString,
     max: opts.max ?? 5,
-    // Supabase requires TLS. Its certificate chain is public, so verify it unless told otherwise.
-    ssl: /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: process.env.VE_DB_TLS_INSECURE !== "1" },
+    ssl: databaseTls(connectionString),
     idleTimeoutMillis: 30_000,
     application_name: "village-explorers",
   });

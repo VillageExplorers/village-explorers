@@ -9,6 +9,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { openTestDb, type TestDb } from "./harness.ts";
 import { withUser, type Queryable } from "../../lib/db/withUser.ts";
+import { X509Certificate } from "node:crypto";
+import { databaseTls, SUPABASE_ROOT_CA } from "../../lib/db/tls.ts";
 import { devMailboxEnabled } from "../../lib/server/env.ts";
 
 const id = (s: string) => `00000000-0000-4000-8000-0000000000${s}`;
@@ -126,6 +128,17 @@ test("test mailbox: never available on a deployed build, even one marked develop
   process.env.VE_EMAIL_MODE = "resend";
   assert.equal(devMailboxEnabled(), false);
   if (mode === undefined) delete process.env.VE_EMAIL_MODE; else process.env.VE_EMAIL_MODE = mode;
+});
+
+test("database connections are verified, and trust Supabase's own root certificate", () => {
+  const cert = new X509Certificate(SUPABASE_ROOT_CA);
+  assert.match(cert.subject, /Supabase Root 2021 CA/);
+  assert.equal(cert.fingerprint256, "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA");
+  const tls = databaseTls("postgresql://u:p@aws-1-us-west-2.pooler.supabase.com:6543/postgres");
+  assert.equal(tls?.rejectUnauthorized, true);
+  assert.ok(tls?.ca.includes(SUPABASE_ROOT_CA));
+  // A password can't talk its way into the "this machine" exception.
+  assert.ok(databaseTls("postgresql://u:localhost@db.example.com:5432/postgres"));
 });
 
 // ---------- Every admin page and action is guarded on the server ----------

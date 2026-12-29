@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Section, SectionHead } from "@/components/ui/Section";
 import { InquiryForm } from "@/components/forms/InquiryForm";
 import { currentSession, homeFor } from "@/lib/auth/session";
-import { inquiryStamp } from "@/lib/inquiry";
+import { inquiriesOpen, inquiryStamp } from "@/lib/inquiry";
 import styles from "../inquiry/inquiry.module.css";
 
 /*
@@ -54,7 +54,11 @@ export default async function SignUpPage() {
           </p>
         </div>
         <div className={`ve-card ${styles.formCard}`}>
-          <InquiryForm stamp={inquiryStamp()} />
+          {inquiriesOpen() ? <InquiryForm stamp={inquiryStamp()} /> : (
+            <div className="ve-notice" role="note">
+              <p><strong>Sign-ups aren&apos;t open yet.</strong> We&apos;re getting everything ready for families. Please check back soon.</p>
+            </div>
+          )}
         </div>
       </div>
     </Section>

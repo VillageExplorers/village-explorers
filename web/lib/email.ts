@@ -12,6 +12,8 @@ export async function sendEmail(q: Queryable, msg: Email): Promise<void> {
   if (process.env.VE_EMAIL_MODE === "resend") {
     const key = process.env.RESEND_API_KEY;
     const from = process.env.VE_EMAIL_FROM;
+    // Fictional accounts use the reserved .invalid domain; a bounce would hurt our sending reputation.
+    if (/\.invalid$/i.test(msg.to)) return;
     if (!key || !from) throw new Error("Resend is selected but RESEND_API_KEY or VE_EMAIL_FROM is missing.");
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

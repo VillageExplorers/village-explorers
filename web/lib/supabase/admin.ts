@@ -34,6 +34,7 @@ export function supabaseAdmin(): SupabaseClient {
 export async function issueSupabaseOtp(email: string): Promise<{ code: string; tokenHash: string } | null> {
   const { data, error } = await supabaseAdmin().auth.admin.generateLink({ type: "magiclink", email });
   if (error || !data?.properties?.email_otp || !data.properties.hashed_token) return null;
+  if (!/^\d{6}$/.test(data.properties.email_otp)) console.error("Supabase email codes must be 6 digits long: Authentication → Sign In / Providers → Email.");
   return { code: data.properties.email_otp, tokenHash: data.properties.hashed_token };
 }
 
@@ -46,7 +47,10 @@ export async function issueSupabaseOtp(email: string): Promise<{ code: string; t
 export async function verifySupabaseOtp(
   input: { email: string; code: string } | { tokenHash: string },
 ): Promise<{ userId: string } | null> {
-  const auth = supabaseAdmin().auth;
+  // A client of its own: a successful check leaves that person's session in the
+  // client's memory, and the shared one must keep acting as the server.
+  const { url, serviceRoleKey } = requireSupabase();
+  const auth = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }).auth;
   const { data, error } =
     "tokenHash" in input
       ? await auth.verifyOtp({ token_hash: input.tokenHash, type: "magiclink" })

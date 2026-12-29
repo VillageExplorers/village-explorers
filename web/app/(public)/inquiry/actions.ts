@@ -14,6 +14,7 @@ import { headers } from "next/headers";
 import { serviceDb } from "@/lib/db/server";
 import { hmac, safeEqual } from "@/lib/auth/crypto";
 import { authSecret } from "@/lib/server/env";
+import { inquiriesOpen } from "@/lib/inquiry";
 import { clientAddress } from "@/lib/server/clientAddress";
 
 export type InquiryState = { ok?: boolean; error?: string; fields?: Partial<Record<"name" | "email" | "ages" | "consent", string>> } | undefined;
@@ -32,6 +33,7 @@ async function allow(bucket: string, key: string, limit: number, windowSec: numb
 }
 
 export async function submitInquiryAction(_prev: InquiryState, fd: FormData): Promise<InquiryState> {
+  if (!inquiriesOpen()) return { error: "Sign-ups aren't open yet. Nothing you typed has been stored." };
   const name = String(fd.get("name") ?? "").trim().slice(0, 120);
   const email = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 254);
   const ages = fd.getAll("ages").map(String).filter((a) => AGES.includes(a));

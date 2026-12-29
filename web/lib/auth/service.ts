@@ -99,18 +99,23 @@ export async function requestSignIn(rawEmail: string, ip: string, next: string |
      values ($1, $2, $3, $4, now() + make_interval(mins => $5), $6)`,
     [email, codeHash(email, code), sha256(link), safeNext(next), CODE_TTL_MIN, ip],
   );
-  await sendEmail(q, {
-    to: email,
-    subject: `Your Village Explorers sign-in code: ${code}`,
-    body: [
-      `Your sign-in code is ${code}.`,
-      "",
-      `Or open this link on this device to continue: ${appOrigin()}/sign-in/link?t=${link}`,
-      "",
-      `The code and link work once and expire in ${CODE_TTL_MIN} minutes.`,
-      "If you didn't ask to sign in, you can ignore this email.",
-    ].join("\n"),
-  });
+  try {
+    await sendEmail(q, {
+      to: email,
+      subject: `Your Village Explorers sign-in code: ${code}`,
+      body: [
+        `Your sign-in code is ${code}.`,
+        "",
+        `Or open this link on this device to continue: ${appOrigin()}/sign-in/link?t=${link}`,
+        "",
+        `The code and link work once and expire in ${CODE_TTL_MIN} minutes.`,
+        "If you didn't ask to sign in, you can ignore this email.",
+      ].join("\n"),
+    });
+  } catch (e) {
+    // An error page here would reveal that the account exists.
+    console.error("Sign-in email was not sent:", e instanceof Error ? e.message : e);
+  }
   return { ok: true };
 }
 

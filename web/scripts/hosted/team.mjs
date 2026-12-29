@@ -25,6 +25,10 @@ export function parsePeople(value, name) {
 
 const env = targetEnvironment();
 confirmFlag("--confirm-first-owners");
+if (process.argv.includes("--if-provided") && !process.env.VE_TEAM_OWNERS) {
+  console.log("VE_TEAM_OWNERS isn't set, so no team accounts were created. Add it and run first-owners when ready.");
+  process.exit(0);
+}
 const people = [
   ...parsePeople(requireEnv("VE_TEAM_OWNERS", { hint: 'For example: "Name <email>; Name <email>"' }), "VE_TEAM_OWNERS").map((p) => ({ ...p, role: "owner", technical: false })),
   ...parsePeople(process.env.VE_TEAM_TECHNICAL, "VE_TEAM_TECHNICAL").map((p) => ({ ...p, role: "educator", technical: true })),
