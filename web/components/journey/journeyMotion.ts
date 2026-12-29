@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { planJourney, type Leg, type PageMap } from "./journeyMap";
+import { stageValley, type ValleyStage } from "./valley3d/stage";
 import { walkScene } from "./walkMotion";
 
 /*
@@ -31,7 +32,7 @@ const GROWTH = [
   '<path d="M0 0V-13" stroke="#6e8c5e" stroke-width="2" stroke-linecap="round"/><path d="M0 -10C-8 -10 -11 -15 -11 -20C-5 -20 0 -16 0 -10ZM0 -12C7 -12 10 -17 10 -23C4 -23 0 -18 0 -12Z" fill="#91ad80"/>',
 ];
 
-function measure(root: HTMLElement): PageMap | null {
+function measure(root: HTMLElement, road?: PageMap["hero"]["road"]): PageMap | null {
   const box = root.getBoundingClientRect();
   const hero = root.querySelector<HTMLElement>("[data-hero]");
   const stage = root.querySelector<HTMLElement>("[data-journey-stage]");
@@ -46,7 +47,7 @@ function measure(root: HTMLElement): PageMap | null {
   const l = lantern.getBoundingClientRect();
   return {
     width: root.clientWidth,
-    hero: { height: hero.offsetHeight, stage: stage.offsetHeight, landscape: land.offsetHeight },
+    hero: { height: hero.offsetHeight, stage: stage.offsetHeight, landscape: land.offsetHeight, road },
     sections,
     lantern: [l.left - box.left + l.width / 2, l.top - box.top + 2],
   };
@@ -65,10 +66,12 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
   let drawn: SVGSVGElement[] = [];
   let nights: [number, number][] = [];
   let heroRun = 0;
+  let valley: ValleyStage | null = null;
 
   /* ---------- draw ---------- */
   const draw = () => {
-    const map = measure(root);
+    const road = valley?.road();
+    const map = measure(root, road?.line);
     if (!map) return;
     heroRun = map.hero.height - map.hero.stage;
     // The forest sections, where the leaf needs to be light instead of dark.
@@ -106,8 +109,28 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
         g.append(make("stop", { offset: 0.2, "stop-color": TONE[from][k] }), make("stop", { offset: 0.62, "stop-color": TONE[to][k] }), make("stop", { offset: 1, "stop-color": TONE[to][k] }));
         // Side roads go underneath, so they leave the main road without a seam.
         const path = make("path", { d, class: cls, stroke: `url(#${id})` });
+        // The wide stretch out of the 3D valley (taper) covers its first steps.
+        if (cls === styles.first && road) path.style.strokeDasharray = "0 40 99999";
         if (side) svg.prepend(g, path);
         else svg.append(g, path);
+      });
+    };
+    // Out of the 3D valley the road is as wide as it stands before you, and settles to its width on the page.
+    const narrow = small ? 16 : 42;
+    const spread = (at: number, over: number, width: number) => (width - narrow) * (1 - clamp(at / over, 0, 1) ** 1.8) ** 2;
+    const taper = (d: string, width: number) => {
+      const line = make("path", { d }), over = Math.min(line.getTotalLength() * 0.9, width * 2.6);
+      [verge, sand].forEach((svg, k) => {
+        const l: string[] = [], r: string[] = [];
+        for (let i = 0; i <= 40; i++) {
+          const at = (over * i) / 40, p = line.getPointAtLength(at), q = line.getPointAtLength(at + 1), t = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+          const extra = spread(at, over, width), half = (narrow + extra) / 2 + (k ? 0 : (small ? 1.5 : 3.5) + extra * 0.08);
+          // Square to the window where it leaves the scene, then square to itself.
+          const own = Math.min(1, i / 32), nx = (own - 1 - (own * (q.y - p.y)) / t) * half, ny = ((own * (q.x - p.x)) / t) * half;
+          l.push(`${(p.x + nx).toFixed(1)} ${(p.y + ny).toFixed(1)}`);
+          r.unshift(`${(p.x - nx).toFixed(1)} ${(p.y - ny).toFixed(1)}`);
+        }
+        svg.append(make("path", { d: `M${l.join("L")}L${r.join("L")}Z`, class: styles.taper }));
       });
     };
     const tone = (id?: string): Tone => (id && dark.has(id) ? "night" : "day");
@@ -118,6 +141,7 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
         const after = tone(leg.section);
         came = before;
         pave(leg.d, li === 2 ? styles.first : "", before, after, leg.from, leg.to);
+        if (li === 2 && road) taper(leg.d, road.width);
         before = after;
       }
       const svg = make("svg", { class: `${styles.leg} ${styles[leg.kind]}`, width: map.width, height: 1 });
@@ -190,7 +214,9 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
             pave(`M${a.x.toFixed(1)} ${a.y.toFixed(1)}C${(a.x + ((b.x - a.x) / len) * k).toFixed(1)} ${(a.y + ((b.y - a.y) / len) * k).toFixed(1)} ${(x + from * reach * 3).toFixed(1)} ${y.toFixed(1)} ${(x + from * 6).toFixed(1)} ${y.toFixed(1)}`, styles.spur, came, tone(leg.section), a.y, y, true);
             if (place) place.style.transform = `translate(${x.toFixed(1)}px, ${(y - (small ? 5 : 9)).toFixed(1)}px)`;
           }
-          const sx = Math.max(p.x, small ? 152 : 190);
+          // At the edge of the road, where it still comes wide out of the 3D valley.
+          const out = li === 2 && road ? spread(length * (fork + 0.2), Math.min(length * 0.9, road.width * 2.6), road.width) / 2 : 0;
+          const sx = clamp(p.x + out, small ? 152 : 190, map.width - 82);
           stop.style.transform = `translate(${sx.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
           events.push({ at: total + length * fork, on: (lit) => stop.toggleAttribute("data-lit", lit) });
         }
@@ -263,7 +289,9 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
     while (litEvents > 0 && events[litEvents - 1].at > pos) events[--litEvents].on(false);
   };
 
+  let gone = false;
   const redraw = () => {
+    if (gone) return;
     activeLeg = -1;
     draw();
   };
@@ -281,8 +309,27 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
     let size = "";
     const RISE = { far: 0.16, mid: 0.34, near: 0.55 } as const;
     let fall = -1;
+    let on = true, seen = true, before = performance.now();
+    const drawnAgain = () => {
+      valley?.stop();
+      valley = null;
+      size = "";
+      redraw();
+    };
+    if (hero && stage)
+      stageValley(hero, stage, () => on, drawnAgain).then((v) => {
+        if (!v) return;
+        if (!on) return v.stop();
+        valley = v;
+        size = "";
+        redraw();
+      });
+    const watch = new IntersectionObserver(([e]) => (seen = e.isIntersecting));
+    if (stage) watch.observe(stage);
 
     const tick = () => {
+      const now = performance.now(), dt = (now - before) / 1000;
+      before = now;
       const goal = target();
       const gapTo = goal - pos;
       if (Math.abs(gapTo) > 0.3) {
@@ -298,19 +345,21 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
       const p = drop > 0 ? clamp(s / drop, 0, 1) : 1;
       const w = run > drop ? clamp((s - drop) / (run - drop), 0, 1) : 1;
       const H = stage.offsetHeight;
-      const now = `${stage.offsetWidth}x${H}x${root.hasAttribute("data-journey-ready")}`;
-      if (now !== size) {
-        size = now;
+      const shape = `${stage.offsetWidth}x${H}x${root.hasAttribute("data-journey-ready")}`;
+      if (shape !== size) {
+        size = shape;
         fall = -1;
-        walk?.measure();
+        if (valley) valley.measure();
+        else walk?.measure();
       }
+      valley?.frame(p, w, seen && !document.hidden, dt);
       if (Math.abs(p + w - fall) < 0.0002) return;
       fall = p + w;
       // The valley comes up out of the mist, far hills first.
       const q = clamp((p - 0.16) / 0.84, 0, 1);
       const up = (1 - q) ** 1.6;
       land.style.transform = `translate3d(0, ${(up * 104).toFixed(2)}%, 0)`;
-      walk?.update(w, up);
+      if (!valley) walk?.update(w, up);
       skies.forEach((el) => {
         el.style.translate = `0 ${(-p * H * (RISE[el.dataset.depth as keyof typeof RISE] ?? 0.3)).toFixed(1)}px`;
       });
@@ -324,6 +373,10 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
     gsap.ticker.add(tick);
     return () => {
       gsap.ticker.remove(tick);
+      on = false;
+      watch.disconnect();
+      valley?.stop();
+      valley = null;
       walk?.stop();
     };
   });
@@ -343,6 +396,7 @@ export function runJourney(root: HTMLElement, styles: Styles): () => void {
   document.fonts?.ready.then(redraw);
 
   return () => {
+    gone = true;
     clearTimeout(timer);
     ro.disconnect();
     mm.revert();

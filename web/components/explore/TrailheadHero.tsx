@@ -21,8 +21,11 @@ export function TrailheadHero() {
       {/* The scene holds in the window while the page falls through the clouds to the valley. */}
       <div className={journey.track}>
         <div className={journey.stage} data-journey-stage>
+          <div className={journey.daylight} aria-hidden="true" />
           <HeroSky />
           <Valley />
+          {/* The same valley in 3D, once it has loaded (valley3d/stage.ts). */}
+          <canvas className={journey.valley3d} data-valley3d aria-hidden="true" />
         </div>
       </div>
       <CloudDeck />

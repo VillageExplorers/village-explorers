@@ -19,7 +19,7 @@ export type Leg = { kind: LegKind; d: string; from: number; to: number; section?
 export type PageMap = {
   width: number;
   /** Hero: full height, the height of its sticky scene, and of the landscape in it. */
-  hero: { height: number; stage: number; landscape: number };
+  hero: { height: number; stage: number; landscape: number; /** The road as the 3D valley's last frame shows it, in the scene's own pixels. */ road?: Pt[] };
   /** Every section after the hero: where its content (not its padding) sits. */
   sections: { id: string; top: number; bottom: number; left: number; right: number }[];
   lantern: Pt;
@@ -36,7 +36,9 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
   const s = Math.max(W / VALLEY.w, hero.landscape / VALLEY.h);
   const onHill = ([x, y]: Pt): Pt => [W / 2 + (x - 720) * s, hero.height - (VALLEY.h - y) * s];
   // Narrow screens crop the drawing: join the trail where it comes into view.
-  const hill = ROAD_LINE.map(onHill).filter(([x]) => x < W * 0.94);
+  const drawn = ROAD_LINE.map(onHill);
+  const road = hero.road ? hero.road.map(([x, y]): Pt => [x, hero.height - H + y]) : drawn;
+  const hill = road.filter(([x], i) => i === road.length - 1 || (x > 0 && x < W * 0.94));
   const crest = hill[0];
 
   /* ---------- through the clouds, with one loop on the breeze ---------- */
@@ -64,6 +66,8 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
 
   /* ---------- down the page, side to side ---------- */
   let here = foot;
+  // The 3D valley's road arrives at a slant, and the page's road keeps to it.
+  const lean = hero.road ? (foot[0] - hill[hill.length - 2][0]) / Math.max(1, foot[1] - hill[hill.length - 2][1]) : 0;
   sections.forEach((sec, i) => {
     const last = i === sections.length - 1;
     if (last) {
@@ -85,7 +89,7 @@ export function planJourney({ width: W, hero, sections, lantern }: PageMap): Leg
     // Cross the clearing above the section.
     const start: Pt = [x, sec.top + (small ? 4 : 30)];
     const span = start[1] - here[1];
-    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0], here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id, fork: small && i === 0 ? 0.3 : right ? 0.1 : 0.34, spur: [sec.left + side, sec.top - (small ? 22 : 34)] });
+    legs.push({ kind: "cross", d: `M${n(here[0])} ${n(here[1])}${cubic([here[0] + (i ? 0 : span * 0.62 * lean), here[1] + span * 0.62], [x, start[1] - span * 0.62], start)}`, from: here[1], to: start[1], section: sec.id, fork: small && i === 0 ? 0.3 : right ? 0.1 : 0.34, spur: [sec.left + side, sec.top - (small ? 22 : 34)] });
 
     // Then wander down beside it.
     const end: Pt = [x, sec.bottom + (small ? 2 : 12)];
