@@ -22,7 +22,7 @@ WOOD, WOOD_D, BARK = "#94704a", "#6c4c2e", "#6b4e35"
 
 # ---------- what things are made of ----------
 # Kept in the alpha of each vertex colour; the page's shader adds the grain, the knit, the tiles (paint.ts).
-KINDS = ["plain", "woodx", "woody", "woodz", "bark", "cloth", "roof", "stone", "plaster", "skin", "hair", "foliage"]
+KINDS = ["plain", "woodx", "woody", "woodz", "bark", "cloth", "roof", "stone", "plaster", "skin", "hair", "foliage", "wicker", "linen"]
 _WOODS = {"#94704a", "#6c4c2e", "#7a5a3a", "#84613e", "#7a5735", "#8a6644", "#b98f61", "#c49b6c", "#af8557", "#caa677", "#b48e63", "#a3825c", "#6f4f30", "#7d5a37", "#5a412c", "#a07a52"}
 _OF = {"#6b4e35": "bark", "#5d4430": "bark", "#56402c": "bark", "#54402d": "bark", "#b9654a": "roof", "#c57355": "roof", "#c97a5f": "roof", "#86603d": "roof",
        "#eadbbb": "plaster", "#fff3dc": "plaster", "#efe0c0": "plaster", "#dfe6cc": "plaster", "#e5d6b6": "plaster", "#cbbf9f": "stone", "#8c9488": "stone", "#7d8379": "stone",
@@ -43,6 +43,7 @@ class Shape:
     def __init__(self):
         self.v, self.f, self.c, self.s, self.m = [], [], [], [], []
         self.kind = None  # what the next parts are made of; worked out from their colour if not said
+        self.knit = {}  # rows and stitches, for knitted things: vertex -> (angle, stitches all round, row)
         self.uv = {}  # places on the leaf sheet, for foliage: vertex -> (u, v)
         self.n = {}  # normals of our own, for foliage: vertex -> direction
 
@@ -97,6 +98,21 @@ class Shape:
     def limb(self, a, b, r0, r1, lo, hi=None):
         self.tube(a, b, r0, r1, lo, hi)
         return self.ball(a, r0, lo, lo, 2).ball(b, r1, hi or lo, hi or lo, 2)
+
+    def loft(self, rows, colour, around=True):
+        """One smooth surface through rows of points; `colour(i, j)` paints point j of row i."""
+        n, base = len(rows[0]), len(self.v)
+        for i, row in enumerate(rows):
+            for j, p in enumerate(row):
+                self.v.append(tuple(p))
+                self.c.append(colour(i, j))
+                self.m.append(self.made("", (0, 0, 1)))
+        for i in range(len(rows) - 1):
+            for j in range(n if around else n - 1):
+                k = (j + 1) % n
+                self.f.append([base + i * n + j, base + i * n + k, base + (i + 1) * n + k, base + (i + 1) * n + j])
+                self.s.append(True)
+        return self
 
     def box(self, at, size, lo, hi=None, bevel=0.03, rot=(0, 0, 0)):
         bm = bmesh.new()
@@ -161,6 +177,7 @@ class Shape:
         self.f += [[i + base for i in f] for f in other.f]
         self.c += other.c
         self.m += other.m
+        self.knit.update({i + base: k for i, k in other.knit.items()})
         self.uv.update({i + base: uv for i, uv in other.uv.items()})
         self.s += other.s
         return self
@@ -205,6 +222,32 @@ class Shape:
         out.s = [True] * len(out.f)
         bpy.data.objects.remove(o)
         return out
+
+    def knitted(self, line, r, stitch=0.0125, row=0.0105):
+        """Works out where every stitch goes, round and round along `line`, so they follow the sleeve."""
+        pts = [Vector(p) for p in line]
+        n = max(8, round(math.tau * r / stitch))
+        dirs = [(b - a).normalized() for a, b in zip(pts, pts[1:])]
+        side = [dirs[0].orthogonal().normalized()]
+        for a, b in zip(dirs, dirs[1:]):
+            side.append((a.rotation_difference(b) @ side[-1]).normalized())
+        start = [0.0]
+        for a, b in zip(pts, pts[1:]):
+            start.append(start[-1] + (b - a).length)
+        for i, v in enumerate(self.v):
+            if i in self.knit or KINDS[self.m[i]] != "cloth":
+                continue
+            p, best = Vector(v), None
+            for j, d in enumerate(dirs):
+                t = (p - pts[j]).dot(d)
+                l = start[j + 1] - start[j]
+                q = max(0 if j else t, min(t, t if j == len(dirs) - 1 else l))
+                away = (p - pts[j] - d * q).length
+                if best is None or away < best[0]:
+                    o = p - pts[j] - d * t
+                    best = (away, math.atan2(o.dot(d.cross(side[j])), o.dot(side[j])), start[j] + t)
+            self.knit[i] = (best[1], n, best[2] / row)
+        return self
 
     def tint(self, lo, hi):
         """Colours it from foot to top."""
@@ -280,6 +323,26 @@ class Shape:
             # Everything that is not a leaf takes its colour from the plain corner of the sheet.
             layer = me.uv_layers.new(name="sheet")
             layer.data.foreach_set("uv", [c for l in me.loops for c in self.uv.get(l.vertex_index, (0.875, 0.5))])
+        if self.knit:
+            # Per corner, so that a round of stitches can close where its angle starts over.
+            if not self.uv:
+                me.uv_layers.new(name="sheet").data.foreach_set("uv", [0.875, 0.5] * len(me.loops))
+            layer = me.uv_layers.new(name="knit")
+            out = np.zeros(len(me.loops) * 2)
+            low = min(k[2] for k in self.knit.values())
+            for f in me.polygons:
+                first = None
+                for l in f.loop_indices:
+                    k = self.knit.get(me.loops[l].vertex_index)
+                    if not k:
+                        continue
+                    a = k[0]
+                    if first is None:
+                        first = a
+                    a -= math.tau * round((a - first) / math.tau)
+                    out[l * 2] = min(1, max(0, (a / math.tau + 1) * k[1] / 512))
+                    out[l * 2 + 1] = min(1, max(0, (k[2] - low) / 512))
+            layer.data.foreach_set("uv", out)
         me.update()
         if self.n:
             normals = [self.n.get(i, tuple(v.normal)) for i, v in enumerate(me.vertices)]

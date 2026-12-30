@@ -329,13 +329,14 @@ def house():
     return s
 
 def book(s, x, z, w, h, c, lean=0.0, y=0.0):
-    s.join(Shape().box((0, 0, h / 2), (w, 0.24, h), c, None, 0.008).box((0, -0.121, h * 0.75), (w * 1.0, 0.004, h * 0.08), PARCH, None, 0), Matrix.Translation((x, y, z)) @ Matrix.Rotation(lean, 4, "Y"))
+    s.join(Shape().box((0, 0, h / 2), (w, 0.24, h), c, None, 0.008).box((0, -0.121, h * 0.75), (w * 1.0, 0.004, h * 0.08), PARCH, None, 0).box((0, -0.121, h * 0.86), (w, 0.004, h * 0.02), HONEY, None, 0).box((0, -0.121, h * 0.16), (w, 0.004, h * 0.03), HONEY, None, 0).box((0, -0.121, h * 0.45), (w * 0.4, 0.004, h * 0.26), PARCH, None, 0), Matrix.Translation((x, y, z)) @ Matrix.Rotation(lean, 4, "Y"))
 
 def shelf():
     """The long shelf in the house: along x, its front to -y."""
     s = Shape()
     W, rows = 6.4, [0.14, 0.86, 1.5, 2.12]
-    s.box((0, 0.17, 1.37), (W, 0.05, 2.7), "#caa677", "#ecd2a8", 0)
+    for i in range(26):
+        s.box((-W / 2 + (i + 0.5) * W / 26, 0.17 + 0.003 * (i % 2), 1.37), (W / 26 - 0.008, 0.05, 2.7), ("#cdaa7c", "#d8b88c", "#c7a273")[i % 3], ("#e6cba0", "#efd7af", "#e0c396")[i % 3], 0)
     for x in (-W / 2, -W / 6, W / 6, W / 2):
         s.box((x, 0, 1.37), (0.09, 0.38, 2.74), WOOD, "#b08a60", 0.015)
     for z in rows + [2.74]:
@@ -350,10 +351,13 @@ def shelf():
             i += 1
     def pot(x, z, k=1.0):
         s.of("plain").tube((x, 0, z), (x, 0, z + 0.17 * k), 0.075 * k, 0.1 * k, "#b9654a", "#d98d70", 20).tube((x, 0, z + 0.14 * k), (x, 0, z + 0.18 * k), 0.112 * k, 0.112 * k, "#c57355", "#d98d70", 20).tube((x, 0, z + 0.176 * k), (x, 0, z + 0.183 * k), 0.095 * k, 0.095 * k, "#4a3324", None, 20).of(None)
-        for i in range(9):
-            a = i * 2.4
-            d = Vector((math.cos(a) * 0.17, math.sin(a) * 0.11, 0.2 + 0.05 * (i % 4))) * k
-            s.ball(Vector((x, 0, z + 0.17 * k)) + d * 0.7, 0.075 * k, "#4f7f45", "#a3c878", 2, (1, 0.6, 1.2))
+        for i in range(16):
+            a, up = i * 2.4, 0.35 + 0.6 * ((i * 5) % 16) / 16
+            d = Vector((math.cos(a) * (1.1 - up * 0.6), math.sin(a) * 0.7 * (1.1 - up * 0.6), up)).normalized()
+            face = Vector((0.5 * math.sin(i * 1.7), -1, 0.5))
+            face = (face - d * face.dot(d)).normalized()
+            q = Matrix((d.cross(face), d, face)).transposed()
+            s.card(Vector((x, 0, z + 0.17 * k)), q, 0.17 * k, (0.25 + 0.05 * (i % 3)) * k, 0, lin("#3f7040"), lin("#a3c878"), lambda v, _: (d * 0.5 + Vector((0, -0.6, 0.5))).normalized()[:])
     def jar(x, z, c, k=1.0):
         s.tube((x, 0, z), (x, 0, z + 0.24 * k), 0.09 * k, 0.09 * k, c, None, 16).tube((x, 0, z + 0.24 * k), (x, 0, z + 0.29 * k), 0.075 * k, 0.075 * k, WOOD, None, 16)
     def rings(x, z):
@@ -371,8 +375,11 @@ def shelf():
         for a, b, r in ((0.3, 0.4, 0.07), (-0.4, 0.1, 0.06), (0.1, -0.4, 0.065)):
             s.ball((x + 0.115 * math.sin(a), -0.115 * math.cos(a), z + 0.27 + 0.1 * b), r, "#8fb36f", None, 2, (1, 0.6, 1))
     def basket(x, z, w=0.5):
-        for i in range(5):
-            s.box((x, 0, z + 0.03 + i * 0.05), (w + 0.012 * (i % 2) + i * 0.012, 0.3, 0.046), "#b48b55" if i % 2 else "#cda56c", None, 0.012)
+        s.of("wicker").box((x, 0, z + 0.125), (w, 0.3, 0.25), "#b48b55", "#d3ab72", 0.03)
+        for q in (-0.15, 0.15):
+            for e in (-1, 1):
+                s.limb((x - w / 2 + 0.01, q, z + 0.25 + 0.008 * e), (x + w / 2 - 0.01, q, z + 0.25 + 0.008 * e), 0.013, 0.013, "#c59c63")
+        s.of("plain").box((x, -0.153, z + 0.13), (0.13, 0.008, 0.075), "#fbf4df", None, 0.004).box((x, -0.158, z + 0.13), (0.08, 0.003, 0.012), SAGE, None, 0).of(None)
         for i in range(5):
             s.ball((x - w / 2 + 0.08 + i * w / 5, -0.02, z + 0.29), 0.07, reds[(i * 2) % 9], None, 2)
     def blocks(x, z):
@@ -416,16 +423,19 @@ def blanket():
                 x, y = -W / 2 + W * (i + a) / n, -D / 2 + D * (j + b) / m
                 s.v.append((x, y, 0.045 + 0.012 * math.sin(x * 3.1 + y * 1.7) + 0.01 * math.sin(y * 4.3)))
                 s.c.append(cols[(i // 2 % 2, j // 2 % 2)])
-                s.m.append(0)
+                s.m.append(KINDS.index("linen"))
             s.f.append([base, base + 1, base + 2, base + 3])
             s.s.append(False)
     for i in range(44):
         for e in (-1, 1):
             s.box((-W / 2 + W * (i + 0.5) / 44, e * (D / 2 + 0.05), 0.04), (0.035, 0.11, 0.015), "#fbf4df", None, 0)
     k = Shape()
-    for i in range(6):
-        k.box((0, 0, 0.05 + i * 0.055), (0.8 + 0.02 * i, 0.55 + 0.02 * i, 0.05), "#b48b55" if i % 2 else "#cda56c", None, 0.012)
-    k.box((0, 0.12, 0.39), (0.96, 0.36, 0.05), "#c59c63", "#d8b27c", 0.015, (0.25, 0, 0))
+    k.of("wicker").box((0, 0, 0.19), (0.86, 0.6, 0.34), "#b48b55", "#d3ab72", 0.05).box((0, 0.14, 0.4), (0.92, 0.34, 0.055), "#c59c63", "#dcb681", 0.02, (0.25, 0, 0)).of("plain")
+    for y in (-0.3, 0.3):
+        for q in (-1, 1):
+            k.limb((-0.42, y, 0.36 + 0.013 * q), (0.42, y, 0.36 + 0.013 * q), 0.018, 0.018, "#c59c63")
+    # A cloth tucked in at the open side.
+    k.of("linen").box((0.05, -0.16, 0.375), (0.62, 0.26, 0.05), "#f3d9cb", "#fbf0e4", 0.022, (0.1, 0, 0.04)).of(None)
     for i in range(9):
         a, b = math.pi * i / 9, math.pi * (i + 1) / 9
         k.tube((math.cos(a) * 0.44, 0, 0.36 + math.sin(a) * 0.32), (math.cos(b) * 0.44, 0, 0.36 + math.sin(b) * 0.32), 0.024, 0.024, "#94704a", None, 6)
@@ -433,13 +443,13 @@ def blanket():
     for x, y, r, c in ((1.55, 1.1, 0.13, CLAY), (1.78, 0.98, 0.12, "#c79a35"), (1.66, 1.28, 0.115, "#7fa06d")):
         s.ball((x, y, 0.05 + r * 0.9), r, c, None, 4, (1, 1, 0.93)).tube((x, y, 0.05 + r * 1.7), (x + 0.02, y, 0.1 + r * 1.9), 0.012, 0.01, WOOD_D, None, 5)
     # A magnifying glass, a snail, leaves and a pine cone.
-    for i in range(36):
-        a, b = i * math.tau / 36, (i + 1) * math.tau / 36
-        s.limb((1.55 + math.cos(a) * 0.17, -1.05 + math.sin(a) * 0.17, 0.08), (1.55 + math.cos(b) * 0.17, -1.05 + math.sin(b) * 0.17, 0.08), 0.02, 0.02, HONEY)
+    for i in range(48):
+        a, b = i * math.tau / 48, (i + 1.4) * math.tau / 48
+        s.tube((1.55 + math.cos(a) * 0.17, -1.05 + math.sin(a) * 0.17, 0.08), (1.55 + math.cos(b) * 0.17, -1.05 + math.sin(b) * 0.17, 0.08), 0.02, 0.02, HONEY, None, 14)
     s.tube((1.67, -1.17, 0.08), (1.92, -1.42, 0.08), 0.028, 0.034, WOOD_D, WOOD, 8)
     for i, (x, y) in enumerate(((-1.95, -1.1), (-1.6, -1.28), (-1.75, -0.85))):
-        s.leaves((x, y, 0.09), 0.02, 1, 0.42, ("#c2694c", "#c79a35", "#6b9a55")[i], ("#d98d70", "#eac66b", "#a3c878")[i])
-        s.ball((x, y, 0.07), 0.13, ("#c2694c", "#c79a35", "#6b9a55")[i], ("#e2a184", "#f2d58a", "#a3c878")[i], 2, (0.6, 1.3, 0.1), 0, (0, 0, i * 1.1))
+        q = Matrix.Rotation(i * 1.9 + 0.4, 3, "Z") @ euler((0.06, 0.05, 0)).to_3x3()
+        s.card(Vector((x, y, 0.075 + i * 0.004)), q, 0.34, 0.44, 0, lin(("#a9532f", "#b58426", "#6b9a55")[i]), lin(("#e08a63", "#f0cb68", "#b2d488")[i]), lambda v, _: (0, 0, 1))
     return s
 
 def billboard():

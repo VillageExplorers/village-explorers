@@ -3,7 +3,7 @@ The homepage's world, modelled in code with Blender.
 
     python3 -m venv .venv && .venv/bin/pip install bpy numpy
     .venv/bin/python scripts/valley3d/build.py            # public/journey/valley.glb
-    npx @gltf-transform/cli meshopt public/journey/valley.glb public/journey/valley.glb --level medium --quantize-position 13 --quantize-normal 8
+    npx @gltf-transform/cli meshopt public/journey/valley.glb public/journey/valley.glb --level medium --quantize-position 13 --quantize-normal 8 --quantize-texcoord 16
 
 Units are metres. Blender's Y is "ahead" on the walk and Z is up (the export
 turns that into three.js's -Z and Y). Everything is coloured per vertex, so
@@ -24,15 +24,15 @@ LIB = {
     "cottage": V.cottage, "cottage_brown": lambda: V.cottage("#86603d"), "cottage_far": V.cottage_far, "cottage_brown_far": lambda: V.cottage_far("#86603d"), "sign": V.post,
     "house": V.house, "shelf": V.shelf, "table": V.table, "blanket": V.blanket, "billboard": V.billboard, "notices": V.notices, "village_gate": V.village_gate, "lantern": V.lantern, "glow": V.glow,
     "campfire": P.campfire, "campers": P.round_the_fire, "writer": P.writer,
-    "grownup": P.grownup, "grownup_leg": lambda: P.leg(0.92, 0.088, "#3b5545", WOOD_D), "grownup_arm": lambda: P.arm(0.56, 0.062, "#dcb04a", P.SKIN, (-0.12, 0)), "grownup_hold": lambda: P.arm(0.56, 0.062, "#e3b850", P.SKIN), "grownup_carry": P.carrying,
-    "child": P.child, "child_leg": lambda: P.leg(0.47, 0.062, "#758d62", "#c25f3f"), "child_arm": lambda: P.arm(0.3, 0.043, "#c97b5f", "#b07a56", (0.2, 0)), "child_hold": lambda: P.arm(0.27, 0.043, "#c97b5f", "#b07a56"),
+    "grownup": P.grownup, "grownup_leg": lambda: P.leg(0.92, 0.088, "#3b5545", WOOD_D), "grownup_arm": lambda: P.arm(0.56, 0.062, "#dcb04a", P.SKIN, (-0.12, 0), -1), "grownup_hold": lambda: P.arm(0.56, 0.062, "#e3b850", P.SKIN), "grownup_carry": P.carrying, "grownup_phone": P.phoning,
+    "child": P.child, "child_leg": lambda: P.leg(0.47, 0.062, "#758d62", "#c25f3f"), "child_arm": lambda: P.arm(0.3, 0.043, "#c97b5f", "#b07a56", (0.2, 0)), "child_hold": lambda: P.arm(0.27, 0.043, "#c97b5f", "#b07a56", (0, 0), -1),
 }
 
 # How far to look for what keeps the light out, in metres; and how finely to cut large flat faces for it.
 SHADE = {"house": (0.8, 0.7, 0.74), "cottage": (0.5, 0.6, 0.55), "cottage_brown": (0.5, 0.6, 0.55), "windmill": (0.7, 0.9, 0.55), "shelf": (0.3, 0.3, 0.78), "table": (0.4, 0.3), "billboard": (0.8, 0.6), "notices": (0.6, 0.4), "village_gate": (0.6, 0.6),
          "tent": (0.8, 0.5), "picnic": (0.5, 0.4), "garden": (0.4, 0.3), "swingtree": (0.6, 9), "gate": (0.4, 0.5), "fence": (0.3, 0.5), "sign": (0.5, 9), "blanket": (0.3, 9), "campfire": (0.35, 9), "campers": (0.3, 9), "writer": (0.3, 9),
-         "grownup": (0.22, 9), "child": (0.18, 9), "grownup_carry": (0.12, 9), "rock": (0.3, 9), "mushroom": (0.12, 9), "sheep": (0.25, 9), "lantern": (0.2, 9), "sails": (0.2, 9)}
-FLOATING = {"grownup_carry", "sails"}  # not standing on the ground
+         "grownup": (0.22, 9), "child": (0.18, 9), "grownup_carry": (0.06, 9), "grownup_phone": (0.06, 9), "rock": (0.3, 9), "mushroom": (0.12, 9), "sheep": (0.25, 9), "lantern": (0.2, 9), "sails": (0.2, 9)}
+FLOATING = {"grownup_carry", "grownup_phone", "sails"}  # not standing on the ground
 
 def b64(a):
     return base64.b64encode(a.tobytes()).decode()

@@ -17,7 +17,7 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
   const legs = [part("grownup_leg", -0.1, 0.95, grown), part("grownup_leg", 0.1, 0.95, grown), part("child_leg", -0.07, 0.5, kid), part("child_leg", 0.07, 0.5, kid)];
   const arms = [part("grownup_arm", -0.21, 1.4, grown), part("child_arm", 0.14, 0.79, kid)];
   const holds = [part("grownup_hold", 0.21, 1.4, grown), part("child_hold", -0.14, 0.79, kid)];
-  const carry = part("grownup_carry", -0.21, 1.4, grown);
+  const carry = part("grownup_carry", -0.21, 1.4, grown), calling = part("grownup_phone", -0.21, 1.4, grown);
   // Hand in hand: both arms reach for the same point between them.
   const aim = (g: THREE.Object3D, x: number, y: number) => g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(x, y, 0).normalize());
   aim(holds[0], 0.22, -0.54);
@@ -51,7 +51,8 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
     hold(what: "journal" | "phone" | null) {
       journal.visible = what === "journal";
       phone.visible = what === "phone";
-      carry.visible = Boolean(what);
+      carry.visible = what === "journal";
+      calling.visible = what === "phone";
       arms[0].visible = !what;
     },
     /** `d` metres along the road; `read` 1 when they have turned to the signpost. */

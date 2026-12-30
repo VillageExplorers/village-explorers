@@ -68,8 +68,8 @@ export const SHOTS: Shot[] = [
   { t: 2.3, from: [-2.8, 3.4, 43], to: [-2.4, 0.3, 50] },
   { t: 2.42, from: [-1.6, 3.1, 46.6], to: [-0.6, 0.9, 58] },
   { t: 2.62, follow: 58.6, back: 5.2, high: 2.5, ahead: 5 },
-  { t: 2.82, follow: 61, back: 1.9, high: 2.2, ahead: 0.6, up: 1.25, side: -0.6 },
-  { t: 2.91, follow: 61, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.72 },
+  { t: 2.82, follow: 61, back: 1.9, high: 2.2, ahead: 0.6, up: 1.25, side: -0.95 },
+  { t: 2.91, follow: 61, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.84 },
   { t: 3, stop: "journal" }, { t: 3 + HOLD, stop: "journal" },
 
   // Look right: the campfire.
@@ -90,8 +90,8 @@ export const SHOTS: Shot[] = [
   { t: 5.29, from: [-3.9, 1.8, 75.9], to: [-6.9, 0.85, 78.7] },
   { t: 5.43, from: [-1.4, 2.5, 80.6], to: [0.9, 1, 90] },
   { t: 5.62, follow: 91.6, back: 4.6, high: 2.4, ahead: 5 },
-  { t: 5.83, follow: 93.5, back: 1.8, high: 2.15, ahead: 0.6, up: 1.3, side: -0.6 },
-  { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.72 },
+  { t: 5.83, follow: 93.5, back: 1.8, high: 2.15, ahead: 0.6, up: 1.3, side: -0.95 },
+  { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.84 },
   { t: 6, stop: "phone" }, { t: 6 + HOLD, stop: "phone" },
 
   // Look up.

@@ -111,22 +111,22 @@ def hair(style, dark, light, r=0.135):
     return Shape().join(s, Matrix.Scale(k, 4))
 
 def hand(wrist, along, palm, skin, size=1.0, curl=0.35, side=1, fine=False):
-    """A hand reaching `along` from the wrist, its palm facing `palm`. `curl` 0 is flat, 1 a fist. `side` is where the thumb is."""
+    """A hand reaching `along` from the wrist, its palm facing `palm`. `curl` 0 is flat, 1 a fist. `side` is 1 for a right hand, -1 for a left."""
     y, z = V(along).normalized(), V(palm)
     z = (z - y * z.dot(y)).normalized()
-    x = y.cross(z) * side
+    x = y.cross(z) * -side
     k = 0.058 * size
     P = lambda a, b, c: V(wrist) + (x * a + y * b + z * c) * k
     s = Shape().of("skin")
     s.limb(P(0, -0.2, 0), P(0, 0.35, 0), 0.4 * k, 0.5 * k, skin)
     for i in range(4):
-        q = (i - 1.5) * 0.4
+        q = (i - 1.5) * 0.37
         s.limb(P(q * 0.7, 0.35, 0), P(q * 0.95, 0.9, 0.02), 0.34 * k, 0.23 * k, skin)
         bend, l = curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
         a = P(q, 0.95, 0.02)
         b = a + (y * math.cos(bend) + z * math.sin(bend)) * l * k
         c = b + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
-        s.limb(a, b, 0.172 * k, 0.165 * k, skin).limb(b, c, 0.165 * k, 0.13 * k, skin)
+        s.limb(a, b, 0.2 * k, 0.195 * k, skin).limb(b, c, 0.195 * k, 0.15 * k, skin)
     a = P(-0.5, 0.2, 0.12)
     b = P(-0.92, 0.72, 0.3 + 0.2 * curl)
     c = P(-0.86 + 0.5 * curl, 1.15 - 0.2 * curl, 0.42 + 0.5 * curl)
@@ -135,13 +135,41 @@ def hand(wrist, along, palm, skin, size=1.0, curl=0.35, side=1, fine=False):
     if fine:
         # Nails.
         for i in range(4):
-            q, bend, l = (i - 1.5) * 0.4, curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
+            q, bend, l = (i - 1.5) * 0.37, curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
             c = P(q, 0.95, 0.02) + (y * math.cos(bend) + z * math.sin(bend)) * l * k + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
             up = (z * math.cos(bend * 2.1) - y * math.sin(bend * 2.1)) * -1
             out = y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)
-            m = Matrix((x * side, out, up * side)).transposed()
+            m = Matrix((out.cross(up), out, up)).transposed()
             t = Shape().of("plain").ball((0, 0, 0), 0.105 * k, "#c79078", None, 2, (0.95, 1.2, 0.35))
             s.join(t, Matrix.Translation(c + up * 0.105 * k) @ m.to_4x4())
+    return s
+
+def nail(s, tip, out, up, r):
+    """A fingernail on top of a fingertip that points `out`."""
+    out = V(out).normalized()
+    up = (V(up) - out * V(up).dot(out)).normalized()
+    m = Matrix((out.cross(up), out, up)).transposed()
+    s.join(Shape().of("plain").ball((0, 0, 0), r * 0.72, "#c98d76", "#d9a48f", 3, (0.95, 1.2, 0.3)), Matrix.Translation(V(tip) + up * r * 0.84) @ m.to_4x4())
+
+def fingers(parts, skin, voxel=0.0024, faces=6500, nails=()):
+    """A hand from its bones: each part is points and the thickness at each. Creased a little at the joints."""
+    s, joints = Shape().of("skin"), []
+    for pts, rs in parts:
+        for a, b, ra, rb in zip(pts, pts[1:], rs, rs[1:]):
+            s.limb(a, b, ra, rb, skin)
+        joints += [(V(p), r) for p, r in zip(pts[1:-1], rs[1:-1])]
+    def crease(p, n):
+        d, r = min(((p - q).length, r) for q, r in joints)
+        return 0.0007 * math.sin(d * 1500) * math.exp(-(d / (r * 1.05)) ** 4)
+    s = s.fused(voxel, 3, faces, crease)
+    # Fingertips and knuckles are a little rosier.
+    rosy = mix(lin(skin), lin("#c2684c"), 0.35)
+    for pts, _ in parts:
+        if len(pts) > 2:
+            for i, p in enumerate(s.v):
+                s.c[i] = mix(s.c[i], rosy, 0.5 * math.exp(-((V(p) - V(pts[-1])).length / 0.014) ** 2))
+    for tip, out, up, r in nails:
+        nail(s, tip, out, up, r)
     return s
 
 def sleeve(points, r0, r1, colour, cuff=None, kind="cloth"):
@@ -159,7 +187,16 @@ def sleeve(points, r0, r1, colour, cuff=None, kind="cloth"):
     out = s.fused(min(0.011, r1 * 0.2), 2, 1500, crease)
     end = pts[-1] + d * r1 * 0.55
     out.kind = kind
-    return out.tube(end - d * 0.045, end + d * 0.012, r1 * 1.1, r1 * 1.04, cuff or colour, None, 18).tube(end - d * 0.05, end - d * 0.04, r1 * 1.17, r1 * 1.17, cuff or colour, None, 18)
+    if kind != "cloth":
+        return out.tube(end - d * 0.045, end + d * 0.012, r1 * 1.1, r1 * 1.04, cuff or colour, None, 24).tube(end - d * 0.05, end - d * 0.04, r1 * 1.17, r1 * 1.17, cuff or colour, None, 24)
+    # A ribbed cuff.
+    side, ribs = d.orthogonal().normalized(), 20
+    a0, a1 = end - d * r1 * 0.95, end + d * r1 * 0.32
+    out.tube(a0, a1, r1 * 1.02, r1 * 0.97, cuff or colour, None, 22)
+    for i in range(ribs):
+        o = Matrix.Rotation(i * math.tau / ribs, 3, d) @ side
+        out.tube(a0 + o * r1 * 1.04, a1 + o * r1 * 0.97, r1 * 0.15, r1 * 0.13, cuff or colour, None, 7)
+    return out.knitted(pts, (r0 + r1) / 2)
 
 def boot(at_, colour, sole="#3a2a1d", k=1.0):
     """Ankle at `at_`, the toe towards +y."""
@@ -174,6 +211,12 @@ def boot(at_, colour, sole="#3a2a1d", k=1.0):
         y, z = 0.045 + i * 0.03, -0.018 - i * 0.012
         out.tube(p + V((-0.03, y, z)) * k, p + V((0.03, y + 0.004, z)) * k, 0.005 * k, 0.005 * k, "#e7d9b9", None, 5)
     return out
+
+def smooth(line, n):
+    """A finer curve through the same points."""
+    line = [V(p) for p in line]
+    P_ = [line[0], *line, line[-1]]
+    return [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(P_, P_[1:], P_[2:], P_[3:]) for t in [k / n for k in range(n)]] + [line[-1]]
 
 # ---------- the explorers ----------
 def grownup():
@@ -190,17 +233,27 @@ def grownup():
         j.ball((x * 0.085, -0.075, 1.31), 0.1, "#e6bb5a", None, 3, (1, 0.7, 1.25))
     j.limb((0, -0.005, 1.4), (0, 0.0, 1.47), 0.115, 0.082, "#eac66b", "#f0cf7c")
     sweep = lambda p, n: folds(p, 1.35) + 0.007 * math.exp(-((p.z - 1.02) / 0.035) ** 2) - 0.012 * math.exp(-(p.x / 0.02) ** 2 - ((p.z - 1.27) / 0.13) ** 2) * (n.y < -0.3)
-    s.join(j.fused(0.0115, 6, 6200, sweep).tint("#d29f38", "#efcd78"))
+    s.join(j.fused(0.0115, 6, 6200, sweep).tint("#d29f38", "#efcd78").knitted([(0, 0, 0.8), (0, 0, 1.6)], 0.2))
     s.kind = "cloth"
     # Ribbed hem and a rolled collar.
-    for i in range(44):
-        a = i * math.tau / 44
-        c = V((math.cos(a) * 0.226, math.sin(a) * 0.17, 0))
-        s.tube(c + V((0, 0, 0.885)), c * 0.985 + V((0, 0, 0.965)), 0.0135, 0.0135, "#c9973a" if i % 2 else "#d9ab48", None, 6)
-    for i in range(26):
-        a, b = i * math.tau / 26, (i + 1) * math.tau / 26
-        for r, z, w in ((0.086, 1.487, 0.024), (0.079, 1.515, 0.021)):
-            s.tube((math.cos(a) * r, math.sin(a) * r * 0.95, z), (math.cos(b) * r, math.sin(b) * r * 0.95, z), w, w, "#e3b850", "#f2d58a", 8)
+    dark, pale = lin("#e0a02c"), lin("#ffcf52")
+    def ribs(line, n, deep, squash):
+        """Knitted ribs all the way round, following a profile of (radius, height)."""
+        line = smooth(line, 4)
+        rows, m = [], n * 6
+        for k, (r, z) in enumerate(line):
+            (r0, z0), (r1, z1) = line[max(0, k - 1)], line[min(len(line) - 1, k + 1)]
+            size = math.hypot(r1 - r0, z1 - z0) or 1
+            row = []
+            for q in range(m):
+                a = q * math.tau / m
+                up = deep * (abs(math.cos(a * n / 2)) ** 0.7 - 0.6)
+                reach = r + (z1 - z0) / size * up
+                row.append((math.cos(a) * reach, math.sin(a) * reach * squash, z - (r1 - r0) / size * up))
+            rows.append(row)
+        s.loft(rows, lambda i, q: mix(dark, pale, abs(math.cos(q * math.pi / 6)) ** 0.7))
+    ribs([(0.2, 0.872), (0.226, 0.868), (0.236, 0.885), (0.234, 0.925), (0.226, 0.962), (0.205, 0.975)], 52, 0.011, 0.76)
+    ribs([(0.088, 1.44), (0.106, 1.442), (0.118, 1.458), (0.116, 1.485), (0.106, 1.51), (0.09, 1.521), (0.075, 1.513), (0.068, 1.49), (0.066, 1.45)], 48, 0.008, 0.95)
     s.of("skin").tube((0, 0, 1.45), (0, 0.004, 1.58), 0.058, 0.055, SKIN, None, 18)
     up = Matrix.Translation((0, 0.012, 1.672))
     s.join(head(SKIN), up)
@@ -220,7 +273,7 @@ def grownup():
         a, q = i * 2.399963, math.sqrt(1 - z * z)
         h.ball((math.cos(a) * q * 0.088, math.sin(a) * q * 0.084 - 0.05, 0.248 + z * 0.074), random.uniform(0.02, 0.029), "#33241b", "#6a4c38", 2)
     h.ball((0, -0.05, 0.248), 0.08, "#33241b", "#5a4030", 3)
-    s.join(h.fused(0.0082, 1, 9500, lambda p, n: 0.0024 * math.sin(p.x * 170 + 4 * math.sin(p.z * 95)) * math.sin(p.z * 160 + p.y * 110)), up)
+    s.join(h.fused(0.0076, 2, 13000, lambda p, n: 0.0024 * math.sin(p.x * 170 + 4 * math.sin(p.z * 95)) * math.sin(p.z * 160 + p.y * 110)), up)
     for i in range(15):
         a = i * math.tau / 15
         c = V((math.cos(a) * 0.157, math.sin(a) * 0.153 - 0.024, 1.768 + 0.028 * math.sin(a)))
@@ -230,8 +283,20 @@ def grownup():
     # The satchel: strap across the back, flap, buckle, stitching, and a rolled map in the top.
     ring = [V((0.195, 0.05, 1.0)), V((0.12, -0.155, 1.12)), V((-0.02, -0.183, 1.28)), V((-0.115, -0.13, 1.425)), V((-0.135, 0.0, 1.488)), V((-0.08, 0.12, 1.4)), V((0.08, 0.17, 1.2)), V((0.2, 0.1, 1.0))]
     ring = [V((p.x * 1.07, p.y * 1.09, p.z + (0.022 if p.z > 1.35 else 0))) for p in ring]
-    for a, b in zip(ring, ring[1:]):
-        s.of("plain").tube(a, b, 0.017, 0.017, "#6f4c2d", "#8d6640", 14)
+    P_ = [ring[0], *ring, ring[-1]]
+    fine = smooth(ring, 9)
+    edge = [(-0.021, 0.002), (-0.0195, 0.0065), (-0.015, 0.0085), (-0.008, 0.0085), (0, 0.008), (0.008, 0.0085), (0.015, 0.0085), (0.0195, 0.0065), (0.021, 0.002), (0.018, -0.004), (0, -0.005), (-0.018, -0.004)]
+    rows, frame = [], []
+    for k, a in enumerate(fine):
+        # A flat strap with a stitched edge.
+        o = (a - V((0, 0, 1.22))).normalized()
+        w = (fine[min(k + 1, len(fine) - 1)] - fine[max(k - 1, 0)]).normalized().cross(o).normalized()
+        frame.append((a, w, o))
+        rows.append([a + w * x + o * y for x, y in edge])
+    s.of("plain").loft(rows, lambda i, q: lin("#7a5533" if q in (0, 1, 7, 8) else "#6b4a2c"))
+    for (a, w, o), (b, *_ ) in list(zip(frame, frame[1:])):
+        for q in (-0.0155, 0.0155):
+            s.tube(a.lerp(b, 0.2) + w * q + o * 0.0085, a.lerp(b, 0.7) + w * q + o * 0.0085, 0.0011, 0.0011, "#e0c794", None, 5)
     s.kind = "plain"
     s.box((0.275, -0.02, 0.87), (0.11, 0.3, 0.23), "#7a5735", "#94704a", 0.03).box((0.29, -0.02, 0.925), (0.115, 0.315, 0.14), "#8a6340", "#a97d52", 0.03)
     s.box((0.352, -0.02, 0.862), (0.014, 0.05, 0.07), "#6c4c2e", None, 0.005).box((0.36, -0.02, 0.858), (0.012, 0.034, 0.036), HONEY, "#f6dc92", 0.004)
@@ -252,7 +317,7 @@ def arm(length, r, colour, skin, swing=(0, 0), side=1):
     d = V((swing[0], swing[1], -1)).normalized()
     out = V((0.02 * side, -0.02, 0)) * (length / 0.56)
     k = length / 0.56
-    s = sleeve([(0, 0, 0.0), d * length * 0.42 + out, d * length * 0.8], r, r * 0.74, colour)
+    s = sleeve([(-0.07 * side * k, 0, -0.03 * k), (0, 0, 0.0), d * length * 0.42 + out, d * length * 0.8], r, r * 0.74, colour)
     return s.join(hand(d * length * 0.86, d, (-side, 0.25, 0), skin, 0.95 * k ** 0.8, 0.4, side))
 
 def leg(length, r, trouser, shoe):
@@ -270,7 +335,7 @@ def child():
     for x in (-1, 1):
         j.ball((x * 0.095, 0, 0.79), 0.062, "#dd9a80", None, 3)
     j.limb((0, 0, 0.79), (0, 0, 0.85), 0.075, 0.056, "#d58b70", "#e3a38c")
-    s.join(j.fused(0.0095, 5, 2600, lambda p, n: folds(p, 0.8) + 0.005 * math.exp(-((p.z - 0.5) / 0.02) ** 2)).tint("#b9694e", "#e09c83"))
+    s.join(j.fused(0.0095, 5, 2600, lambda p, n: folds(p, 0.8) + 0.005 * math.exp(-((p.z - 0.5) / 0.02) ** 2)).tint("#b9694e", "#e09c83").knitted([(0, 0, 0.4), (0, 0, 1)], 0.13))
     for i in range(20):
         a, b = i * math.tau / 20, (i + 1) * math.tau / 20
         s.of("cloth").tube((math.cos(a) * 0.058, math.sin(a) * 0.056, 0.864), (math.cos(b) * 0.058, math.sin(b) * 0.056, 0.864), 0.0155, 0.0155, "#e3a38c", None, 7)
@@ -308,7 +373,7 @@ def child():
     return s
 
 # ---------- the people they meet ----------
-def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=False, grip=(0.75, 0.75), fine=False):
+def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=False, grip=(0.75, 0.75), hands=True):
     """Someone on a log 0.42 high, facing +y, with their hands at `right` and `left`."""
     s = Shape()
     j = Shape().of("cloth")
@@ -318,7 +383,7 @@ def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=Fa
     for x in (-1, 1):
         j.ball((x * 0.145, 0.03, 0.985), 0.086, top[1], None, 3)
     j.limb((0, 0.03, 1.0), (0, 0.035, 1.075), 0.1, 0.072, top[1])
-    s.join(j.fused(0.0125, 5, 2000, lambda p, n: folds(p, 1.1) + 0.007 * math.exp(-((p.z - 0.55) / 0.03) ** 2)).tint(top[0], top[1]))
+    s.join(j.fused(0.0125, 5, 2000, lambda p, n: folds(p, 1.1) + 0.007 * math.exp(-((p.z - 0.55) / 0.03) ** 2)).tint(top[0], top[1]).knitted([(0, 0, 0.4), (0, 0, 1.2)], 0.19))
     s.kind = "cloth"
     for i in range(22):
         a, b = i * math.tau / 22, (i + 1) * math.tau / 22
@@ -333,7 +398,9 @@ def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=Fa
         mid = (a + end) / 2 + V((0.075 * x, -0.03, -0.125))
         d = (end - mid).normalized()
         s.join(sleeve([a, mid, end - d * 0.055], 0.066, 0.045, top[1]))
-        s.join(hand(end - d * 0.012, d, V((-0.55 * x, 0.1, -0.6 if q > 0.5 else 0.3)), skin, 0.92, q, x, fine))
+        if not hands:
+            continue
+        s.join(hand(end - d * 0.012, d, V((-0.55 * x, 0.1, -0.6 if q > 0.5 else 0.3)), skin, 0.92, q, x))
     big = k > 0.8
     r = 0.135 if big else 0.158
     h = head(skin, r, glasses, tone[0] if style != "bun" else "#a59f97").join(hair(style, *tone, r))
@@ -406,20 +473,90 @@ def campfire():
         s.limb((-0.44 + i * 0.05, 1.86, 0.52), (-0.42 + i * 0.05, 1.99, 0.52), 0.02, 0.02, "#a94c32", "#d9805a")
     return s
 
+def writing(skin):
+    """Both hands on the notebook: one with the pencil, one keeping the page flat."""
+    # The page: `x` to the writer's right, `y` up it towards them, `z` off it (scene.ts lays it there).
+    c, up, n = V((0, 0.42, 0.665)), V((0, -0.867, 0.498)), V((0, 0.498, 0.867))
+    at = lambda x, y, z=0.0: c + V((x, 0, 0)) + up * y + n * z
+    s = Shape()
+    tip, lean = at(0.082, -0.005, 0.001), (n * 0.78 + up * 0.52 + V((0.36, 0, 0))).normalized()
+    s.of("plain").tube(tip, tip + lean * 0.006, 0.0008, 0.0022, "#3a2a1d", None, 8).tube(tip + lean * 0.006, tip + lean * 0.022, 0.0022, 0.0055, "#ecd2a6", None, 8)
+    s.tube(tip + lean * 0.022, tip + lean * 0.155, 0.0055, 0.0055, "#e0b04a", HONEY, 6).tube(tip + lean * 0.155, tip + lean * 0.166, 0.0058, 0.0058, "#b9b4a4", None, 10).tube(tip + lean * 0.166, tip + lean * 0.178, 0.0054, 0.005, "#d58b70", None, 10)
+    w = at(0.166, 0.08, 0.036)
+    g = tip + lean * 0.038
+    m = at(0.134, 0.05, 0.04)
+    left = V((-1, 0, 0))
+    index = [at(0.128, 0.062, 0.047), at(0.098, 0.052, 0.058), g + left * 0.002 + n * 0.0115]
+    thumb = [at(0.15, 0.085, 0.034), at(0.108, 0.083, 0.032), g + up * 0.012 + left * 0.004]
+    middle = [at(0.137, 0.044, 0.042), at(0.108, 0.026, 0.042), tip + lean * 0.026 + V((0.006, 0, 0)) - up * 0.011]
+    ring = [at(0.145, 0.028, 0.034), at(0.118, 0.008, 0.034), at(0.108, 0.004, 0.0145)]
+    pinky = [at(0.156, 0.016, 0.026), at(0.133, -0.003, 0.025), at(0.124, -0.003, 0.0115)]
+    parts = [([w, at(0.146, 0.056, 0.037), m], [0.026, 0.03, 0.022]), ([w, at(0.158, 0.03, 0.03)], [0.026, 0.02]), (index, [0.0135, 0.0125, 0.0092]), (thumb, [0.0185, 0.0145, 0.0105]), (middle, [0.0132, 0.012, 0.0095]), (ring, [0.0128, 0.0115, 0.0098]), (pinky, [0.012, 0.0105, 0.0088])]
+    s.join(fingers(parts, skin, nails=[(index[2], index[2] - index[1], n, 0.0088), (thumb[2], thumb[2] - thumb[1], n + up * 0.6, 0.0102)]))
+    # The other hand, flat on the edge of the page.
+    w = at(-0.246, 0.1, 0.036)
+    parts, nails = [([w, at(-0.226, 0.058, 0.03), at(-0.216, 0.036, 0.026)], [0.025, 0.029, 0.024])], []
+    for i, (l, x) in enumerate(((0.062, -0.186), (0.071, -0.2055), (0.066, -0.2255), (0.052, -0.2445))):
+        k = 1 - 0.05 * i
+        pts = [at(x, 0.036 + 0.004 * i, 0.025), at(x + 0.014, 0.036 - l * 0.55, 0.021), at(x + 0.021, 0.036 - l, 0.0105)]
+        parts.append((pts, [0.0132 * k, 0.0118 * k, 0.0092 * k]))
+        nails.append((pts[2], pts[2] - pts[1], n, 0.0088 * k))
+    t = [at(-0.22, 0.072, 0.027), at(-0.188, 0.062, 0.02), at(-0.166, 0.038, 0.0125)]
+    parts.append((t, [0.018, 0.0142, 0.0105]))
+    nails.append((t[2], t[2] - t[1], n, 0.0102))
+    return s.join(fingers(parts, skin, nails=nails))
+
 def writer():
     """Someone on a stump on the other side of the path, writing in a notebook on their knees."""
-    s = seated("#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", (0.13, 0.43, 0.73), (-0.215, 0.38, 0.655), 1, True, (0.7, 0.25), True)
+    s = seated("#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", (0.168, 0.35, 0.752), (-0.252, 0.328, 0.739), 1, True, hands=False)
     s.join(Shape().of("bark").tube((0, 0, -0.1), (0, 0, 0.42), 0.29, 0.24, "#6b4e35", "#94704a", 24).split(0.12).fused(0.03, 1, 900, lambda p, n: 0.013 * math.sin(math.atan2(p.y, p.x) * 11 + 2 * math.sin(p.z * 9)) * (1 if p.z < 0.38 else 0) + 0.05 * max(0, 0.08 - p.z) / 0.18 * max(0, math.sin(math.atan2(p.y, p.x) * 5))))
     for i, c in enumerate(("#e0c597", "#c9a675", "#e7d2aa", "#c9a675", "#e7d2aa")):
         s.of("plain").tube((0, 0, 0.415), (0, 0, 0.432 + i * 0.001), 0.222 - i * 0.045, 0.222 - i * 0.045, c, None, 24)
-    s.tube((0.1, 0.445, 0.665), (0.155, 0.4, 0.87), 0.0085, 0.0095, HONEY, CLAY, 7).tube((0.092, 0.452, 0.636), (0.1, 0.445, 0.665), 0.002, 0.0085, "#e7cfa3", None, 7)
+    s.join(writing("#8a5a3d"))
     # A satchel and a flask beside them.
     s.of("cloth").box((0.52, 0.1, 0.17), (0.36, 0.18, 0.32), "#5c7a58", "#7f9f77", 0.05).box((0.52, 0.09, 0.25), (0.375, 0.2, 0.19), "#6d8f68", "#8fb086", 0.045)
     s.of("plain").box((0.52, -0.018, 0.17), (0.035, 0.012, 0.07), "#7a5735", None, 0.004)
     s.tube((0.45, 0.42, 0), (0.45, 0.42, 0.2), 0.055, 0.055, "#d58b70", "#e8b09a", 20).tube((0.45, 0.42, 0.2), (0.45, 0.42, 0.235), 0.055, 0.036, "#e8b09a", None, 20).tube((0.45, 0.42, 0.235), (0.45, 0.42, 0.285), 0.04, 0.038, "#4f7a86", "#79a3ab", 20)
     return s
 
+# Where crew.ts puts what the grown-up holds, seen from the left shoulder: its middle, and which way it leans.
+def held(middle, lean):
+    c = V(middle)
+    up, out = V((0, math.sin(lean), math.cos(lean))), V((0, -math.cos(lean), math.sin(lean)))
+    return lambda x, y, z=0.0: c + V((x, 0, 0)) + up * y + out * z
+
+def forearm(wrist, elbow, r=0.046):
+    s = sleeve([(0.07, 0, -0.03), (0, 0, 0), elbow, V(wrist) - (V(wrist) - V(elbow)).normalized() * r * 0.75], 0.064, r, "#dcb04a")
+    return s
+
 def carrying():
-    """The grown-up's free arm, held out to look at what is in the hand."""
-    s = sleeve([(0, 0, 0), (-0.05, 0.03, -0.29), (0.045, 0.25, -0.222)], 0.064, 0.046, "#dcb04a")
-    return s.join(hand((0.06, 0.29, -0.212), (0.25, 1, 0.28), (0, -0.3, 1), SKIN, 0.98, 0.3, -1, True))
+    """The grown-up's left arm under the open journal, thumb over the edge of the page."""
+    at = held((-0.09, 0.46, -0.165), 0.8)
+    w = at(0.035, -0.285, -0.035)
+    s = forearm(w, (0.0, 0.02, -0.3))
+    parts = [([w, at(0.03, -0.235, -0.04), at(0.022, -0.17, -0.052)], [0.027, 0.034, 0.03])]
+    for i in range(4):
+        x = 0.052 - i * 0.0215
+        parts.append(([at(x, -0.2, -0.046), at(x - 0.002, -0.135, -0.05), at(x - 0.004, -0.085, -0.045)], [0.0135, 0.0115, 0.0095]))
+    thumb = [at(0.012, -0.25, -0.03), at(-0.012, -0.224, -0.004), at(-0.018, -0.192, 0.0235), at(-0.013, -0.148, 0.0265)]
+    parts.append((thumb, [0.02, 0.0155, 0.0135, 0.0108]))
+    n = at(0, 0, 1) - at(0, 0, 0)
+    return s.join(fingers(parts, SKIN, nails=[(thumb[-1], thumb[-1] - thumb[-2], n, 0.0108)]))
+
+def phoning():
+    """The same arm with the phone in its palm: thumb up one side, fingertips round the other."""
+    at = held((0.02, 0.375, -0.09), 0.62)
+    w = at(0.0, -0.215, -0.055)
+    s = forearm(w, (0.02, -0.01, -0.29))
+    parts = [([w, at(0, -0.15, -0.055), at(0.0, -0.07, -0.055)], [0.027, 0.036, 0.034])]
+    nails = []
+    n = at(0, 0, 1) - at(0, 0, 0)
+    for i in range(4):
+        y = -0.028 - i * 0.026
+        pts = [at(0.02, y - 0.02, -0.05), at(0.078, y - 0.006, -0.038), at(0.094, y, -0.012), at(0.066, y + 0.005, 0.0115)]
+        parts.append((pts, [0.0135, 0.0125, 0.0115, 0.0092]))
+        nails.append((pts[-1], pts[-1] - pts[-2], n + V((0.1, 0, 0)), 0.0088))
+    thumb = [at(-0.02, -0.13, -0.045), at(-0.066, -0.09, -0.028), at(-0.092, -0.04, -0.006), at(-0.074, 0.016, 0.0125)]
+    parts.append((thumb, [0.021, 0.0165, 0.014, 0.011]))
+    nails.append((thumb[-1], thumb[-1] - thumb[-2], n + V((-0.7, 0, 0)), 0.0108))
+    return s.join(fingers(parts, SKIN, nails=nails))

@@ -6,7 +6,7 @@ import { createCrew } from "./crew";
 import { clamp, evenly, ramp, smooth, track } from "./ease";
 import { DAY, FILM, FOLLOW, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Stop } from "./film";
 import { createGround, type GroundData, type Line } from "./ground";
-import { cloudUrl, modelBytes } from "./model";
+import { cloudUrl, handUrl, modelBytes } from "./model";
 import { createPaint } from "./paint";
 import { cover, faces, type Fonts, type Pose, type Surface, type Words } from "./stops";
 
@@ -24,7 +24,7 @@ type Place = [x: number, y: number, z: number, turn: number, size: number];
 type Board = { name: string; length: number; height: number; left: boolean; z: number; tilt: number };
 type Layout = { places: Record<string, Place[]>; ones: Record<string, Place>; road: Line; sides: Line[]; ground: GroundData; boards: Board[] };
 export type Box = { x: number; y: number; w: number; h: number };
-export type Script = { signs: string[]; words: Words; fonts: Fonts; photos: HTMLImageElement[]; small: boolean };
+export type Script = { signs: string[]; words: Words; fonts: Omit<Fonts, "hand">; photos: HTMLImageElement[]; small: boolean };
 
 const SWAYS: Record<string, number> = { oak: 0.02, roundtree: 0.026, pine: 0.018, oak_near: 0.012, roundtree_near: 0.016, pine_near: 0.012, bush: 0.03, grass: 0.26, flower_clay: 0.2, flower_honey: 0.2, flower_cream: 0.2 };
 /** Small things are only drawn this near, in metres. */
@@ -46,6 +46,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   const loader = new THREE.TextureLoader();
   const [bytes, ...clouds] = await Promise.all([modelBytes(), ...([1, 2, 3, 4] as const).map((n) => loader.loadAsync(cloudUrl(n)))]);
+  // Without the handwriting the pages are written in the site's own type.
+  const hand = await new FontFace("Explorer Hand", `url(${handUrl()})`).load().then((f) => (document.fonts.add(f), `"Explorer Hand", ${script.fonts.body}`), () => script.fonts.body);
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "");
   const layout: Layout = JSON.parse((gltf.scene.userData.valley ?? gltf.userData.valley) as string);
   const models = new Map<string, THREE.Mesh>();
@@ -199,7 +201,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   });
 
   /* ---------- what the camera closes in on ---------- */
-  const read = faces(script.words, script.fonts, script.photos);
+  const read = faces(script.words, { ...script.fonts, hand }, script.photos, small);
   const crew = createCrew((name) => single(name, paint.of(shape(name)), false), read.journal, read.phone);
   scene.add(crew.group);
   const fix = (o: THREE.Object3D, name: string, x: number, y: number, z: number, tilt = 0, turn = 0) => {
