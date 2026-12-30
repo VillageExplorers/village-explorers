@@ -141,7 +141,7 @@ main:focus {
     border-color: transparent;
     transition: background 0.25s;
   }
-  [data-walk3d="sky"] [data-site-header] { background: linear-gradient(#42789b 55%, rgb(66 120 155 / 0)); }
+  [data-walk3d="sky"] [data-site-header] { background: #42789b; }
   [data-walk3d="read"] [data-site-header] { background: var(--hud); }
   [data-walk3d] [data-site-header]:has([aria-expanded="true"]) { background: var(--ve-parchment); }
   [data-walk3d] [data-site-header] :is(a[aria-label], button[aria-expanded]) {
