@@ -335,6 +335,23 @@ def arm(length, r, colour, skin, swing=(0, 0), side=1, palm=None, curl=0.4):
     s = sleeve([(-0.07 * side * k, 0, -0.03 * k), (0, 0, 0.0), d * length * 0.42 + out, d * length * 0.8], r, r * 0.74, colour)
     return s.join(hand(d * length * 0.86, d, palm or (-side, 0.25, 0), skin, 0.95 * k ** 0.8, curl, side))
 
+# Where the explorers' hands meet: how far the wrists are from there, across and up (crew.ts brings the arms to them).
+CLASP = {"grownup": (-0.012, 0.0, 0.098), "child": (0.066, -0.004, -0.012)}
+
+def reach(length, r, colour, side):
+    """A sleeve from the shoulder straight down to a wrist `length` away: crew.ts turns it to the hands."""
+    k = length / 0.48
+    return sleeve([(-0.07 * side * k, 0, -0.03 * k), (0, 0, 0), (0.022 * side * k, -0.02 * k, -length * 0.48), (0, 0, -length + r * 0.5)], r, r * 0.74, colour)
+
+def clasped():
+    """The child's hand held in the grown-up's: its fingers lie in the palm, and the big hand closes over them."""
+    s = Shape()
+    # The child's fingers point across to the grown-up; the big fist is round them, thumb over the back.
+    d = V((-1, 0.0, 0.12)).normalized()
+    big, _ = gripping((0, 0, 0), d, (-0.1, 0, 0.5), 1, SKIN, 0.96, 0.008)
+    s.join(big)
+    return s.join(hand(CLASP["child"], d, (0, 0.8, 0.6), KID_SKIN, 0.66, 0.3, -1))
+
 def leg(length, r, trouser, shoe):
     k = length / 0.92
     s = sleeve([(0, 0, 0.0), (0, 0.012, -length * 0.45), (0, -0.004, -length * 0.8)], r, r * 0.74, trouser, None, "plain")
@@ -437,15 +454,15 @@ def seated(who, skin, style, tone, top, trouser, shoe, right, left, glasses=Fals
     big = around((0, 0.045, 1.15), 1.3 if young else 1.0)
     return s.join(h, big @ Matrix.Translation((0, 0.05, 1.285)) @ Matrix.Rotation(-0.2, 4, "X"))
 
-def gripping(g, d, elbow, side, skin, size=1.0):
-    """A hand closed round a stick at `g` that points along `d`: fingers under it and over the top, thumb along it. Returns the hand and its wrist."""
+def gripping(g, d, elbow, side, skin, size=1.0, room=0.0):
+    """A hand closed round a stick at `g` that points along `d`: fingers under it and over the top, thumb along it. `room` is for something thicker than a stick. Returns the hand and its wrist."""
     g, d = V(g), V(d).normalized()
     f = (V(elbow) - g).normalized()
     o = (f - d * f.dot(d)).normalized()
     n = d.cross(o) * side
     k = size
     w = g + (o * 0.6 + f * 0.4).normalized() * 0.098 * k
-    ring = lambda deg, r, t: g + (o * math.cos(math.radians(deg)) + n * math.sin(math.radians(deg))) * r * k + d * t * k
+    ring = lambda deg, r, t: g + (o * math.cos(math.radians(deg)) + n * math.sin(math.radians(deg))) * (r + room) * k + d * t * k
     parts = [([w, g + o * 0.056 * k + n * 0.004 * k, ring(35, 0.04, 0.016)], [0.0255 * k, 0.027 * k, 0.018 * k]), ([w, ring(30, 0.044, -0.024)], [0.0255 * k, 0.019 * k])]
     nails = []
     for i, (t, long) in enumerate(((0.036, 236), (0.0115, 246), (-0.0125, 242), (-0.035, 228))):
@@ -501,14 +518,18 @@ def round_the_fire():
             joint("campers", name + part, at_, up and name + up, a, r, size=size)
         s.join(who, Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, -r, 0)) @ size)
     # The children's sticks are long for them, to reach the fire.
-    boy_tip, girl_tip = YOUNG.inverted() @ V((0.05, 1.34, 0.86)), YOUNG.inverted() @ V((0.0, 1.27, 0.82))
+    boy_tip, girl_tip = YOUNG.inverted() @ V((-0.42, 1.2, 0.9)), YOUNG.inverted() @ V((0.12, 1.2, 0.66))
+    # Low and to the near side, so that no stick crosses another.
+    gran_tip = (0.3, 1.3, 0.66)
+    # The other hand, a little further up the same stick.
+    along = lambda near, tip: V(near) + (V(tip) - V(near)).normalized() * 0.142
     # skin, tip of the stick, where the right and left hand hold it, then how they look
-    boy = roasting("boy_", "#7a4b33", boy_tip, (0.075, 0.36, 0.7), (0.055, 0.5, 0.732), "short", ("#1e1613", "#3a2a22"), ("#4f7a86", "#79a3ab"), "#4a4f63", "#5b4632", young=True)
-    girl = roasting("girl_", "#b97f5a", girl_tip, (0.07, 0.36, 0.71), (0.045, 0.495, 0.737), "tails", ("#3b2419", "#6b4630"), ("#d58b70", "#eeb19a"), "#6f8f9a", "#c25f3f", young=True)
-    gran = roasting("gran_", "#e2b591", (0.02, 1.32, 0.98), (0.08, 0.36, 0.71), (0.058, 0.495, 0.748), "bun", ("#b9b3ab", "#ebe6dc"), ("#8a6f93", "#b7a0bd"), "#5d6b52", "#6c4c2e", True, size=0.97)
+    boy = roasting("boy_", "#7a4b33", boy_tip, (0.075, 0.36, 0.7), along((0.075, 0.36, 0.7), boy_tip), "short", ("#1e1613", "#3a2a22"), ("#4f7a86", "#79a3ab"), "#4a4f63", "#5b4632", young=True)
+    girl = roasting("girl_", "#b97f5a", girl_tip, (0.07, 0.36, 0.71), along((0.07, 0.36, 0.71), girl_tip), "tails", ("#3b2419", "#6b4630"), ("#d58b70", "#eeb19a"), "#6f8f9a", "#c25f3f", young=True)
+    gran = roasting("gran_", "#e2b591", gran_tip, (0.08, 0.36, 0.73), along((0.08, 0.36, 0.73), gran_tip), "bun", ("#b9b3ab", "#ebe6dc"), ("#8a6f93", "#b7a0bd"), "#5d6b52", "#6c4c2e", True, size=0.97)
     held_, wrists = showing("#a56f4c")
     mum = seated("mum_", "#a56f4c", "scarf", ("#c08b2f", "#eac66b"), ("#54805a", "#86b07f"), "#3f5a49", "#5b4632", *wrists, elbows=((0.33, 0.13, 0.76), (-0.33, 0.13, 0.76))).join(held_.moving("mum_arms"))
-    for who, name, a, r, hold, tip, size in ((boy, "boy_", 2.62, 1.72, (0.075, 0.36, 0.7), boy_tip, YOUNG), (girl, "girl_", 3.22, 1.7, (0.07, 0.36, 0.71), girl_tip, YOUNG), (gran, "gran_", 4.25, 1.75, (0.08, 0.36, 0.71), (0.02, 1.32, 0.98), Matrix())):
+    for who, name, a, r, hold, tip, size in ((boy, "boy_", 2.62, 1.72, (0.075, 0.36, 0.7), boy_tip, YOUNG), (girl, "girl_", 3.22, 1.7, (0.07, 0.36, 0.71), girl_tip, YOUNG), (gran, "gran_", 4.25, 1.75, (0.08, 0.36, 0.73), gran_tip, Matrix())):
         sit(who, a, r, name, size)
         if size is YOUNG:
             for side, x in (("shinr", 0.11), ("shinl", -0.11)):

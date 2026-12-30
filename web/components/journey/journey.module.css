@@ -233,6 +233,22 @@
   .prompt button[data-says="on"] svg { animation: nudge 1.6s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translateY(4px); } }
 }
+/* While you walk, the way back is only a few faded words, so that nothing solid moves over the valley. */
+.prompt button { transition: background-color 0.35s, border-color 0.35s, box-shadow 0.35s, color 0.35s; }
+.prompt button[data-says="again"] {
+  border-color: transparent; background: transparent; box-shadow: none; color: rgb(255 253 244 / 0.88);
+  text-shadow: 0 0 3px rgb(24 40 30 / 0.9), 0 0 8px rgb(24 40 30 / 0.7), 0 1px 14px rgb(24 40 30 / 0.7);
+}
+.prompt button[data-says="again"] svg { display: none; }
+.prompt button[data-says="again"]:is(:hover, :focus-visible) { color: #fffdf4; text-decoration: underline; text-underline-offset: 0.3em; }
+/* On a page that is being read, faded ink, and the page itself fades out round it so that no words run into each other. */
+:global([data-walk3d="read"]) .prompt button[data-says="again"] {
+  min-height: 32px; margin-bottom: 8px; padding-inline: 0.75rem; color: rgb(48 77 59 / 0.85); text-shadow: none;
+  background: color-mix(in srgb, var(--hud) 92%, transparent); box-shadow: 0 0 12px 10px color-mix(in srgb, var(--hud) 92%, transparent);
+}
+/* Still a full finger tall. */
+:global([data-walk3d="read"]) .prompt button[data-says="again"]::after { content: ""; position: absolute; inset: -8px 0; }
+:global([data-walk3d="read"]) .prompt button[data-says="again"]:is(:hover, :focus-visible) { color: var(--ve-forest); }
 /* What is read ends above the sign. */
 .journey[data-film] :global(.ve-section > .ve-container) { padding-bottom: 5.5rem; }
 
@@ -299,6 +315,8 @@
   .deckCloud { min-width: 78%; }
   /* Room in the sky above the words for the sunrise, as in the hero itself. */
   .journey .heroInner { padding-top: 5.25rem; }
+  /* On a short phone both buttons still end above the sign. */
+  @media (max-height: 44rem) { .journey .heroInner { padding-top: 4rem; } }
   /* Higher hills, so the signpost stands on them. */
   @media (prefers-reduced-motion: no-preference) {
     .journey { --fall: 120svh; --walk: 95svh; }

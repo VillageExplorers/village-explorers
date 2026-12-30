@@ -24,8 +24,8 @@ LIB = {
     "cottage": V.cottage, "cottage_brown": lambda: V.cottage("#86603d"), "cottage_far": V.cottage_far, "cottage_brown_far": lambda: V.cottage_far("#86603d"), "sign": V.post,
     "house": V.house, "shelf": V.shelf, "table": V.table, "blanket": V.blanket, "billboard": V.billboard, "notices": V.notices, "village_gate": V.village_gate, "lantern": V.lantern, "glow": V.glow,
     "campfire": P.campfire, "campers": P.round_the_fire, "writer": P.writer,
-    "grownup": P.grownup, "grownup_leg": lambda: P.leg(0.92, 0.088, "#3b5545", WOOD_D), "grownup_arm": lambda: P.arm(0.56, 0.062, "#dcb04a", P.SKIN, (-0.12, 0), -1), "grownup_hold": lambda: P.arm(0.56, 0.062, "#e3b850", P.SKIN, palm=(0.25, -1, 0), curl=0.72), "grownup_carry": P.carrying, "grownup_phone": P.phoning,
-    "child": P.child, "child_leg": lambda: P.leg(0.47, 0.062, "#758d62", "#c25f3f"), "child_arm": lambda: P.arm(0.3, 0.043, "#c97b5f", P.KID_SKIN, (0.2, 0)), "child_hold": lambda: P.arm(0.27, 0.043, "#c97b5f", P.KID_SKIN, (0, 0), -1, (0.2, 1, 0), 0.6),
+    "grownup": P.grownup, "grownup_leg": lambda: P.leg(0.92, 0.088, "#3b5545", WOOD_D), "grownup_arm": lambda: P.arm(0.56, 0.062, "#dcb04a", P.SKIN, (-0.12, 0), -1), "grownup_hold": lambda: P.reach(0.48, 0.062, "#e3b850", 1), "grownup_carry": P.carrying, "grownup_phone": P.phoning,
+    "child": P.child, "child_leg": lambda: P.leg(0.47, 0.062, "#758d62", "#c25f3f"), "child_arm": lambda: P.arm(0.3, 0.043, "#c97b5f", P.KID_SKIN, (0.2, 0)), "child_hold": lambda: P.reach(0.21, 0.043, "#c97b5f", -1), "clasped": P.clasped,
 }
 
 # How far to look for what keeps the light out, in metres; and how finely to cut large flat faces for it.
