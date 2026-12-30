@@ -49,7 +49,8 @@
   position: relative;
   overflow: hidden;
   /* A soft morning sky that warms into parchment at the horizon. */
-  background: linear-gradient(180deg, #7fa7bf 0%, #9dbccd 26%, #c3d5d9 48%, #ece6d3 68%, var(--ve-parchment) 84%);
+  --words: calc(clamp(2.45rem, 0.9rem + 5.6vw, 5.5rem) * 3.25 + clamp(2rem, 1rem + 4vw, 4.5rem) + 1.5rem);
+  background: linear-gradient(180deg, #42789b 0, #4a82a4 calc(var(--words) * 0.55), #598eae calc(var(--words) * 0.94), #bdd2da calc(var(--words) + 2.5rem), #ece6d3 82%, var(--ve-parchment) 96%);
   padding-top: clamp(2rem, 1rem + 4vw, 4.5rem);
 }
 .trailheadInner {
@@ -65,10 +66,10 @@
 .trailheadCopy > :not(h1) { max-width: 36rem; }
 @media (max-width: 40rem) {
   /* Room in the sky above the words for the sunrise. */
-  .trailhead { padding-top: 5.25rem; }
+  .trailhead { padding-top: 5.25rem; --words: calc((0.9rem + 5.6vw) * 4.3 + 8rem); }
 }
-/* On the sky the eyebrow and lede move to deeper ink to keep AA contrast. */
-.trailheadCopy :global(.ve-eyebrow) { color: var(--ve-forest-deep); }
+/* The sky is deep behind the headline (`--words` is its foot) so the white letters read, then pales for the lede. */
+.trailheadCopy :global(.ve-eyebrow) { color: #fffdf4; text-shadow: 0 0 3px #2c5a78, 0 0 8px #2c5a78, 0 1px 14px #2c5a78; }
 .trailheadCopy :global(.ve-lede) { color: var(--ve-forest); }
 .trailheadCopy :global(.ve-btn--secondary) { background: rgb(255 253 248 / 0.72); }
 .signpost { justify-self: center; margin-top: var(--ve-space-4); }
@@ -102,7 +103,7 @@
   .trailheadInner { min-height: min(86vh, 800px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: start; }
   /* The cloud headline takes the full width of the sky; the signposts stand in the meadow below. */
   .trailheadCopy { grid-column: 1 / -1; }
-  .trailheadInner > .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
+  .trailheadInner .signpost { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; width: 300px; margin: -5rem 2vw -0.5rem 0; }
   .founderNote { grid-column: 1; align-self: end; margin-bottom: var(--ve-space-5); }
 }
 
@@ -187,7 +188,7 @@
 .table { display: grid; gap: var(--ve-space-6); align-items: center; }
 .tableCopy { display: grid; gap: var(--ve-space-4); max-width: 30rem; }
 .seg { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(255 253 248 / 0.7); border: 1px solid var(--ve-line); }
-.seg button { min-height: 40px; padding: 0.35rem 1rem; border: 0; border-radius: 999px; background: transparent; font: 800 0.9rem/1 var(--ve-font-body); color: var(--ve-clay-ink); cursor: pointer; }
+.seg button { min-height: 44px; padding: 0.35rem 1rem; border: 0; border-radius: 999px; background: transparent; font: 800 0.9rem/1 var(--ve-font-body); color: var(--ve-clay-ink); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ve-forest); color: var(--ve-parchment); }
 .deckWrap { display: grid; justify-items: center; }
 .deck { position: relative; width: min(100%, 340px); min-height: 320px; display: grid; }
@@ -287,6 +288,8 @@
 .phone h3, .phone h4 { color: var(--ve-forest); }
 .phoneBar { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; background: var(--ve-card); border-bottom: 1px solid var(--ve-line); }
 .phoneBar img { width: 120px; height: auto; }
+.phoneMain :global(.ve-eyebrow) { color: var(--ve-sage-ink); }
+.phoneMain :global(.ve-btn--small) { min-height: 44px; }
 .phoneMain { overflow-y: auto; padding: var(--ve-space-4); display: grid; gap: var(--ve-space-4); align-content: start; }
 .phoneNav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ve-card); border-top: 1px solid var(--ve-line); }
 .phoneNav button { min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; border: 0; background: transparent; color: var(--ve-text-muted); font: 800 0.72rem/1.1 var(--ve-font-body); cursor: pointer; }
@@ -296,7 +299,7 @@
 .coming { display: grid; gap: var(--ve-space-2); justify-items: start; padding: var(--ve-space-4); border-radius: 18px; background: var(--ve-forest); color: var(--ve-parchment); }
 .coming h4 { font-size: 1.4rem; color: var(--ve-parchment) !important; }
 .coming p { font-size: 0.9rem; color: var(--ve-on-dark-muted); }
-.coming :global(.ve-eyebrow) { color: var(--ve-honey); }
+.phoneMain .coming :global(.ve-eyebrow) { color: var(--ve-honey); }
 .pcard { display: grid; gap: var(--ve-space-2); padding: var(--ve-space-4); border-radius: 16px; background: var(--ve-card); border: 1px solid var(--ve-line); }
 .pcard h4 { font-size: 1.1rem; }
 .pcardClay { background: var(--ve-clay-tint); }
@@ -336,6 +339,39 @@
   .trailRail ol { position: relative; list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
   .trailLine { position: absolute; left: 21px; top: 22px; bottom: 22px; width: 4px; border-radius: 2px; background: radial-gradient(circle, var(--ve-line-strong) 1.6px, transparent 2px) 0 0 / 4px 10px repeat-y; }
   .trailFill { position: absolute; inset: 0; transform-origin: 50% 0; transform: scaleY(0); background: radial-gradient(circle, var(--ve-honey) 2px, transparent 2.4px) 0 0 / 4px 10px repeat-y; }
+  /* The sun rides beside the trail, clear of the stops. */
+  .trailSky { position: absolute; left: 52px; top: 22px; bottom: 22px; width: 0; z-index: 2; pointer-events: none; }
+  .trailSun {
+    position: absolute;
+    left: 0;
+    top: calc(var(--day, 0) * 100%);
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--ve-honey);
+    box-shadow: 0 0 0 3px rgb(234 198 107 / 0.25), 0 0 14px 4px rgb(234 198 107 / 0.4);
+    pointer-events: none;
+  }
+  /* Warming toward clay as the day goes on. */
+  .trailSun::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ve-clay);
+    opacity: calc(var(--day, 0) * 1.2);
+  }
+  /* Near the end of the page the sun becomes the moon. */
+  .trailMoon {
+    position: absolute;
+    inset: -1px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 70% 30%, transparent 5px, #f7f3e8 5.5px);
+    box-shadow: 0 0 10px 2px rgb(247 243 232 / 0.45);
+    opacity: clamp(0, calc((var(--day, 0) - 0.86) * 9), 1);
+  }
   .trailRail a {
     position: relative;
     display: grid;

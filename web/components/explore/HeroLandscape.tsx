@@ -27,7 +27,7 @@ type Depth = "far" | "mid" | "near";
 type TreeProps = { x: number; y: number; s?: number; fill: string; depth: Depth; flip?: boolean };
 const BARK = "#5b4a3a";
 
-function Wrap({ x, y, s = 1, depth, h, flip, children }: { x: number; y: number; s?: number; depth: Depth; h: number; flip?: boolean; children: React.ReactNode }) {
+export function Wrap({ x, y, s = 1, depth, h, flip, children }: { x: number; y: number; s?: number; depth: Depth; h: number; flip?: boolean; children: React.ReactNode }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <g data-scene="tree" data-wind-tree data-depth={depth} data-h={Math.round(h * s)}>
@@ -38,7 +38,7 @@ function Wrap({ x, y, s = 1, depth, h, flip, children }: { x: number; y: number;
 }
 
 /** Rounded woodland tree: three soft masses of foliage. */
-function RoundTree({ fill, ...p }: TreeProps) {
+export function RoundTree({ fill, ...p }: TreeProps) {
   return (
     <Wrap {...p} h={80}>
       <g data-trunk>
@@ -62,7 +62,7 @@ function RoundTree({ fill, ...p }: TreeProps) {
 }
 
 /** Pine: three tiers, the top one the most lively. */
-function Pine({ fill, ...p }: TreeProps) {
+export function Pine({ fill, ...p }: TreeProps) {
   return (
     <Wrap {...p} h={78}>
       <g data-trunk>
@@ -85,7 +85,7 @@ function Pine({ fill, ...p }: TreeProps) {
 }
 
 /** Oak: a sturdy forked trunk under a broad, lobed crown. */
-function Oak({ fill, ...p }: TreeProps) {
+export function Oak({ fill, ...p }: TreeProps) {
   return (
     <Wrap {...p} h={96}>
       <g data-trunk>
@@ -117,7 +117,7 @@ function Oak({ fill, ...p }: TreeProps) {
 /* ---------- small botanicals ---------- */
 
 /** A tuft of grass; the wind bends it from the root. */
-function Grass({ x, y, s = 1, fill = "#3d5f44" }: { x: number; y: number; s?: number; fill?: string }) {
+export function Grass({ x, y, s = 1, fill = "#3d5f44" }: { x: number; y: number; s?: number; fill?: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <g data-grass>
@@ -130,7 +130,7 @@ function Grass({ x, y, s = 1, fill = "#3d5f44" }: { x: number; y: number; s?: nu
 }
 
 /** A small patch of wildflowers in Curious Woodland colours. */
-function Flowers({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+export function Flowers({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   const blooms: [number, number, string][] = [
     [-8, -9, "var(--ve-clay)"],
     [-1, -13, "var(--ve-honey)"],
@@ -301,7 +301,7 @@ const LIFE: Record<number, React.ReactNode> = {
 };
 
 /* A fine paper grain, rendered once as an image and tiled, so it costs nothing to repaint. */
-const GRAIN =
+export const GRAIN =
   "data:image/svg+xml," +
   encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0.55 -0.12'/></filter><rect width='160' height='160' filter='url(#n)'/></svg>",

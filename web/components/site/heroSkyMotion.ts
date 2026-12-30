@@ -33,6 +33,7 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   // Every cloud's light source (letters and sky clouds share them).
   const lights = Array.from(document.querySelectorAll<SVGFEDistantLightElement>("[data-sun-light]"));
   if (!sky || !sun || !core || !bloom || !haze) return () => {};
+  const stage = sky.closest("[data-journey-stage]");
   const cleanups: (() => void)[] = [];
 
   /* ---------- sunrise ---------- */
@@ -85,7 +86,9 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
     // (which moves the sun a little for parallax) never relights the clouds.
     if (!headline || !lights.length || settled) return;
     const h = headline.getBoundingClientRect(), s = core.getBoundingClientRect();
-    const a = (Math.atan2(s.top + s.height / 2 - (h.top + h.height * 0.45), s.left + s.width / 2 - (h.left + h.width * 0.5)) * 180) / Math.PI;
+    // On the homepage the sky holds still while the headline scrolls away: measure as if it hadn't.
+    const held = stage ? stage.getBoundingClientRect().top - hero.getBoundingClientRect().top : 0;
+    const a = (Math.atan2(s.top - held + s.height / 2 - (h.top + h.height * 0.45), s.left + s.width / 2 - (h.left + h.width * 0.5)) * 180) / Math.PI;
     const e = 24 + 26 * light.rise;
     if (Math.abs(a - az) < 3 && Math.abs(e - el) < 3) return;
     az = a;

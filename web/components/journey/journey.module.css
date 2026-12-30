@@ -1,0 +1,286 @@
+/* One path from the clouds to the lantern (components/journey/Journey.tsx). */
+.journey { position: relative; isolation: isolate; }
+
+/* Back to front: section grounds, the path, clouds on the seams, content. */
+.path { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: clip; }
+.journey :global(.ve-section > .ve-container) { position: relative; z-index: 2; }
+.leg { position: absolute; left: 0; top: 0; overflow: visible; }
+
+.bed { fill: none; stroke: none; }
+.sky .bed { stroke: #fffaf0; stroke-opacity: 0.34; stroke-width: 9; stroke-linecap: round; }
+/* The road: a worn edge under pale sand, moonlit in the wood and at night. */
+.verge, .sand { --road: 42px; --edge: 7px; }
+.verge path, .sand path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.verge path { stroke-width: calc(var(--road) + var(--edge)); }
+.sand path { stroke-width: var(--road); }
+/* Carries straight on from the valley's own road. */
+.verge .first, .sand .first { stroke-linecap: butt; }
+.verge .spur { stroke-width: calc(var(--road) * 0.62 + 6px); }
+.sand .spur { stroke-width: calc(var(--road) * 0.62); }
+.dot { fill: var(--ve-honey); stroke: rgb(122 90 18 / 0.4); stroke-width: 1; opacity: 0.4; transform-box: fill-box; transform-origin: center; scale: 0.55; transition: scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1), opacity 0.3s; }
+.dot.lit { opacity: 1; scale: 1; }
+.sky .dot { fill: #fffdf4; stroke: none; opacity: 0; }
+.sky .dot.lit { opacity: 0.95; }
+.hill .dot { opacity: 0; }
+.hill .dot.lit { opacity: 1; }
+.growth { transform-box: fill-box; transform-origin: 50% 100%; scale: 0; transition: scale 0.7s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.growth.lit { scale: 1; }
+
+/* ---------- the leaf ---------- */
+.leaf { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.leaf svg {
+  position: absolute;
+  width: 50px;
+  max-width: none;
+  height: 56px;
+  left: -25px;
+  top: -28px;
+  overflow: visible;
+  filter: drop-shadow(-3px 7px 5px rgb(36 57 44 / 0.28));
+  animation: flutter 3.6s ease-in-out infinite;
+}
+/* Over the evening sections the leaf catches the lantern light. */
+.leaf svg path { transition: fill 0.5s, stroke 0.5s; }
+.leaf[data-night] svg path { fill: var(--ve-sage); stroke: var(--ve-parchment); }
+.leaf[data-night] svg path:first-child { fill: none; stroke: var(--ve-sage); }
+@keyframes flutter {
+  0%, 100% { transform: rotate(-7deg) scaleX(1); }
+  35% { transform: rotate(5deg) scaleX(0.86); }
+  65% { transform: rotate(9deg) scaleX(1); }
+}
+
+/* ---------- the places side roads lead to ---------- */
+.place { position: absolute; left: -66px; top: -112px; width: 132px; height: 110px; overflow: visible; visibility: hidden; }
+.journey[data-journey-ready] .place { visibility: visible; }
+
+/* ---------- home at the lantern ---------- */
+.arrived { position: relative; }
+.explorers { position: absolute; right: calc(100% + 18px); bottom: 4px; width: 100px; height: 120px; overflow: visible; filter: brightness(0.86) saturate(0.9); }
+
+/* ---------- waymarkers ---------- */
+.stops { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
+.journey[data-journey-ready] .stops { visibility: visible; }
+.stops ol { list-style: none; margin: 0; padding: 0; }
+.stops li { position: absolute; left: 0; top: 0; }
+/* A post staked in the grass beside the fork, with one hand-cut board on it. */
+.stops li::before {
+  content: "";
+  position: absolute;
+  left: 58px;
+  top: -92px;
+  width: 11px;
+  height: 78px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(90deg, #6c4c2e, #9a744c 45%, #6c4c2e);
+  box-shadow: -9px 5px 6px -3px rgb(36 57 44 / 0.35);
+}
+.stops a {
+  position: absolute;
+  right: -76px;
+  top: -86px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.5rem 1.15rem 0.5rem 1.9rem;
+  pointer-events: auto;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #f6ead0;
+  font: 800 1rem/1.2 var(--ve-font-body);
+  rotate: -2deg;
+  transform-origin: 90% 50%;
+  transition: rotate 0.7s cubic-bezier(0.3, 1.9, 0.5, 1), color 0.3s;
+}
+.stops li[data-lit] a { rotate: 1.2deg; }
+.plank {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sb-woodgrain) 0 0 / 240px 60px, linear-gradient(180deg, #8f6a44 0%, #7d5a37 55%, #6c4c2e 100%);
+  clip-path: polygon(18px 0, 100% 3%, 99% 97%, 18px 100%, 0 52%);
+}
+.stops a:hover, .stops a:focus-visible { color: #fffdf4; rotate: -4deg; }
+.stops svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ve-honey); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- one landscape ---------- */
+.journey :global([data-signpost] path[fill="url(#ve-knoll)"]) { fill: #7aa35f; }
+.rise { position: relative; height: clamp(230px, 29vw, 440px); margin-block: -1px; overflow: clip; }
+.rise svg { display: block; width: 100%; height: 100%; }
+/* The grounds are the land now, later in the day the further you walk. Match Rise.tsx.
+   Seams and cloud banks give way to the hills: below the horizon there are no clouds. */
+.journey :global(.ve-section > .ve-hill), .journey :global(.sb-cloudseam) { display: none; }
+.journey :global(#sample-activity) { background: #dfe9cf; padding-top: calc(var(--ve-section-y) + clamp(5rem, 10vw, 9.5rem)); }
+.journey :global(#philosophy) { background: #e7edd2; }
+.journey :global(#philosophy figure) { background: rgb(255 253 248 / 0.62); }
+.journey :global(#week) { background: #f0ecd0; }
+.journey :global(#table) { background: #f6e8c6; }
+.journey :global(#how-it-works) { background: #f6e2c4; }
+.journey :global(#inside), .journey :global(#join) { background: #304d3b; }
+.journey :global(#founders) { background: #f4dccf; }
+.journey :global(#memberships) { background: #f0e3d6; }
+.journey :global(#faq) { background: #dde3d3; }
+
+/* ---------- the opening: head in the clouds ---------- */
+.camp { display: contents; }
+.track { position: absolute; inset: 0; }
+.stage { position: absolute; inset: 0; overflow: clip; }
+.deck { position: absolute; inset: 0; pointer-events: none; display: none; }
+.deckCloud { position: absolute; will-change: transform; }
+.deckCloud svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mist {
+  position: absolute;
+  inset: -12% 0 28%;
+  background: linear-gradient(180deg, transparent, rgb(255 250 240 / 0.75) 26%, rgb(255 252 246 / 0.92) 46%, rgb(255 250 240 / 0.5) 68%, transparent);
+}
+
+/* ---------- the page as one 3D walk (valley3d/) ---------- */
+/* Over the sections' own grounds and scenery, under their content. */
+.film { position: fixed; inset: var(--ve-header-h) 0 auto; height: calc(100lvh - var(--ve-header-h)); z-index: 1; pointer-events: none; visibility: hidden; overflow: clip; contain: strict; }
+.film > * { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.valley3d { width: 100%; height: 100%; }
+.journey[data-film] .film { visibility: visible; }
+.journey[data-film] .valley3d { opacity: 1; visibility: visible; }
+/* The horizon of each sky is the colour of the haze at that hour (film.ts, DAY). */
+.skyDay { background: linear-gradient(180deg, #5f9abc 0, #8fbccd 20%, #c4dbdd 42%, #dbe6dc 60%); }
+.skyGolden { background: linear-gradient(180deg, #8fb4bd 0, #cfd5bd 22%, #f0dfb8 46%); }
+.skyDusk { background: linear-gradient(180deg, #67749f 0, #a98fa9 22%, #dfb9ae 48%); }
+.skyNight {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 27% 7%, #fff8e6, transparent), radial-gradient(2px 2px at 41% 19%, #fff8e6, transparent),
+    radial-gradient(1.5px 1.5px at 56% 9%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 69% 22%, #fff8e6, transparent), radial-gradient(2px 2px at 83% 11%, #fff8e6, transparent), radial-gradient(1.5px 1.5px at 93% 25%, #fff8e6, transparent),
+    linear-gradient(180deg, #14253b 0, #26405a 26%, #3e5468 52%);
+}
+.filmVeil { background: #e9eee0; }
+.filmVeil[data-night] { background: #26402f; }
+/* On a wide window the scene shows at both sides of what you are reading. */
+@media (min-width: 75rem) {
+  .filmPage { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000 max(5rem, calc(50vw - 38rem)), #000 calc(100% - max(5rem, calc(50vw - 38rem))), rgb(0 0 0 / 0.25)); }
+}
+/*
+  Room to walk between the sections, and the way a section holds still while
+  it comes and goes: its content sticks, between a lead before it and a tail
+  after it. The browser does that itself, in step with the scroll, so nothing
+  shakes. --pin is set by valley3d/stage.ts: the space above content that is
+  shorter than the window, or minus what does not fit of content that is taller.
+*/
+.journey[data-film] { --view: calc(100svh - var(--ve-header-h)); --lead: 32svh; --stay: 30svh; --tail: 32svh; }
+.journey[data-film] .rise { height: 44svh; visibility: hidden; }
+.journey[data-film] :global(.ve-section) {
+  display: block;
+  margin: 0;
+  padding-block: 0;
+  overflow: visible;
+  scroll-margin-top: calc(-1 * var(--lead));
+  min-height: calc(var(--lead) + var(--view) + var(--stay) + var(--tail));
+}
+.journey[data-film] :global(.ve-section)::before, .journey[data-film] :global(.ve-section)::after { content: ""; display: block; position: static; height: var(--lead); background: none; }
+.journey[data-film] :global(.ve-section)::after { height: calc(var(--stay) + var(--tail)); }
+.journey[data-film] :global(.ve-section > .ve-container) { position: sticky; top: calc(var(--ve-header-h) + var(--pin, 0px)); bottom: var(--pin, 0px); padding-block: clamp(1.5rem, 4svh, 3rem); }
+.journey[data-film] :global(.ve-section > :not(.ve-container)) { display: none; }
+.journey[data-film] :global(#sample-activity) { margin-top: 74svh; padding-block: 0; }
+.journey[data-film] :global(#join) { --tail: 0px; }
+.journey[data-film] .path, .journey[data-film] .deck { visibility: hidden; }
+.journey[data-film] :global([data-journey-land]), .journey[data-film] :global([data-walk]) { visibility: hidden !important; }
+.journey[data-film][data-down] .stage { visibility: hidden; }
+.journey[data-film] :global([data-journey-end]) { filter: none; }
+/* The two explorers stand under the lantern in the scene itself. */
+.journey[data-film] .explorers { display: none; }
+.journey[data-film] .camp { transform: none !important; }
+/* The boards are part of the scene; the links lie over them. */
+.journey[data-film] :global([data-signpost] > svg) { display: none; }
+.journey[data-film] :global([data-signpost] li) { inset: auto; rotate: none; animation: none; }
+.journey[data-film] :global([data-signpost] li a) { position: absolute; inset: 0; min-height: 0; padding: 0; }
+.journey[data-film] :global([data-signpost] li a > *) { opacity: 0; }
+/* The waymarkers become a small trail at the edge of the window. */
+.journey[data-film] .stops { display: none; }
+@media (min-width: 75rem) {
+  .journey[data-film] .stops { display: block; position: fixed; inset: 50% auto auto 1.1rem; translate: 0 -50%; z-index: 3; }
+  .journey[data-film] .stops ol { display: grid; }
+  .journey[data-film] .stops li { position: relative; transform: none !important; height: 40px; width: 40px; }
+  .journey[data-film] .stops li::before { left: 14px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 2px rgb(36 57 44 / 0.55); transition: scale 0.3s, background 0.3s; }
+  .journey[data-film] .stops li[data-lit]::before { background: var(--ve-honey); scale: 1.35; }
+  .journey[data-film] .stops a { inset: 0 auto auto 0; min-height: 40px; min-width: 40px; padding: 0; rotate: none; }
+  .journey[data-film] .stops a > svg, .journey[data-film] .stops .plank { display: none; }
+  .journey[data-film] .stops .stopLabel { margin-left: 40px; padding: 0.35rem 0.8rem; border-radius: 0.6rem; background: #6c4c2e; opacity: 0; translate: -6px; transition: opacity 0.2s, translate 0.2s; }
+  .journey[data-film] .stops a:hover .stopLabel, .journey[data-film] .stops a:focus-visible .stopLabel { opacity: 1; translate: 0; }
+}
+/* On a phone the founders' note hangs at the top, clear of the signpost. */
+@media (max-width: 45rem) {
+  .journey[data-film] :global([data-camp]) { height: calc(var(--stage) - var(--ve-space-6) - 1rem); align-content: space-between; }
+  .journey[data-film] :global([data-camp] > [data-signpost]) { zoom: 1 !important; }
+}
+
+/* The lantern lights when the leaf comes home. */
+.journey :global([data-journey-end]) { transition: filter 1.2s, scale 0.9s cubic-bezier(0.3, 1.7, 0.5, 1); filter: brightness(0.72) saturate(0.7); }
+.journey :global([data-journey-end][data-lit]) { filter: drop-shadow(0 0 26px rgb(255 224 140 / 0.85)); scale: 1.08; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The scene holds still in the window while you come down through it. */
+  .journey { --stage: calc(100svh - var(--ve-header-h)); --fall: 135svh; --walk: 110svh; --linger: 0px; --descent: calc(var(--fall) + var(--walk) + var(--linger)); }
+  .journey[data-film] { --linger: 28svh; }
+  .journey :global([data-hero]) { overflow: clip; min-height: 0; padding-top: 0; height: max(calc(var(--stage) + var(--descent)), 78rem); background: none; }
+  .stage { position: sticky; inset: auto; top: var(--ve-header-h); height: var(--stage); background: linear-gradient(180deg, #42789b 0, #4a82a4 calc(var(--words) * 0.55), #598eae calc(var(--words) * 0.94), #bdd2da calc(var(--words) + 2.5rem), #ece6d3 86%, var(--ve-parchment) 98%); }
+  .journey :global([data-journey-land]) { height: 88%; will-change: transform; transform: translateY(104%); }
+  .deck { display: block; inset: calc(var(--stage) * 0.72) 0 auto; height: var(--fall); }
+  .deckFront { z-index: 1; }
+  /* Words up in the sky; the signpost and the founders' note down in the valley. */
+  .heroInner { height: 100%; padding-top: clamp(2.25rem, 1rem + 4vw, 4rem); grid-template-rows: auto 1fr auto; align-items: start; z-index: 2; pointer-events: none; }
+  .heroInner > * { pointer-events: auto; }
+  .camp :global([data-signpost]) { align-self: end; }
+  /* Waiting at the end of the walk: held at the foot of the scene until you get there. */
+  .journey[data-journey-ready] .camp {
+    position: sticky;
+    bottom: var(--ve-space-6);
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    align-self: end;
+    display: grid;
+    gap: inherit;
+    transform-origin: 0 0;
+    transition: opacity 0.25s;
+  }
+  .heroInner > :global([data-hero-copy]) { grid-row: 1; grid-column: 1 / -1; }
+  .camp[data-away] { opacity: 0; pointer-events: none !important; }
+  .camp > :global([data-hero-card]) { transition: opacity 0.35s; }
+  .camp > :global([data-hero-card][data-away]) { opacity: 0; }
+  .walkTrack { z-index: 3; pointer-events: none; }
+  .walk { position: sticky; top: var(--ve-header-h); height: var(--stage); overflow: clip; visibility: hidden; }
+  .walk svg { display: block; }
+}
+@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+  .journey[data-journey-ready] .camp { grid-template-columns: minmax(0, 1fr) auto; }
+  .journey[data-journey-ready] .camp :global([data-signpost]) { grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaf { display: none; }
+  /* One still view: the words in the sky, and the valley and its signpost below them. */
+  .journey :global([data-hero]) { min-height: calc(30rem + 40vw); }
+  .journey :global([data-journey-land]) { height: clamp(34rem, 53vw, 60rem); }
+  .heroInner { min-height: inherit; grid-template-rows: auto 1fr auto; align-items: start; }
+  .camp :global([data-signpost]) { align-self: end; }
+  .walkTrack { display: none; }
+  .sky, .hill { visibility: hidden; }
+  .dot, .growth, .stops a { transition: none; }
+}
+@media (max-width: 45rem) {
+  .verge, .sand { --road: 16px; --edge: 3px; }
+  .leaf svg { width: 38px; height: 43px; left: -19px; top: -21px; transition: scale 0.4s; }
+  /* Beside a section there is only a narrow verge to fly in. */
+  .leaf[data-verge] svg { scale: 0.7; }
+  .place { left: -46px; top: -77px; width: 92px; height: 77px; }
+  .explorers { width: 80px; height: 96px; right: auto; left: calc(100% + 8px); }
+  .stops a { font-size: 0.9375rem; padding-inline: 1.6rem 1rem; }
+  .deckCloud { min-width: 78%; }
+  /* Room in the sky above the words for the sunrise, as in the hero itself. */
+  .journey .heroInner { padding-top: 5.25rem; }
+  /* Higher hills, so the signpost stands on them. */
+  @media (prefers-reduced-motion: no-preference) {
+    .journey { --fall: 120svh; --walk: 95svh; }
+    .journey :global([data-journey-land]) { height: 86%; }
+    /* The note hangs in the sky, so the road, the walkers and a smaller signpost have the ground. */
+    .camp > :global([data-hero-card]) { order: -1; }
+    .camp > :global([data-signpost]) { zoom: 0.8; justify-self: end; margin-right: -0.5rem; }
+    .camp > :global([data-signpost] a) { min-height: 56px; }
+  }
+}

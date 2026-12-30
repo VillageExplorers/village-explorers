@@ -36,7 +36,7 @@ export function InsideYourVillage() {
   const card = tableCards[1];
 
   return (
-    <Section id="inside" ground="forest" hill={3} labelledBy="inside-title">
+    <Section id="inside" ground="forest" hill={3} time="dusk" labelledBy="inside-title">
       <div className={styles.inside}>
         <header className={styles.insideHead}>
           <p className="ve-eyebrow">Inside your village</p>

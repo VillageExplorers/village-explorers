@@ -125,7 +125,7 @@ export async function HowItWorks({ asPage = false }: { asPage?: boolean }) {
 export async function Founders({ asPage = false }: { asPage?: boolean }) {
   const { founders } = await siteContent();
   return (
-    <Section id="founders" ground="clay" hill={asPage ? undefined : 3} labelledBy="founders-title">
+    <Section id="founders" ground="clay" hill={asPage ? undefined : 3} time={asPage ? undefined : "dusk"} clouds={!asPage} labelledBy="founders-title">
       <SectionHead
         as={asPage ? "h1" : "h2"}
         eyebrow="Meet the founders"
@@ -187,7 +187,7 @@ export async function Founders({ asPage = false }: { asPage?: boolean }) {
 export async function MembershipPreview({ asPage = false }: { asPage?: boolean }) {
   const { memberships } = await siteContent();
   return (
-    <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} labelledBy="membership-title">
+    <Section id="memberships" ground="parchment" hill={asPage ? undefined : 1} time={asPage ? undefined : "dusk"} labelledBy="membership-title">
       <div className={styles.memberGrid}>
         <div className={styles.memberIntro}>
         <SectionHead
@@ -236,7 +236,7 @@ export async function Faq({ asPage = false, limit }: { asPage?: boolean; limit?:
   const { faqs } = await siteContent();
   const items = limit ? faqs.items.slice(0, limit) : faqs.items;
   return (
-    <Section id="faq" ground="sage" hill={asPage ? undefined : 2} labelledBy="faq-title">
+    <Section id="faq" ground="sage" hill={asPage ? undefined : 2} time={asPage ? undefined : "dusk"} labelledBy="faq-title">
       <div className={styles.faqGrid}>
         <SectionHead
           as={asPage ? "h1" : "h2"}

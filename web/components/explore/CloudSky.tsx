@@ -12,8 +12,10 @@ import styles from "./cloudSky.module.css";
   sky, the clouds and the lettering warm and cool together. Without script or
   with reduced motion --sunlight stays at 1: the finished, sunlit sky.
 
-  Reserved for the hero. Every other heading on the site keeps the regular
-  Fraunces / Nunito Sans typography.
+  The cloud lettering is reserved for the hero. Every other heading on the
+  site keeps the regular Fraunces / Nunito Sans typography. The rest of the
+  page borrows the hero's cloud banks and lighting (components/storybook/
+  DaySky.tsx), relit for the time of day each section stands for.
 */
 
 const f = (n: number) => +n.toFixed(1);
@@ -27,7 +29,7 @@ const f = (n: number) => +n.toFixed(1);
   side (upper right) and tints it: soft blue-grey in the shade, cream to warm
   white in the light. A faint ambient shadow sits underneath.
 */
-type Light = {
+export type Light = {
   id: string;
   blur: number; // pillow softness, in drawing units
   height: number; // how domed the surface looks
@@ -36,10 +38,15 @@ type Light = {
   light: [number, number, number];
   spec?: number; // sunlit sheen
   shadow: number; // ambient shadow strength
+  /** A light that keeps its own direction (not steered by the hero's sun). */
+  sun?: { azimuth: number; elevation: number };
+  shadowColor?: string;
 };
 const table = (l: Light, c: 0 | 1 | 2) => `${l.shade[c]} ${l.mid[c]} ${l.light[c]} ${Math.min(1, l.light[c] + 0.02)}`;
 
-function CloudFilter(l: Light) {
+export function CloudFilter(l: Light) {
+  const aim = l.sun ? { azimuth: l.sun.azimuth, elevation: l.sun.elevation } : { "data-sun-light": true, azimuth: -22, elevation: 48 };
+  const sheenAim = l.sun ? { azimuth: l.sun.azimuth, elevation: l.sun.elevation + 6 } : { "data-sun-light": true, "data-sheen": true, azimuth: -22, elevation: 54 };
   return (
     <filter key={l.id} id={l.id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
       <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="domes" />
@@ -47,7 +54,7 @@ function CloudFilter(l: Light) {
       <feGaussianBlur in="domes" stdDeviation={f(l.blur * 0.55)} result="billow" />
       <feComposite in="pillow" in2="billow" operator="arithmetic" k2="0.5" k3="0.62" result="surface" />
       <feDiffuseLighting in="surface" surfaceScale={l.height} diffuseConstant="1.12" lightingColor="#ffffff" result="diffuse">
-        <feDistantLight data-sun-light azimuth="-22" elevation="48" />
+        <feDistantLight {...aim} />
       </feDiffuseLighting>
       <feComponentTransfer in="diffuse" result="tint">
         <feFuncR type="table" tableValues={table(l, 0)} />
@@ -58,7 +65,7 @@ function CloudFilter(l: Light) {
       {l.spec ? (
         <>
           <feSpecularLighting in="surface" surfaceScale={l.height} specularConstant={l.spec} specularExponent="16" lightingColor="#fff1cf" result="sheen">
-            <feDistantLight data-sun-light data-sheen azimuth="-22" elevation="54" />
+            <feDistantLight {...sheenAim} />
           </feSpecularLighting>
           <feComposite in="sheen" in2="SourceAlpha" operator="in" result="sheenIn" />
           <feComposite in="sheenIn" in2="body" operator="arithmetic" k2="0.45" k3="1" result="lit" />
@@ -70,7 +77,7 @@ function CloudFilter(l: Light) {
       )}
       <feGaussianBlur in="SourceAlpha" stdDeviation={f(l.blur * 1.6)} result="sb" />
       <feOffset in="sb" dy={f(l.blur * 1.2)} result="so" />
-      <feFlood floodColor="#5d7c95" floodOpacity={l.shadow} />
+      <feFlood floodColor={l.shadowColor ?? "#5d7c95"} floodOpacity={l.shadow} />
       <feComposite in2="so" operator="in" result="shadow" />
       <feMerge>
         <feMergeNode in="shadow" />
@@ -91,8 +98,10 @@ type Tones = Pick<Light, "shade" | "mid" | "light">;
 const tones = (t: typeof DAWN | typeof SUN): Tones => ({ shade: [...t.shade], mid: [...t.mid], light: [...t.light] });
 const BANK_DAWN: Light = { id: "ve-cb-dawn", blur: 3.2, height: 8, ...tones(DAWN), shadow: 0.1 };
 const BANK_SUN: Light = { id: "ve-cb-sun", blur: 3.2, height: 8, ...tones(SUN), spec: 0.32, shadow: 0.08 };
-const LETTER_DAWN: Light = { ...BANK_DAWN, id: "ve-cl-dawn", blur: 2.6, height: 6.5 };
-const LETTER_SUN: Light = { ...BANK_SUN, id: "ve-cl-sun", blur: 2.6, height: 6.5 };
+// A deeper edge of shade under the letters, so the words stand clear of the sky.
+const EDGE = { shadow: 0.55, shadowColor: "#1f4a66" } as const;
+const LETTER_DAWN: Light = { ...BANK_DAWN, ...EDGE, id: "ve-cl-dawn", blur: 2.6, height: 6.5 };
+const LETTER_SUN: Light = { ...BANK_SUN, ...EDGE, id: "ve-cl-sun", blur: 2.6, height: 6.5 };
 
 /* ---------- geometry ---------- */
 
