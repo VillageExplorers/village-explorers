@@ -5,7 +5,7 @@ import type { createFolk } from "./folk";
 export function createCrew(single: (name: string) => THREE.Object3D, journal: THREE.Object3D, phone: THREE.Object3D, folk: ReturnType<typeof createFolk>) {
   const crew = new THREE.Group(), grown = new THREE.Group(), kid = new THREE.Group();
   grown.position.x = -0.4;
-  kid.position.x = 0.385;
+  kid.position.x = 0.43;
   crew.add(grown, kid);
   const part = (name: string, x: number, y: number, parent: THREE.Object3D) => {
     const g = single(name);
@@ -17,12 +17,23 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
   folk.dress(part("child", 0, 0, kid), "child");
   const legs = [part("grownup_leg", -0.1, 0.95, grown), part("grownup_leg", 0.1, 0.95, grown), part("child_leg", -0.07, 0.5, kid), part("child_leg", 0.07, 0.5, kid)];
   const arms = [part("grownup_arm", -0.21, 1.4, grown), part("child_arm", 0.14, 0.79, kid)];
-  const holds = [part("grownup_hold", 0.21, 1.4, grown), part("child_hold", -0.14, 0.79, kid)];
+  // Hand in hand: the two hands are one piece, and both arms reach for it wherever the walk has taken the shoulders.
+  const hands = part("clasped", 0, 0, crew);
+  const holds = [
+    { arm: part("grownup_hold", 0, 0, crew), body: grown, at: new THREE.Vector3(0.21, 1.4, 0), wrist: new THREE.Vector3(-0.012, 0.098, 0), long: 0.48 },
+    { arm: part("child_hold", 0, 0, crew), body: kid, at: new THREE.Vector3(-0.14, 0.79, 0), wrist: new THREE.Vector3(0.066, -0.012, 0.004), long: 0.21 },
+  ];
+  const down = new THREE.Vector3(0, -1, 0), to = new THREE.Vector3();
+  const join = (swing: number) => {
+    hands.position.set(0.035, 0.87 + (grown.position.y + kid.position.y) / 2, -swing);
+    for (const h of holds) {
+      h.arm.position.copy(h.at).applyQuaternion(h.body.quaternion).add(h.body.position);
+      to.copy(hands.position).add(h.wrist).sub(h.arm.position);
+      h.arm.scale.y = to.length() / h.long;
+      h.arm.quaternion.setFromUnitVectors(down, to.normalize());
+    }
+  };
   const carry = part("grownup_carry", -0.21, 1.4, grown), calling = part("grownup_phone", -0.21, 1.4, grown);
-  // Hand in hand: both arms reach for the same point between them.
-  const aim = (g: THREE.Object3D, x: number, y: number) => g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(x, y, 0).normalize());
-  aim(holds[0], 0.22, -0.54);
-  aim(holds[1], -0.25, 0.07);
   // Held out and tipped up towards the face, a little to the side so there is a view over the shoulder.
   journal.position.set(-0.3, 1.235, -0.46);
   phone.position.set(-0.19, 1.31, -0.375);
@@ -72,12 +83,14 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
       grown.rotation.z = Math.sin(step) * 0.022 * pace + Math.sin(clock * 0.6) * 0.009 * idle * (1 - reading);
       kid.rotation.z = Math.sin(step * 1.45) * 0.035 * pace + Math.sin(clock * 1.15) * 0.03 * idle;
       arms[1].rotation.x += Math.sin(clock * 1.7) * 0.16 * idle;
+      join(Math.sin(step) * 0.05 * pace);
       folk.walkers(clock, reading);
     },
     /** Standing still, for working out where the camera goes. */
     still() {
       grown.position.y = kid.position.y = 0.05;
       grown.rotation.z = kid.rotation.z = 0;
+      join(0);
     },
   };
 }
