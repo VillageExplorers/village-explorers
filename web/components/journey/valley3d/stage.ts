@@ -1,5 +1,6 @@
 import { clamp, glide, ramp } from "./ease";
 import { FILM, HOLD, SECTIONS } from "./film";
+import { modelBytes } from "./model";
 import type { Valley3D } from "./scene";
 import type { Words } from "./stops";
 
@@ -27,12 +28,6 @@ const canRun = () => {
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
   return Boolean(gl);
 };
-const quiet = () =>
-  new Promise<void>((go) => {
-    const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(() => go(), { timeout: 1500 }) : setTimeout(go, 300));
-    if (document.readyState === "complete") idle();
-    else addEventListener("load", idle, { once: true });
-  });
 const picture = (src: string) =>
   new Promise<HTMLImageElement>((go) => {
     const img = new Image();
@@ -48,8 +43,11 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
   const hero = get("[data-hero]"), stage = get("[data-journey-stage]"), deck = get("[data-journey-deck]");
   const camp = get("[data-camp]"), sign = get("[data-signpost]"), note = get("[data-hero-card]");
   if (!layer || !canvas || !page || !veil || !hero || !stage || !deck || !camp || !sign || !canRun()) return null;
-  // The words and pictures of the page come first.
-  await Promise.all([quiet(), document.fonts?.ready]);
+  // Everything it needs starts on its way at once; the boards are lettered in the page's own type.
+  const code = import("./scene"), model = modelBytes();
+  code.catch(() => {});
+  model.catch(() => {});
+  await document.fonts?.ready;
   if (!live()) return null;
 
   const links = Array.from(sign.querySelectorAll<HTMLAnchorElement>("li a"));
@@ -60,13 +58,14 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     const words: Words = {};
     for (const { id, stop } of SECTIONS) words[stop] = document.getElementById(id)?.querySelector("h2")?.textContent?.trim();
     const h2 = root.querySelector("h2");
-    const [{ createValley }, ...photos] = await Promise.all([import("./scene"), ...Array.from(hero.querySelectorAll<HTMLImageElement>("[data-hero-card] img"), (i) => picture(i.src))]);
+    const [{ createValley }, ...photos] = await Promise.all([code, ...Array.from(hero.querySelectorAll<HTMLImageElement>("[data-hero-card] img"), (i) => picture(i.src))]);
     valley = await createValley(canvas, {
       signs: links.map((a) => a.textContent!.trim()),
       words,
       fonts: { head: h2 ? getComputedStyle(h2).fontFamily : "serif", body: getComputedStyle(document.body).fontFamily },
       photos,
       small,
+      model,
     });
   } catch (e) {
     console.warn("The 3D walk could not start; the drawn page stays.", e);
@@ -82,8 +81,9 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     valley.resize(canvas.clientWidth, canvas.clientHeight, density);
   };
   fit();
-  await valley.warm();
-  valley.draw(-1, 0);
+  // At the top there is only sky to draw; the land follows while the headline is being read.
+  await valley.ready(scrollY > innerHeight * 0.15);
+  valley.draw(-2, 0);
   if (!live()) {
     valley.stop();
     return null;

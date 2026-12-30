@@ -5,8 +5,9 @@ import { createBlocks } from "./blocks";
 import { createCrew } from "./crew";
 import { clamp, evenly, ramp, smooth, track } from "./ease";
 import { DAY, FILM, FOLLOW, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Stop } from "./film";
+import { createFolk, type Joint } from "./folk";
 import { createGround, type GroundData, type Line } from "./ground";
-import { cloudUrl, handUrl, modelBytes } from "./model";
+import { cloudUrl, handUrl } from "./model";
 import { createPaint } from "./paint";
 import { cover, faces, type Fonts, type Pose, type Surface, type Words } from "./stops";
 
@@ -22,9 +23,11 @@ import { cover, faces, type Fonts, type Pose, type Surface, type Words } from ".
 */
 type Place = [x: number, y: number, z: number, turn: number, size: number];
 type Board = { name: string; length: number; height: number; left: boolean; z: number; tilt: number };
-type Layout = { places: Record<string, Place[]>; ones: Record<string, Place>; road: Line; sides: Line[]; ground: GroundData; boards: Board[] };
+type Layout = { joints: Joint[]; places: Record<string, Place[]>; ones: Record<string, Place>; road: Line; sides: Line[]; ground: GroundData; boards: Board[] };
 export type Box = { x: number; y: number; w: number; h: number };
-export type Script = { signs: string[]; words: Words; fonts: Omit<Fonts, "hand">; photos: HTMLImageElement[]; small: boolean };
+export type Script = { signs: string[]; words: Words; fonts: Omit<Fonts, "hand">; photos: HTMLImageElement[]; small: boolean; model: Promise<ArrayBuffer> };
+/** Lets the page move between two pieces of work. */
+const breathe = () => new Promise<void>((go) => setTimeout(go));
 
 const SWAYS: Record<string, number> = { oak: 0.02, roundtree: 0.026, pine: 0.018, oak_near: 0.012, roundtree_near: 0.016, pine_near: 0.012, bush: 0.03, grass: 0.26, flower_clay: 0.2, flower_honey: 0.2, flower_cream: 0.2 };
 /** Small things are only drawn this near, in metres. */
@@ -45,9 +48,9 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const { small } = script;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   const loader = new THREE.TextureLoader();
-  const [bytes, ...clouds] = await Promise.all([modelBytes(), ...([1, 2, 3, 4] as const).map((n) => loader.loadAsync(cloudUrl(n)))]);
   // Without the handwriting the pages are written in the site's own type.
-  const hand = await new FontFace("Explorer Hand", `url(${handUrl()})`).load().then((f) => (document.fonts.add(f), `"Explorer Hand", ${script.fonts.body}`), () => script.fonts.body);
+  const written = new FontFace("Explorer Hand", `url(${handUrl()})`).load().then((f) => (document.fonts.add(f), `"Explorer Hand", ${script.fonts.body}`), () => script.fonts.body);
+  const [bytes, hand, ...clouds] = await Promise.all([script.model, written, ...([1, 2, 3, 4] as const).map((n) => loader.loadAsync(cloudUrl(n)))]);
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "");
   const layout: Layout = JSON.parse((gltf.scene.userData.valley ?? gltf.userData.valley) as string);
   const models = new Map<string, THREE.Mesh>();
@@ -76,13 +79,15 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   scene.add(lamp);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // Only what stands still casts a shadow, so shadows are worked out once.
+  // Only what stands still casts a shadow, so shadows are worked out once (draw).
   renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
 
+  await breathe();
   const paint = createPaint();
   const ground = createGround(layout.ground, layout.road, layout.sides, paint);
   scene.add(ground.group);
+
+  await breathe();
 
   // Models are packed small; back to metres, so the breeze and the grain of things can go by real size.
   const metres = new Map<string, THREE.BufferGeometry>();
@@ -114,6 +119,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     scene.add(o);
     return o;
   };
+
+  const folk = createFolk(layout.joints, (name) => single(name));
 
   /* ---------- trees, houses, grass ---------- */
   const dice = random(7);
@@ -160,7 +167,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     }
   }
   for (const [name, place] of Object.entries(layout.ones)) if (name !== "glow") {
-    const o = stand(single(name), place);
+    const o = stand(name === "campers" || name === "writer" ? folk.dress(single(name), name) : single(name), place);
     if (REACH[name]) near.push({ mesh: o, z: -place[1], reach: REACH[name] });
   }
   const flame = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2 });
@@ -171,6 +178,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   wheel.position.set(0, 5.05, 1.62);
   sails.add(wheel);
   stand(sails, layout.ones.windmill);
+
+  await breathe();
 
   /* ---------- the signpost, lettered with the page's own links ---------- */
   const [sx, sy, sz] = layout.ones.sign;
@@ -202,7 +211,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
 
   /* ---------- what the camera closes in on ---------- */
   const read = faces(script.words, { ...script.fonts, hand }, script.photos, small);
-  const crew = createCrew((name) => single(name, paint.of(shape(name)), false), read.journal, read.phone);
+  await breathe();
+  const crew = createCrew((name) => single(name, paint.of(shape(name)), false), read.journal, read.phone, folk);
   scene.add(crew.group);
   const fix = (o: THREE.Object3D, name: string, x: number, y: number, z: number, tilt = 0, turn = 0) => {
     // Given in the model's own frame: x across, y towards its back, z up.
@@ -215,11 +225,15 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   fix(read.poster, "billboard", 0, -0.045, 4.3);
   fix(read.members, "notices", -1.375, -0.075, 1.72);
   fix(read.questions, "notices", 1.375, -0.075, 1.72);
-  fix(read.notebook, "writer", 0, 0.42, 0.665, -1.05, Math.PI);
+  // On the writer's knees, tipped towards them (people.py, PAGE).
+  fix(read.notebook, "writer", 0, 0.43, 0.655, -1.266);
   // The dinner card is held up by the one with the headscarf (people.py, round_the_fire).
   {
     const a = 0.95, mum = new THREE.Vector2(0, -1.75 + 0.5).rotateAround(new THREE.Vector2(), a);
     fix(read.card, "campers", mum.x, mum.y, 1.0, -0.16, a + Math.PI);
+    // It moves with the arms that hold it.
+    scene.updateMatrixWorld(true);
+    folk.turn("campers_mum_arms")!.attach(read.card);
   }
   const flat = (name: string, x: number, y: number, z: number, tilt = 0) => {
     const o = new THREE.Object3D();
@@ -238,6 +252,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     questions: { on: read.questions, w: 2.34, h: 1.64 },
   };
 
+  await breathe();
   const blocks = createBlocks(scene, ground.land, ground.height, script.fonts.body);
 
   /* ---------- birds, smoke, the fire, the clouds ---------- */
@@ -309,6 +324,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
   const paced = (t: number) => pace.find((p) => t > p.from && t < p.to)?.at(t) ?? t;
 
   const direct = () => {
+    folk.still();
+    scene.updateMatrixWorld(true);
     const clip = Math.max(camera.aspect, 0.4);
     const pose = (stop: Stop): Pose => {
       if (stop === "arrive") {
@@ -400,6 +417,30 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
   };
 
+  /* ---------- what the graphics card has not had yet ---------- */
+  const toSend: (() => void)[] = [], glimpse = new THREE.PerspectiveCamera(), ALONE = 5;
+  glimpse.layers.set(ALONE);
+  scene.traverse((o) => (o as THREE.Light).isLight && o.layers.enable(ALONE));
+  let shaded = false;
+  /** Draws one thing by itself, tiny. */
+  const first = (o: THREE.Object3D) => {
+    const hidden: THREE.Object3D[] = [], culled = o.frustumCulled;
+    for (let up: THREE.Object3D | null = o; up; up = up.parent) if (!up.visible) hidden.push(up), (up.visible = true);
+    o.layers.enable(ALONE);
+    o.frustumCulled = false;
+    renderer.render(scene, glimpse);
+    o.frustumCulled = culled;
+    o.layers.disable(ALONE);
+    hidden.forEach((h) => (h.visible = false));
+  };
+  /** Right before a frame is drawn, so that what it leaves on the canvas is never seen. */
+  const send = (ms: number) => {
+    const began = performance.now();
+    renderer.setViewport(0, 0, 8, 8);
+    while (toSend.length && performance.now() - began < ms) toSend.shift()!();
+    renderer.setViewport(0, 0, W, H);
+  };
+
   let clock = 0, now = -2;
   const draw = (scroll: number, dt: number) => {
     const t = paced(scroll);
@@ -440,6 +481,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     crew.group.rotation.y = crew.group.rotation.y * (1 - reading) - 0.42 * reading;
     crew.hold(t > 2.3 && t < 3.66 ? "journal" : t > 4.7 && t < 6.66 ? "phone" : null);
     crew.move(d, reading, clock, dt);
+    if (t > 2.2 && t < 5.7) folk.fire(clock, ramp(t, 3.74, 3.86) * (1 - ramp(t, 4 + HOLD, 4.32)));
+    if (t > 2.2 && t < 5.7) folk.writer(clock);
     crew.group.visible = t > -1.9 && t < 10.4;
 
     birds.forEach(({ g, l, r, flock, i }) => {
@@ -484,6 +527,9 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     });
     for (const n of near) n.mesh.visible = Math.abs(n.z - camera.position.z) < n.reach !== !!n.beyond;
     blocks.update(t > HOLD + 0.35 ? -1 : t + 1, dt);
+    if (toSend.length) send(5);
+    // Shadows are worked out once: when everything is there, or before the land comes into view.
+    if (!shaded && (!toSend.length || t > -1.8)) renderer.shadowMap.needsUpdate = shaded = true;
     renderer.render(scene, camera);
   };
 
@@ -502,23 +548,24 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
       direct();
     },
     draw,
-    /** Get every material and texture ready before it is first seen. */
-    async warm() {
+    /**
+     * Get every material ready, which is enough for the sky at the top of the
+     * page. The rest goes to the graphics card a little with each frame
+     * (send), or all of it now, for someone who is already further down.
+     */
+    async ready(all: boolean) {
       await renderer.compileAsync(scene, camera);
-      // Draw everything there is once, tiny, so nothing has to be sent to the graphics card in mid-walk.
-      const kept: THREE.Object3D[] = [], hidden: THREE.Object3D[] = [];
+      const maps = new Set<THREE.Texture>();
       scene.traverse((o) => {
-        if (o.frustumCulled) kept.push(o);
-        if (!o.visible) hidden.push(o);
-        o.frustumCulled = false;
-        o.visible = true;
-        for (const m of [(o as THREE.Mesh).material].flat()) for (const map of m ? [(m as THREE.MeshBasicMaterial).map, (m as THREE.MeshBasicMaterial).alphaMap] : []) if (map) renderer.initTexture(map);
+        if (!(o as THREE.Mesh).isMesh) return;
+        for (const m of [(o as THREE.Mesh).material].flat() as THREE.MeshBasicMaterial[]) for (const map of [m.map, m.alphaMap]) if (map) maps.add(map);
+        toSend.push(() => first(o));
       });
-      renderer.setViewport(0, 0, 8, 8);
-      renderer.render(scene, camera);
-      renderer.setViewport(0, 0, W, H);
-      kept.forEach((o) => (o.frustumCulled = true));
-      hidden.forEach((o) => (o.visible = false));
+      toSend.unshift(...Array.from(maps, (map) => () => renderer.initTexture(map)));
+      while (all && toSend.length) {
+        send(12);
+        await breathe();
+      }
     },
     rock: (i: number) => (boards[i].rock = 1),
     /** The letter block at a point of the window; -1 for none. */

@@ -56,14 +56,14 @@ export function Walkers() {
       <g data-body="1">
         <path d="M39 -90Q29 -86 27 -78" stroke="#c97b5f" strokeWidth="11" strokeLinecap="round" fill="none" />
         <path d="M63 -90Q74 -74 71 -58" stroke="#c97b5f" strokeWidth="11" strokeLinecap="round" fill="none" />
-        <circle cx="71" cy="-52" r="5" fill="#b07a56" />
+        <circle cx="71" cy="-52" r="5" fill="#edbf9d" />
         <path d="M34 -84Q35 -98 51 -98Q66 -98 67 -84L68 -42Q51 -37 33 -42Z" fill="#d58b70" />
         {/* the backpack, with the Village Explorers leaf */}
         <path d="M37 -82Q37 -94 51 -94Q64 -94 64 -82V-52Q64 -46 58 -46H43Q37 -46 37 -52Z" fill="#5f8a5c" />
         <path d="M41 -64H60V-53Q60 -50 57 -50H44Q41 -50 41 -53Z" fill="#4a7350" />
         <path d="M46 -70C45 -80 50 -87 57 -88C58 -80 54 -71 46 -70Z" fill="#f7f3e8" />
-        <rect x="46" y="-105" width="10" height="9" fill="#a56f4c" />
-        <circle cx="51" cy="-114" r="13" fill="#5a3a26" />
+        <rect x="46" y="-105" width="10" height="9" fill="#e2b08c" />
+        <circle cx="51" cy="-114" r="13" fill="#cfa05e" />
         {/* sun hat */}
         <ellipse cx="51" cy="-117" rx="22" ry="6.5" fill="#f3e3b6" />
         <path d="M38 -118Q38 -135 51 -135Q64 -135 64 -118Q51 -113 38 -118Z" fill="#fbf0cf" />

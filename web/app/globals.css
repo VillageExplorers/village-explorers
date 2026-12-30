@@ -99,8 +99,31 @@ main:focus {
 }
 
 /* ---------- Page motion (components/site/PageMotion.tsx) ---------- */
-/* The hero waits for its entrance animation; if script never runs it appears after 2 s anyway. */
-.ve-motion [data-hero] {
+/*
+  The hero is there from the first paint: its words float in by CSS alone, so
+  nothing the scripts are still busy with can hold them up. Only the sun and
+  the wisp in front of it wait for the script that moves them ([data-awake]);
+  if it never runs they appear after 2 s anyway.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  [data-cloud-headline],
+  [data-hero-copy] > *:not([data-cloud-headline]) {
+    animation: ve-float-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  [data-hero-copy] > *:not([data-cloud-headline]) {
+    animation-delay: 0.15s;
+  }
+}
+@keyframes ve-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.ve-motion [data-hero]:not([data-awake]) {
+  --sunlight: 0.08;
+}
+.ve-motion [data-hero]:not([data-awake]) :is([data-sun], [data-veil]) {
   visibility: hidden;
   animation: ve-motion-failsafe 0s 2s forwards;
 }

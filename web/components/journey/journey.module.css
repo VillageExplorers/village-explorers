@@ -202,8 +202,8 @@
   .journey[data-film] .stops li[data-lit]::before { background: var(--ve-honey); scale: 1.35; }
   .journey[data-film] .stops a { inset: 0 auto auto 0; min-height: 40px; min-width: 40px; padding: 0; rotate: none; }
   .journey[data-film] .stops a > svg, .journey[data-film] .stops .plank { display: none; }
-  .journey[data-film] .stops .stopLabel { margin-left: 40px; padding: 0.35rem 0.8rem; border-radius: 0.6rem; background: #6c4c2e; opacity: 0; translate: -6px; transition: opacity 0.2s, translate 0.2s; }
-  .journey[data-film] .stops a:hover .stopLabel, .journey[data-film] .stops a:focus-visible .stopLabel { opacity: 1; translate: 0; }
+  .journey[data-film] .stops .stopLabel { margin-left: 40px; padding: 0.35rem 0.8rem; border-radius: 0.6rem; background: #6c4c2e; opacity: 0; translate: -6px; }
+  .journey[data-film] .stops a:hover .stopLabel, .journey[data-film] .stops a:focus-visible .stopLabel { opacity: 1; translate: 0; transition: opacity 0.2s, translate 0.2s; }
 }
 /* On a phone the founders' note hangs at the top, clear of the signpost. */
 @media (max-width: 45rem) {
