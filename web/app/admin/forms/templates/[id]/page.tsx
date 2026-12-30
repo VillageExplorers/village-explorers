@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { FormBuilder } from "@/components/app/FormBuilder";
@@ -17,8 +18,8 @@ export default async function FormTemplatePage({ params, searchParams }: { param
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const admin = s.staffRole === "owner" || s.staffRole === "admin";
   const t = await asUser(asSessionUser(s), async (q) => (await q.query<{
-    id: string; title: string; description: string; scope: string; requires_signature: boolean; fields: FormField[]; status: string; version: number;
-  }>("select id, title, description, scope, requires_signature, fields, status::text, version from form_templates where id = $1", [id])).rows[0]);
+    id: string; title: string; description: string; scope: string; requires_signature: boolean; fields: FormField[]; status: string; version: number; source_filename: string | null;
+  }>("select id, title, description, scope, requires_signature, fields, status::text, version, source_filename from form_templates where id = $1", [id])).rows[0]);
   if (!t) notFound();
 
   return (
@@ -28,7 +29,7 @@ export default async function FormTemplatePage({ params, searchParams }: { param
         <div>
           <p className="ve-eyebrow">Form library · version {t.version}</p>
           <h1>{t.title}</h1>
-          <p className="ve-muted">{t.scope === "child" ? "Filled in for one child" : "Filled in for the whole family"}{t.requires_signature ? " · signed by a guardian" : ""}</p>
+          <p className="ve-muted">{t.scope === "child" ? "Filled in for one child" : "Filled in for the whole family"}{t.requires_signature ? " · signed by a guardian" : ""}{t.source_filename ? ` · made from ${t.source_filename}` : ""}</p>
         </div>
         <span className={`ve-tag${t.status === "draft" ? " ve-tag--draft" : ""}`}>{t.status}</span>
       </div>
@@ -40,11 +41,11 @@ export default async function FormTemplatePage({ params, searchParams }: { param
             <form action={setFormTemplateStatusAction} className="ve-actions">
               <input type="hidden" name="id" value={t.id} />
               {t.status === "published"
-                ? <button className="ve-btn ve-btn--secondary ve-btn--small" name="status" value="draft" type="submit">Move back to drafts</button>
-                : <button className="ve-btn ve-btn--small" name="status" value="published" type="submit">Publish</button>}
+                ? <Submit className="ve-btn ve-btn--secondary ve-btn--small" name="status" value="draft">Move back to drafts</Submit>
+                : <Submit className="ve-btn ve-btn--small" name="status" value="published">Publish</Submit>}
             </form>
           )}
-          <FormBuilder action={saveFormTemplateAction} template={t} disabled={!admin} />
+          <FormBuilder key={t.version} action={saveFormTemplateAction} template={t} disabled={!admin} />
           {admin && t.status === "published" && <p className="ve-hint">Saving creates version {t.version + 1}. Forms already sent keep the questions they were sent with.</p>}
         </section>
         <section className="ve-card ve-box ve-stack-sm" aria-labelledby="prev-h">

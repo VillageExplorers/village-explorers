@@ -14,7 +14,11 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000000b6', 'casey.newcaregiver@test.invalid', now()),
   ('00000000-0000-4000-8000-0000000000d1', 'dana.brookside@test.invalid', now()),
   ('00000000-0000-4000-8000-0000000000b7', 'jordan.fernhollow@test.invalid', now()),
-  ('00000000-0000-4000-8000-0000000000a3', 'tech@test.villageexplorers.invalid', now());
+  ('00000000-0000-4000-8000-0000000000a3', 'tech@test.villageexplorers.invalid', now()),
+  -- Individual team accounts for the private preview. Real addresses never go in this file.
+  ('00000000-0000-4000-8000-0000000000a4', 'bianca@test.villageexplorers.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a5', 'alex@test.villageexplorers.invalid', now()),
+  ('00000000-0000-4000-8000-0000000000a6', 'jet@test.villageexplorers.invalid', now());
 
 insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000a1', 'Test Admin'),
@@ -27,13 +31,20 @@ insert into profiles (id, display_name) values
   ('00000000-0000-4000-8000-0000000000b6', 'Casey (new caregiver)'),
   ('00000000-0000-4000-8000-0000000000d1', 'Dana Brookside'),
   ('00000000-0000-4000-8000-0000000000b7', 'Jordan Fernhollow'),
-  ('00000000-0000-4000-8000-0000000000a3', 'Test Technical Admin');
+  ('00000000-0000-4000-8000-0000000000a3', 'Test Technical Admin'),
+  ('00000000-0000-4000-8000-0000000000a4', 'Bianca (preview)'),
+  ('00000000-0000-4000-8000-0000000000a5', 'Alex (preview)'),
+  ('00000000-0000-4000-8000-0000000000a6', 'Jet (preview)');
 
 insert into staff_members (user_id, role) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin'),
-  ('00000000-0000-4000-8000-0000000000a2', 'educator');
+  ('00000000-0000-4000-8000-0000000000a2', 'educator'),
+  ('00000000-0000-4000-8000-0000000000a4', 'owner'),
+  ('00000000-0000-4000-8000-0000000000a5', 'owner');
 -- Technical administration only: infrastructure and support requests, no families assigned.
-insert into staff_members (user_id, role, technical) values ('00000000-0000-4000-8000-0000000000a3', 'educator', true);
+insert into staff_members (user_id, role, technical) values
+  ('00000000-0000-4000-8000-0000000000a3', 'educator', true),
+  ('00000000-0000-4000-8000-0000000000a6', 'educator', true);
 
 -- Membership catalogue: the proposed $9 / $29 / $99 tiers. NOT confirmed.
 -- Names and entitlement numbers are test placeholders until Bianca and Alex decide.

@@ -11,13 +11,13 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const s = await requireStaff();
   const threads = await asUser(asSessionUser(s), (q) => listThreads(q, s.userId, { limit: 100 }));
+  const read = threads.filter((t) => t.unread === 0);
   const unread = threads.filter((t) => t.unread > 0);
   return (
     <>
       <div className="ve-page-head">
         <div>
-          <p className="ve-eyebrow">Messages</p>
-          <h1>Conversations</h1>
+          <h1>Messages</h1>
           <p className="ve-muted">Families you&apos;re assigned to. To start a conversation, open the family.</p>
         </div>
       </div>
@@ -26,7 +26,9 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
         {unread.length > 0 && (
           <section className="ve-stack-sm" aria-labelledby="new-h"><h2 id="new-h">New messages</h2><ThreadList threads={unread} base="/admin/messages" showFamily /></section>
         )}
-        <section className="ve-stack-sm" aria-labelledby="all-h"><h2 id="all-h">All conversations</h2><ThreadList threads={threads} base="/admin/messages" showFamily /></section>
+        {(read.length > 0 || unread.length === 0) && (
+          <section className="ve-stack-sm" aria-labelledby="all-h"><h2 id="all-h">{unread.length > 0 ? "Earlier conversations" : "All conversations"}</h2><ThreadList threads={read} base="/admin/messages" showFamily /></section>
+        )}
       </div>
     </>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { LessonFields } from "@/components/app/LessonFields";
@@ -45,11 +46,11 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
         </div>
         <div className="ve-actions">
           <Link className="ve-btn ve-btn--secondary" href={`/admin/library/${id}/preview`}>Preview</Link>
-          <form action={duplicateMasterAction}><input type="hidden" name="id" value={id} /><button className="ve-btn ve-btn--secondary" type="submit">Duplicate</button></form>
+          <form action={duplicateMasterAction}><input type="hidden" name="id" value={id} /><Submit className="ve-btn ve-btn--secondary">Duplicate</Submit></form>
           {m.status === "published" ? (
-            <form action={setMasterStatusAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="draft" /><button className="ve-btn ve-btn--secondary" type="submit">Unpublish</button></form>
+            <form action={setMasterStatusAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="draft" /><Submit className="ve-btn ve-btn--secondary">Unpublish</Submit></form>
           ) : (
-            <form action={setMasterStatusAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="published" /><button className="ve-btn" type="submit">Publish</button></form>
+            <form action={setMasterStatusAction}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="published" /><Submit className="ve-btn">Publish</Submit></form>
           )}
         </div>
       </div>
@@ -73,7 +74,7 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
                     <input id={`l-${v.id}`} name="label" className="ve-input" defaultValue={v.label} required /></div>
                   <LessonFields body={v.changes} idPrefix={`v-${v.id}`} />
                   <label className="ve-check"><input type="checkbox" name="publish" defaultChecked={v.status === "published"} /> Published</label>
-                  <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Save version</button></div>
+                  <div className="ve-actions"><Submit className="ve-btn ve-btn--small">Save version</Submit></div>
                 </form>
               </details>
             ))}
@@ -85,7 +86,7 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
                   <input id="l-new" name="label" className="ve-input" required placeholder="Ages 2-3, Siblings together, Seated play" /></div>
                 <LessonFields idPrefix="v-new" />
                 <label className="ve-check"><input type="checkbox" name="publish" /> Publish now</label>
-                <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Add version</button></div>
+                <div className="ve-actions"><Submit className="ve-btn ve-btn--small">Add version</Submit></div>
               </form>
             </details>
           </section>
@@ -110,7 +111,7 @@ export default async function MasterPage({ params, searchParams }: { params: Pro
                   ))}
                 </fieldset>
               )}
-              <div className="ve-actions"><button className="ve-btn ve-btn--small" type="submit">Save</button></div>
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--small">Save</Submit></div>
             </form>
           </section>
         </div>

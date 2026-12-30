@@ -14,7 +14,8 @@ import { asUser } from "@/lib/db/server";
 import { asSessionUser, requireFamilySession } from "@/lib/auth/session";
 import type { Session } from "@/lib/auth/service";
 import { friendly, list, mondayOf, PARTICIPATION, text, todayISO } from "@/lib/lesson";
-import { MAX_UPLOAD_BYTES, putFile, removeFile, sniff, CONTENT_TYPES } from "@/lib/storage";
+import { removeFile } from "@/lib/storage";
+import { storeFiles, takeUpload, takeUploads } from "@/lib/uploads";
 import { answersFrom, notifyNewMessage, type FormField } from "@/lib/comms";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -98,23 +99,19 @@ export async function uploadPhotoAction(fd: FormData) {
   const child = uuid(fd.get("child_id"));
   await run(`/portal/children/${child}/photos`, "Photo added.", async (q, s) => {
     await requireChildPermission(q, child, "upload_photos");
-    const file = fd.get("photo");
-    if (!(file instanceof File) || file.size === 0) throw new Error("Choose a photo to upload.");
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error("Photos can be up to 5 MB.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const kind = sniff(bytes);
-    if (!kind || kind === "pdf") throw new Error("Please upload a JPEG, PNG or WebP image.");
+    const photo = await takeUpload(q, fd, "photo", "photo");
+    if (!photo) throw new Error("Choose a photo to upload.");
     const fam = (await q.query<{ family_id: string }>("select family_id from children where id = $1", [child])).rows[0]?.family_id;
     if (!fam) throw new Error("Child not found.");
     const id = randomUUID();
-    const path = `${fam}/${child}/${id}.${kind}`;
+    const path = `${fam}/${child}/${id}.${photo.ext}`;
     // The row is checked by row-level security (permission and photo consent) before the file is written.
     await q.query(
       `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers)
        values ($1, $2, $3, 'photo', $4, $5, $6, $7, $8)`,
-      [id, fam, child, path, text(file.name, 120) || `photo.${kind}`, CONTENT_TYPES[kind], s.userId, fd.get("share") === "caregivers"],
+      [id, fam, child, path, photo.name, photo.type, s.userId, fd.get("share") === "caregivers"],
     );
-    await putFile(path, bytes);
+    await storeFiles([{ path, bytes: photo.bytes }]);
   });
 }
 
@@ -205,17 +202,13 @@ async function collectAnswers(q: Queryable, req: string, fd: FormData) {
   if (!r) throw new Error("Form not found.");
   const answers = answersFrom(fd, r.fields);
   for (const f of r.fields.filter((x) => x.type === "file")) {
-    const file = fd.get(`f_${f.key}`);
-    if (!(file instanceof File) || file.size === 0) continue;
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error(`"${f.label}": files can be up to 5 MB.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const kind = sniff(bytes);
-    if (!kind) throw new Error(`"${f.label}": please upload a PDF, JPEG, PNG or WebP file.`);
+    const file = await takeUpload(q, fd, `f_${f.key}`);
+    if (!file) continue;
     const id = randomUUID();
     // Same private layout as every other family file; the database links it to this form.
-    const path = `${r.family_id}/${r.child_id ?? "family"}/${id}.${kind}`;
-    await q.query("select attach_form_file($1, $2, $3, $4, $5)", [req, id, path, text(file.name, 120) || `file.${kind}`, CONTENT_TYPES[kind]]);
-    await putFile(path, bytes);
+    const path = `${r.family_id}/${r.child_id ?? "family"}/${id}.${file.ext}`;
+    await q.query("select attach_form_file($1, $2, $3, $4, $5)", [req, id, path, file.name, file.type]);
+    await storeFiles([{ path, bytes: file.bytes }]);
     answers[f.key] = id;
   }
   return answers;
@@ -248,19 +241,18 @@ export async function saveFormDraftAction(fd: FormData) {
 
 export async function uploadFamilyDocumentAction(fd: FormData) {
   const fam = uuid(fd.get("family_id"));
-  await run("/portal/forms", "Document added. Only your family and the Village Explorers team can see it.", async (q, s) => {
-    const file = fd.get("file");
-    if (!(file instanceof File) || file.size === 0) throw new Error("Choose a file to upload.");
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error("Files can be up to 5 MB.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const kind = sniff(bytes);
-    if (!kind) throw new Error("Please upload a PDF, JPEG, PNG or WebP file.");
-    const id = randomUUID();
-    const path = `${fam}/family/${id}.${kind}`;
-    await q.query(
-      `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers)
-       values ($1, $2, null, 'family_document', $3, $4, $5, $6, false)`,
-      [id, fam, path, text(file.name, 120) || `document.${kind}`, CONTENT_TYPES[kind], s.userId]);
-    await putFile(path, bytes);
+  await run("/portal/forms", "Uploaded. Only your family and the Village Explorers team can see it.", async (q, s) => {
+    const files = await takeUploads(q, fd, "file");
+    if (!files.length) throw new Error("Choose a file to upload.");
+    const stored = [];
+    for (const f of files) {
+      const id = randomUUID();
+      const path = `${fam}/family/${id}.${f.ext}`;
+      await q.query(
+        `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers)
+         values ($1, $2, null, 'family_document', $3, $4, $5, $6, false)`, [id, fam, path, f.name, f.type, s.userId]);
+      stored.push({ path, bytes: f.bytes });
+    }
+    await storeFiles(stored);
   });
 }

@@ -3,15 +3,15 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  confirmMfaEnrollment, createSession, finishMfaEnrollment, mfaStatus, normalizeEmail, requestSignIn, revokeAllSessions,
+  confirmMfaEnrollment, createSession, finishMfaEnrollment, mfaStatus, normalizeEmail, readSession, requestSignIn, revokeAllSessions,
   revokeSession, safeNext, startInvitedSignIn, useRecoveryCode, verifyCode, verifyLink, verifyMfa,
   type VerifyResult,
 } from "@/lib/auth/service";
 import {
-  PENDING_EMAIL_COOKIE, SESSION_COOKIE, clearSessionCookie, currentSession, requestMeta, setSessionCookie,
+  PENDING_EMAIL_COOKIE, SESSION_COOKIE, clearSessionCookie, currentSession, landingFor, rememberNext, requestMeta, setSessionCookie, takeNext,
 } from "@/lib/auth/session";
 import { asSessionUser } from "@/lib/auth/session";
-import { asUser, serviceDb } from "@/lib/db/server";
+import { asUser } from "@/lib/db/server";
 import { isProduction } from "@/lib/server/env";
 
 export type FormState = { error?: string; recoveryCodes?: string[] } | undefined;
@@ -39,10 +39,14 @@ async function finishSignIn(r: VerifyResult): Promise<FormState> {
   const s = await createSession(r.userId, "aal1", meta);
   await setSessionCookie(s.token, s.maxAgeSeconds);
   (await cookies()).delete(PENDING_EMAIL_COOKIE);
-  const q = await serviceDb();
-  const staff = (await q.query("select 1 from staff_members where user_id = $1 and active", [r.userId])).rows.length > 0;
-  if (staff) redirect((await mfaStatus(r.userId)) === "verified" ? "/sign-in/mfa" : "/sign-in/mfa/setup");
-  redirect(r.next ?? "/portal");
+  // Permissions come from the session just written, never from the form.
+  const me = await readSession(s.token);
+  if (!me) redirect("/sign-in");
+  if (me.staffRole) {
+    await rememberNext(r.next);
+    redirect((await mfaStatus(r.userId)) === "verified" ? "/sign-in/mfa" : "/sign-in/mfa/setup");
+  }
+  redirect(landingFor(me, r.next));
 }
 
 export async function verifyCodeAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -70,7 +74,7 @@ export async function verifyMfaAction(_: FormState, fd: FormData): Promise<FormS
   const r = await verifyMfa(s, String(fd.get("code") ?? ""), await requestMeta());
   if (!r.ok) return { error: r.reason === "rate_limited" ? RATE : "That code didn't match. Use the newest code in your authenticator app." };
   await setSessionCookie(r.token, r.maxAgeSeconds);
-  redirect("/admin");
+  redirect(landingFor(s, await takeNext()));
 }
 
 export async function confirmMfaSetupAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -86,7 +90,7 @@ export async function finishMfaSetupAction() {
   const r = await finishMfaEnrollment(s, await requestMeta());
   if (!r.ok) redirect("/sign-in/mfa");
   await setSessionCookie(r.token, r.maxAgeSeconds);
-  redirect("/admin");
+  redirect(landingFor(s, await takeNext()));
 }
 
 export async function recoveryCodeAction(_: FormState, fd: FormData): Promise<FormState> {

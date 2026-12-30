@@ -8,7 +8,8 @@
 import { randomUUID } from "node:crypto";
 import { requireChildPermission } from "@/lib/db/withUser";
 import { text } from "@/lib/lesson";
-import { CONTENT_TYPES, MAX_UPLOAD_BYTES, putFile, removeFile, sniff } from "@/lib/storage";
+import { removeFile } from "@/lib/storage";
+import { storeFiles, takeUpload, type Uploaded } from "@/lib/uploads";
 import { notifyNewMessage } from "@/lib/comms";
 import { KINDS } from "@/lib/notifications";
 import { runFamily, safeBack, uuid } from "@/lib/server/run";
@@ -36,18 +37,11 @@ export async function addHighlightAction(fd: FormData) {
     const item = String(fd.get("plan_item_id") ?? "");
     const fam = (await q.query<{ family_id: string }>("select family_id from children where id = $1", [child])).rows[0]?.family_id;
     if (!fam) throw new Error("Child not found.");
-    let file: File | null = null;
-    let kindExt: keyof typeof CONTENT_TYPES | null = null;
-    let bytes: Uint8Array | null = null;
+    let photo: Uploaded | null = null;
     if (kind === "photo") {
       await requireChildPermission(q, child, "upload_photos");
-      const f = fd.get("photo");
-      if (!(f instanceof File) || f.size === 0) throw new Error("Choose a photo.");
-      if (f.size > MAX_UPLOAD_BYTES) throw new Error("Photos can be up to 5 MB.");
-      bytes = new Uint8Array(await f.arrayBuffer());
-      kindExt = sniff(bytes);
-      if (!kindExt || kindExt === "pdf") throw new Error("Please choose a JPEG, PNG or WebP photo.");
-      file = f;
+      photo = await takeUpload(q, fd, "photo", "photo");
+      if (!photo) throw new Error("Choose a photo.");
     } else if (body.length < 2) {
       throw new Error(kind === "quote" ? "Write down what they said." : "Describe the small win.");
     }
@@ -55,15 +49,15 @@ export async function addHighlightAction(fd: FormData) {
       `insert into highlights (child_id, family_id, author_id, kind, body, audience, plan_item_id, week_start)
        values ($1, $2, $3, $4, $5, $6, $7, date_trunc('week', current_date)::date) returning id`,
       [child, fam, s.userId, kind, body, audience, /^[0-9a-f-]{36}$/i.test(item) ? item : null])).rows[0].id;
-    if (file && bytes && kindExt) {
+    if (photo) {
       const doc = randomUUID();
-      const path = `${fam}/${child}/${doc}.${kindExt}`;
+      const path = `${fam}/${child}/${doc}.${photo.ext}`;
       await q.query(
         `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers, highlight_id)
          values ($1, $2, $3, 'photo', $4, $5, $6, $7, $8, $9)`,
-        [doc, fam, child, path, text(file.name, 120) || `photo.${kindExt}`, CONTENT_TYPES[kindExt], s.userId, audience === "circle", h]);
+        [doc, fam, child, path, photo.name, photo.type, s.userId, audience === "circle", h]);
       // The row passed row-level security (permission and photo consent) before the file is written.
-      await putFile(path, bytes);
+      await storeFiles([{ path, bytes: photo.bytes }]);
     }
   });
 }

@@ -17,7 +17,11 @@ import { sendEmail, type Email } from "@/lib/email";
 import { appOrigin } from "@/lib/server/env";
 import { friendly, text } from "@/lib/lesson";
 import { notifyNewMessage, type FormField } from "@/lib/comms";
-import { CONTENT_TYPES, MAX_UPLOAD_BYTES, putFile, sniff } from "@/lib/storage";
+import { readFileBytes } from "@/lib/storage";
+import { storeFiles, takeUpload, takeUploads } from "@/lib/uploads";
+import { CannotRead, makeFillable, type Fillable } from "@/lib/fillable";
+import { fieldKey, hasOptions, isStatic, MAX_FIELDS, MAX_OPTIONS } from "@/lib/formFields";
+import { safeBack } from "@/lib/server/run";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const uuid = (v: FormDataEntryValue | null) => {
@@ -81,25 +85,29 @@ export async function closeThreadAction(fd: FormData) {
 }
 
 // ---------- Forms ----------
-const FIELD_TYPES: FormField["type"][] = ["text", "long_text", "yes_no", "date", "file"];
+const FIELD_TYPES: FormField["type"][] = ["text", "long_text", "yes_no", "date", "choice", "checks", "file", "heading", "note"];
 
-/** The builder posts rows label_N / type_N / required_N; blank labels are skipped. */
+/** The builder posts rows label_N / type_N / required_N / options_N; blank labels are skipped. */
 function fieldsFrom(fd: FormData): FormField[] {
   const out: FormField[] = [];
   const used = new Set<string>();
-  for (let i = 0; i < 20; i++) {
-    const label = text(fd.get(`label_${i}`), 200);
-    if (!label) continue;
+  for (let i = 0; i < MAX_FIELDS + 20; i++) {
     const type = String(fd.get(`type_${i}`) ?? "text") as FormField["type"];
+    const label = text(fd.get(`label_${i}`), type === "note" ? 2000 : 200);
+    if (!label) continue;
     if (!FIELD_TYPES.includes(type)) throw new Error(`Unknown question type for "${label}".`);
-    let key = text(fd.get(`key_${i}`), 40) || label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30) || `q${i}`;
-    if (!/^[a-z]/.test(key)) key = `q_${key}`.slice(0, 40);
-    let unique = key;
-    for (let n = 2; used.has(unique); n++) unique = `${key}_${n}`.slice(0, 40);
-    used.add(unique);
-    out.push({ key: unique, label, type, required: fd.get(`required_${i}`) === "on" });
+    const f: FormField = { key: fieldKey(label, used, text(fd.get(`key_${i}`), 40)), label, type };
+    if (hasOptions(type)) {
+      f.options = [...new Set(String(fd.get(`options_${i}`) ?? "").split(/\r?\n/).map((o) => o.trim().slice(0, 200)).filter(Boolean))];
+      if (!f.options.length) throw new Error(`Add the choices for "${label}", one on each line.`);
+      if (f.options.length > MAX_OPTIONS) throw new Error(`"${label}" has too many choices. Use up to ${MAX_OPTIONS}.`);
+    }
+    // Pick-any questions and written text are never required: ticking nothing is an answer.
+    f.required = !isStatic(type) && type !== "checks" && fd.get(`required_${i}`) === "on";
+    out.push(f);
   }
-  if (!out.length) throw new Error("Add at least one question.");
+  if (!out.some((f) => !isStatic(f.type))) throw new Error("Add at least one question.");
+  if (out.length > MAX_FIELDS) throw new Error(`A form can hold up to ${MAX_FIELDS} entries. Split this one in two.`);
   return out;
 }
 
@@ -158,11 +166,16 @@ export async function reviewFormAction(fd: FormData) {
 
 // ---------- Documents ----------
 export async function staffUploadDocumentAction(fd: FormData) {
-  const fam = uuid(fd.get("family_id"));
-  await run(`/admin/families/${fam}`, "Document uploaded.", async (q, s) => {
+  // From the Documents page, one list chooses the family and, if wanted, the child: "familyId:childId".
+  const [forFamily, forChild] = String(fd.get("for") ?? "").split(":");
+  const back = safeBack(fd.get("back"), "/admin", "");
+  if (back && !UUID.test(forFamily)) redirect(withMsg(back, "error", "Choose which family this is for."));
+  const fam = back ? forFamily : uuid(fd.get("family_id"));
+  const dest = back || `/admin/families/${fam}`;
+  await run(dest, "Uploaded.", async (q, s) => {
     const kind = String(fd.get("kind"));
     if (!["learning_packet", "consent_form", "family_document"].includes(kind)) throw new Error("Choose a document type.");
-    let child = optUuid(fd.get("child_id"));
+    let child = optUuid(back ? forChild ?? null : fd.get("child_id"));
     // "childId:userId": share with one caregiver of that child.
     const [swChild, swUser] = String(fd.get("shared_with") ?? "").split(":");
     const sharedWith = optUuid(swUser ?? null);
@@ -172,20 +185,68 @@ export async function staffUploadDocumentAction(fd: FormData) {
       const ok = await q.query("select 1 from child_caregivers where child_id = $1 and user_id = $2 and status = 'active'", [child, sharedWith]);
       if (!ok.rows.length) throw new Error("That caregiver no longer has access to this child.");
     }
-    const file = fd.get("file");
-    if (!(file instanceof File) || file.size === 0) throw new Error("Choose a file.");
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error("Files can be up to 5 MB.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const ext = sniff(bytes);
-    if (!ext) throw new Error("Please upload a PDF, JPEG, PNG or WebP file.");
-    const id = randomUUID();
-    const path = `${fam}/${child ?? "family"}/${id}.${ext}`;
-    await q.query(
-      `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers, shared_with_user)
-       values ($1, $2, $3, $4::document_kind, $5, $6, $7, $8, $9, $10)`,
-      [id, fam, child, kind, path, text(file.name, 120) || `document.${ext}`, CONTENT_TYPES[ext], s.userId,
-       !sharedWith && fd.get("share") === "caregivers", sharedWith]);
-    await putFile(path, bytes);
+    if (child && !(await q.query("select 1 from children where id = $1 and family_id = $2", [child, fam])).rows.length) throw new Error("Choose a child in this family.");
+    const files = await takeUploads(q, fd, "file");
+    if (!files.length) throw new Error("Choose a file.");
+    const stored = [];
+    for (const f of files) {
+      const id = randomUUID();
+      const path = `${fam}/${child ?? "family"}/${id}.${f.ext}`;
+      await q.query(
+        `insert into documents (id, family_id, child_id, kind, storage_path, filename, content_type, uploaded_by, share_with_caregivers, shared_with_user)
+         values ($1, $2, $3, $4::document_kind, $5, $6, $7, $8, $9, $10)`,
+        [id, fam, child, kind, path, f.name, f.type, s.userId, !sharedWith && fd.get("share") === "caregivers", sharedWith]);
+      stored.push({ path, bytes: f.bytes });
+    }
+    await storeFiles(stored);
+  });
+}
+
+// ---------- Fillable versions of documents ----------
+async function saveFillable(q: Queryable, s: Session, r: Fillable, source: string | null) {
+  const id = randomUUID();
+  await q.query(
+    `insert into form_templates (id, title, scope, fields, requires_signature, created_by, source_filename)
+     values ($1, $2, 'family', $3::jsonb, $4, $5, $6)`, [id, r.title, JSON.stringify(r.fields), r.signature, s.userId, source]);
+  const found = `Fillable draft ready: ${r.questions || 1} question${(r.questions || 1) === 1 ? "" : "s"}.`;
+  return withMsg(`/admin/forms/templates/${id}`, "ok", `${found} ${r.cut ? "The document was too long to copy in full. " : ""}Check it against the original, then publish.`);
+}
+
+/** The same steps for both ways in: read, rebuild, save a draft, open it. Problems return to where the person was. */
+async function convert(s: Session, back: string, get: (q: Queryable, s: Session) => Promise<{ r: Fillable; source: string | null }>): Promise<never> {
+  let dest: string;
+  try {
+    if (s.staffRole !== "owner" && s.staffRole !== "admin") throw new Error("Only owners and admins can make forms.");
+    dest = await asUser(asSessionUser(s), async (q) => { const { r, source } = await get(q, s); return saveFillable(q, s, r, source); });
+  } catch (e) {
+    redirect(withMsg(back, "error", e instanceof CannotRead ? e.message : friendly(e)));
+  }
+  revalidatePath("/admin", "layout");
+  redirect(dest);
+}
+
+export async function formFromUploadAction(fd: FormData) {
+  await convert(await requireStaff(), "/admin/forms/from-document", async (q) => {
+    const f = await takeUpload(q, fd, "file");
+    if (!f) throw new Error("Choose a file.");
+    return { r: await makeFillable(f), source: f.name };
+  });
+}
+
+/** Make a fillable version of a file that's already here. The original stays as it is. */
+export async function formFromFileAction(fd: FormData) {
+  const id = uuid(fd.get("id"));
+  const library = fd.get("source") === "library";
+  await convert(await requireStaff(), safeBack(fd.get("back"), "/admin", "/admin/documents"), async (q) => {
+    // Row-level security decides whether this person may open the file at all.
+    const f = (await q.query<{ storage_path: string; filename: string }>(
+      `select storage_path, filename from ${library ? "library_files" : "documents"} where id = $1`, [id])).rows[0];
+    if (!f) throw new Error("That file is no longer here.");
+    if (!library) await q.query("select log_document_access($1)", [id]);
+    const file = { bytes: await readFileBytes(f.storage_path), name: f.filename, ext: f.storage_path.split(".").pop()! };
+    if (library) return { r: await makeFillable(file), source: f.filename };
+    // A form belongs to the whole team, a family's document doesn't: copy only its questions, never its text or name.
+    return { r: { ...(await makeFillable(file, { notes: false })), title: "New form from a document" }, source: null };
   });
 }
 

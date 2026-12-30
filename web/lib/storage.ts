@@ -19,15 +19,16 @@ import { hmac, safeEqual } from "@/lib/auth/crypto";
 import { isHosted } from "@/lib/db/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireSupabase } from "@/lib/server/env";
+import { officeKind } from "@/lib/office";
 
 const bucket = () => supabaseAdmin().storage.from(requireSupabase().storageBucket);
 
 const ROOT = join(DATA_DIR, "storage");
 export const SIGNED_URL_SECONDS = 60;
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 // family/<child or "family">/<id>.<ext>, or library/<resource>/<id>.<ext> for coloring sheets and printables.
-const SAFE_PATH = /^(?:[0-9a-f-]{36}\/(?:[0-9a-f-]{36}|family)|library\/[0-9a-f-]{36})\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
+// site/<id>.jpg holds founder photos for the public website.
+const SAFE_PATH = /^(?:[0-9a-f-]{36}\/(?:[0-9a-f-]{36}|family)|library\/[0-9a-f-]{36}|site)\/[0-9a-f-]{36}\.(jpg|png|webp|pdf|docx|xlsx|pptx)$/;
 
 function resolve(path: string): string {
   if (!SAFE_PATH.test(path)) throw new Error("bad storage path");
@@ -41,6 +42,9 @@ export const CONTENT_TYPES: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
 /** Identify a file by its first bytes; the browser's claimed type is not trusted. */
@@ -50,6 +54,7 @@ export function sniff(bytes: Uint8Array): keyof typeof CONTENT_TYPES | null {
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
   if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) return "webp";
   if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return "pdf";
+  if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) return officeKind(b);
   return null;
 }
 
@@ -82,13 +87,24 @@ export async function readFileBytes(path: string): Promise<Uint8Array> {
   return new Uint8Array(await readFile(resolve(path)));
 }
 
+/** Send a stored file in pieces: hosts limit the size of a response sent whole, but not of a stream. */
+export function fileStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  let at = 0;
+  return new ReadableStream({
+    pull(c) {
+      if (at >= bytes.length) return c.close();
+      c.enqueue(bytes.subarray(at, (at += 256 * 1024)));
+    },
+  });
+}
+
 /** Private-file response: no caching anywhere, no sniffing, no scripts. */
 export function fileResponseHeaders(path: string, filename: string): Record<string, string> {
   const ext = path.split(".").pop() ?? "";
   const safeName = filename.replace(/[^\w.\- ]+/g, "_").slice(0, 100) || `file.${ext}`;
   return {
     "Content-Type": CONTENT_TYPES[ext] ?? "application/octet-stream",
-    "Content-Disposition": `${ext === "pdf" ? "attachment" : "inline"}; filename="${safeName}"`,
+    "Content-Disposition": `${/^(jpg|png|webp)$/.test(ext) ? "inline" : "attachment"}; filename="${safeName}"`,
     "Cache-Control": "private, no-store, max-age=0",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox",
@@ -117,7 +133,7 @@ const signature = (path: string, exp: number) => hmac(authSecret(), `file:${path
 export async function signedUrl(path: string, seconds = SIGNED_URL_SECONDS): Promise<string> {
   if (isHosted()) {
     if (!SAFE_PATH.test(path)) throw new Error("bad storage path");
-    const { data, error } = await bucket().createSignedUrl(path, seconds, path.endsWith(".pdf") ? { download: true } : undefined);
+    const { data, error } = await bucket().createSignedUrl(path, seconds, !/\.(jpg|png|webp)$/.test(path) ? { download: true } : undefined);
     if (error || !data) throw new Error(`Could not sign the file link: ${error?.message ?? "no url"}`);
     return data.signedUrl;
   }

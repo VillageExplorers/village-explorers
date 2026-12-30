@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { FileField } from "@/components/app/FileField";
+import { MakeFillable } from "@/components/app/MakeFillable";
+import { Submit } from "@/components/app/Submit";
+import { canBeFillable } from "@/lib/uploadRules";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { ResourceForm } from "@/components/app/ResourceForm";
@@ -19,7 +23,7 @@ export default async function ResourceEditor({ params, searchParams }: { params:
   const admin = s.staffRole === "owner" || s.staffRole === "admin";
   const status = (to: string, label: string, primary = false) => (
     <form action={setResourceStatusAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={to} />
-      <button className={`ve-btn${primary ? "" : " ve-btn--secondary"}`} type="submit">{label}</button></form>
+      <Submit className={`ve-btn${primary ? "" : " ve-btn--secondary"}`}>{label}</Submit></form>
   );
 
   return (
@@ -43,7 +47,7 @@ export default async function ResourceEditor({ params, searchParams }: { params:
           <p><strong>{SAMPLE_NOTE}</strong> Families see it labelled &ldquo;Sample&rdquo;. Edit it into your own words, then mark it as yours.</p>
           {admin ? (
             <form action={approveResourceAction}><input type="hidden" name="id" value={r.id} />
-              <button className="ve-btn ve-btn--small" type="submit">I&apos;ve reviewed this: remove the Sample label</button></form>
+              <Submit className="ve-btn ve-btn--small">I&apos;ve reviewed this: remove the Sample label</Submit></form>
           ) : <p className="ve-meta">Only an owner or admin can remove the Sample label.</p>}
         </div>
       )}
@@ -58,17 +62,17 @@ export default async function ResourceEditor({ params, searchParams }: { params:
                   <li key={f.id} className="ve-row">
                     {f.content_type.startsWith("image/") && <img src={`/api/library-files/${f.id}`} alt="" style={{ width: 72, border: "1px solid var(--ve-line)" }} />}
                     <a className="ve-textlink" href={`/api/library-files/${f.id}`}>{f.filename}</a>
+                    {admin && canBeFillable(f.filename) && <MakeFillable id={f.id} source="library" back={`/admin/resources/${r.id}`} />}
                     <form action={removeResourceFileAction}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="file_id" value={f.id} />
-                      <button className="ve-linkbtn" type="submit">Remove</button></form>
+                      <Submit className="ve-linkbtn ve-linkbtn--danger">Remove</Submit></form>
                   </li>
                 ))}
               </ul>
             )}
             <form action={uploadResourceFileAction} className="ve-stack-sm" encType="multipart/form-data">
               <input type="hidden" name="id" value={r.id} />
-              <div className="ve-field"><label className="ve-label" htmlFor="rf-file">Upload a PDF, JPEG, PNG or WebP (up to 5 MB)</label>
-                <input id="rf-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="ve-input" required /></div>
-              <div className="ve-actions"><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Upload</button></div>
+              <FileField name="file" label="Add files" multiple required />
+              <div className="ve-actions"><Submit className="ve-btn ve-btn--small ve-btn--secondary">Upload</Submit></div>
             </form>
           </section>
         )}

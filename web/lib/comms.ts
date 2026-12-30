@@ -3,6 +3,7 @@
   Reads run under row-level security (pass the asUser() queryable); the
   notification runs after the message has committed, as the server.
 */
+import { isStatic, type FormField } from "@/lib/formFields";
 import type { Queryable } from "@/lib/db/withUser";
 import { serviceDb } from "@/lib/db/server";
 import { sendEmail } from "@/lib/email";
@@ -98,7 +99,7 @@ export async function notifyNewMessage(threadId: string, authorId: string, autho
 }
 
 // ---------- Forms ----------
-export type FormField = { key: string; label: string; type: "text" | "long_text" | "yes_no" | "date" | "file"; required?: boolean };
+export type { FormField } from "@/lib/formFields";
 
 export type FormRequestRow = {
   id: string; title: string; description: string; family_id: string; family: string; child_id: string | null; child: string | null;
@@ -167,7 +168,10 @@ export async function formFiles(q: Queryable, requestId: string): Promise<Record
 export function answersFrom(fd: FormData, fields: FormField[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of fields) {
-    const v = String(fd.get(f.type === "file" ? `f_${f.key}_doc` : `f_${f.key}`) ?? "").trim().slice(0, 5000);
+    if (isStatic(f.type)) continue;
+    const v = f.type === "checks"
+      ? fd.getAll(`f_${f.key}`).map(String).join("\n")
+      : String(fd.get(f.type === "file" ? `f_${f.key}_doc` : `f_${f.key}`) ?? "").trim().slice(0, 5000);
     if (v) out[f.key] = v;
   }
   return out;

@@ -1,5 +1,12 @@
 import { hmac } from "@/lib/auth/crypto";
-import { authSecret } from "@/lib/server/env";
+import { authSecret, isProduction } from "@/lib/server/env";
+
+/**
+ * May the public send a family inquiry? Always while developing. A deployed
+ * site takes real people's details only once VE_INQUIRIES=open is set, which
+ * waits for the privacy review.
+ */
+export const inquiriesOpen = () => !isProduction || process.env.VE_INQUIRIES === "open";
 
 /** Issued when the inquiry page renders; proves the form was open for a few seconds. */
 export function inquiryStamp(): string {

@@ -18,7 +18,10 @@ Bianca and Alex can complete this on their own once the developer has started th
 
 | Who | Email | Use for |
 |---|---|---|
-| Team admin | `admin@test.villageexplorers.invalid` | You, as an owner or admin |
+| Bianca, owner | `bianca@test.villageexplorers.invalid` | Bianca's own preview account |
+| Alex, owner | `alex@test.villageexplorers.invalid` | Alex's own preview account |
+| Team admin | `admin@test.villageexplorers.invalid` | An admin already assigned to the Fernhollow family; use this one for the steps below |
+| Jet, technical | `jet@test.villageexplorers.invalid` | The technical side only |
 | Parent | `morgan.fernhollow@test.invalid` | Seeing the family side |
 | Nanny | `sam.nanny@test.invalid` | Seeing a caregiver's limited view |
 | Another family | `dana.brookside@test.invalid` | Checking families can't see each other |
@@ -102,7 +105,7 @@ Sign in as the team admin.
 - [ ] F2. Health and support.
   **Expected:** a health list, Launch readiness (sample items waiting, plans not yet approved), and technical help requests.
 - [ ] F3. Families → Fernhollow → Account recovery → open one for Riley.
-  **Expected:** you can't approve your own; it waits for a different admin. 🔧 A second admin account is needed to approve. Cancel it.
+  **Expected:** you can't approve your own; it waits for a different admin. A second admin or owner who is assigned to the family can approve it. Cancel it.
 
 ## G. Sign off
 
@@ -116,6 +119,5 @@ Signed (Alex): ______________ Date: ______
 ## What needs the developer
 
 - Starting, resetting and stopping the test environment.
-- A second admin account (to approve an account recovery).
 - A second browser profile to accept invitations as a new person.
 - Anything involving hosting, email, payment or domain accounts.

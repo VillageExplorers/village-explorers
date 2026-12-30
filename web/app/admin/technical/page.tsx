@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Submit } from "@/components/app/Submit";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
 import { asUser } from "@/lib/db/server";
@@ -100,7 +101,7 @@ export default async function Technical({ searchParams }: { searchParams: Promis
           <section className="ve-card ve-box ve-stack-sm" aria-labelledby="clean-h" id="cleanup">
             <header><h2 id="clean-h">Unsent form files</h2></header>
             <p className="ve-muted">Files people attached to a form but then replaced or never sent. Each is deleted after two days unless a saved draft still uses it. A file that was sent is never touched.</p>
-            <form action={cleanupFilesAction}><button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Clean up now</button></form>
+            <form action={cleanupFilesAction}><Submit className="ve-btn ve-btn--small ve-btn--secondary">Clean up now</Submit></form>
             <p className="ve-meta">Once hosted, a daily scheduled job runs the same clean-up (see the deployment runbook).</p>
           </section>
         </div>
@@ -121,7 +122,7 @@ export default async function Technical({ searchParams }: { searchParams: Promis
                       <select id={`ss-${x.id}`} name="status" className="ve-select" defaultValue={x.status}>{Object.entries(SUPPORT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
                     <div className="ve-field" style={{ flex: 1 }}><label className="ve-label" htmlFor={`sn-${x.id}`}>Reply the family will see</label>
                       <input id={`sn-${x.id}`} name="note" className="ve-input" defaultValue={x.staff_note} maxLength={2000} /></div>
-                    <button className="ve-btn ve-btn--small ve-btn--secondary" type="submit">Save</button>
+                    <Submit className="ve-btn ve-btn--small ve-btn--secondary">Save</Submit>
                   </form>
                 </li>
               ))}

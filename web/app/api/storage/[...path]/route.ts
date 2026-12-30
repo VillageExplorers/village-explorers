@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": CONTENT_TYPES[ext] ?? "application/octet-stream",
-        "Content-Disposition": ext === "pdf" ? "attachment" : "inline",
+        "Content-Disposition": /^(jpg|png|webp)$/.test(ext) ? "inline" : "attachment",
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox",

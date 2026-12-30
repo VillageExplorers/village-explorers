@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -57,9 +58,9 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
         <div className="ve-actions">
           <Link className="ve-btn ve-btn--secondary" href={`/admin/plans/${id}/preview`}>Preview as family</Link>
           {d.plan.status === "published" ? (
-            <form action={unpublishPlanAction}><input type="hidden" name="plan_id" value={id} /><button className="ve-btn ve-btn--secondary" type="submit">Unpublish</button></form>
+            <form action={unpublishPlanAction}><input type="hidden" name="plan_id" value={id} /><Submit className="ve-btn ve-btn--secondary">Unpublish</Submit></form>
           ) : (
-            <form action={publishPlanAction}><input type="hidden" name="plan_id" value={id} /><button className="ve-btn" type="submit" disabled={d.items.length === 0}>Publish week</button></form>
+            <form action={publishPlanAction}><input type="hidden" name="plan_id" value={id} /><Submit className="ve-btn" disabled={d.items.length === 0}>Publish week</Submit></form>
           )}
         </div>
       </div>
@@ -84,7 +85,7 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
                   {i.informed && <p className="ve-staff-reply">Adapted after: &ldquo;{i.informed}&rdquo;</p>}
                   <form action={removePlanItemAction}>
                     <input type="hidden" name="plan_id" value={id} /><input type="hidden" name="item_id" value={i.id} />
-                    <button className="ve-linkbtn" type="submit">Remove</button>
+                    <Submit className="ve-linkbtn ve-linkbtn--danger">Remove</Submit>
                   </form>
                 </li>
               ))}
@@ -120,7 +121,7 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
               <label className="ve-label" htmlFor="note">Note for the family (optional)</label>
               <textarea id="note" name="personal_note" className="ve-textarea" style={{ minHeight: "4rem" }} />
             </div>
-            <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Add to week</button></div>
+            <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Add to week</Submit></div>
           </form>
         </section>
 
@@ -137,7 +138,7 @@ export default async function PlanEditor({ params, searchParams }: { params: Pro
               <textarea id="pl-wk" name="weekend_note" className="ve-textarea" style={{ minHeight: "4rem" }} defaultValue={d.plan.weekend_note ?? ""}
                 placeholder="What to gather, borrow or buy for next week" /></div>
             <p className="ve-hint">Families see the next published week&apos;s theme and materials automatically; this note adds to it.</p>
-            <div className="ve-actions"><button className="ve-btn ve-btn--secondary" type="submit">Save</button></div>
+            <div className="ve-actions"><Submit className="ve-btn ve-btn--secondary">Save</Submit></div>
           </form>
         </section>
       </div>

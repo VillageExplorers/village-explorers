@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { databaseTls } from "../../lib/db/tls.ts";
 
 export const WEB = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const ENVIRONMENTS = ["development", "staging", "production"];
@@ -43,10 +44,9 @@ export function redact(url) {
 }
 
 export async function connect(url = requireEnv("DATABASE_URL", { pattern: /^postgres(ql)?:\/\//, hint: "Use the Supabase connection string (session pooler or direct)." })) {
-  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
   const client = new pg.Client({
     connectionString: url,
-    ssl: local ? undefined : { rejectUnauthorized: process.env.VE_DB_TLS_INSECURE !== "1" },
+    ssl: databaseTls(url),
     application_name: "village-explorers-scripts",
   });
   await client.connect();

@@ -10,6 +10,7 @@ import { BeginAdventure } from "@/components/explore/BeginAdventure";
 import { Journey } from "@/components/journey/Journey";
 import { Rise } from "@/components/journey/Rise";
 import { DayPaint } from "@/components/storybook/DaySky";
+import { siteContent } from "@/lib/site/content";
 
 // The homepage as a walk through the woods: Discover, Understand, Participate,
 // Trust, Decide, Join. Try first (Build Your Explorer straight after the hero),
@@ -21,7 +22,8 @@ import { DayPaint } from "@/components/storybook/DaySky";
 // (components/storybook/DaySky.tsx).
 // One path runs through all of it, from the clouds to that lantern
 // (components/journey).
-export default function HomePage() {
+export default async function HomePage() {
+  const { how_it_works: how } = await siteContent();
   return (
     <Journey>
       <DayPaint />
@@ -34,7 +36,7 @@ export default function HomePage() {
       <Rise to="table" />
       <TableTaster />
       <Rise to="how-it-works" />
-      <GrowingTogether />
+      <GrowingTogether steps={how.steps} />
       <Rise to="inside" />
       <InsideYourVillage />
       <Rise to="founders" />

@@ -1,4 +1,5 @@
 import { LessonFields } from "./LessonFields";
+import { Submit } from "@/components/app/Submit";
 import type { LessonBody } from "@/lib/lesson";
 import { saveMasterAction } from "@/app/admin/actions";
 
@@ -28,7 +29,7 @@ export function MasterForm({ master }: { master?: Master }) {
           <input id="m-mins" name="minutes" type="number" min={1} max={240} className="ve-input" defaultValue={master?.minutes ?? 15} /></div>
       </div>
       <LessonFields body={master?.body} idPrefix="m" />
-      <div className="ve-actions"><button className="ve-btn" type="submit">{master ? "Save changes" : "Save as draft"}</button></div>
+      <div className="ve-actions"><Submit className="ve-btn">{master ? "Save changes" : "Save as draft"}</Submit></div>
     </form>
   );
 }

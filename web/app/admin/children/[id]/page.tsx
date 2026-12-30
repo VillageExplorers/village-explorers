@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "@/components/app/Submit";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/app/Flash";
 import { asSessionUser, requireStaff } from "@/lib/auth/session";
@@ -69,7 +70,7 @@ export default async function ChildWorkspace({ params, searchParams }: { params:
               <input id="p-comm" name="communication" className="ve-input" defaultValue={d.support?.communication ?? ""} /></div>
             <div className="ve-field"><label className="ve-label" htmlFor="p-guid">Short guidance for every caregiver</label>
               <input id="p-guid" name="caregiver_guidance" className="ve-input" defaultValue={d.support?.caregiver_guidance ?? ""} /></div>
-            <div className="ve-actions"><button className="ve-btn" type="submit">Save profile</button></div>
+            <div className="ve-actions"><Submit className="ve-btn">Save profile</Submit></div>
           </form>
         </section>
 
@@ -92,7 +93,7 @@ export default async function ChildWorkspace({ params, searchParams }: { params:
                 <label className="ve-label" htmlFor="wk">Schedule a week starting</label>
                 <input id="wk" name="week_start" type="date" className="ve-input" defaultValue={nextMonday} required />
               </div>
-              <button className="ve-btn ve-btn--secondary" type="submit">Create week</button>
+              <Submit className="ve-btn ve-btn--secondary">Create week</Submit>
             </form>
           </section>
 
