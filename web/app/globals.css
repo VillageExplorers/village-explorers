@@ -133,6 +133,26 @@ main:focus {
   }
 }
 
+/* ---------- On a phone, the 3D walk fills the screen (components/journey/valley3d/stage.ts) ---------- */
+/* The header is two buttons floating over the world; while you read it takes the colour of the page. */
+@media (max-width: 45rem) {
+  [data-walk3d] [data-site-header] {
+    background: transparent;
+    border-color: transparent;
+    transition: background 0.25s;
+  }
+  [data-walk3d="sky"] [data-site-header] { background: #42789b; }
+  [data-walk3d="read"] [data-site-header] { background: var(--hud); }
+  [data-walk3d] [data-site-header]:has([aria-expanded="true"]) { background: var(--ve-parchment); }
+  [data-walk3d] [data-site-header] :is(a[aria-label], button[aria-expanded]) {
+    padding-inline: 0.85rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(247 243 232 / 0.94);
+    box-shadow: 0 2px 10px rgb(36 57 44 / 0.22);
+  }
+}
+
 /* A dotted honey trail across the top of the window that fills as you read. */
 .ve-reading-trail {
   position: fixed;

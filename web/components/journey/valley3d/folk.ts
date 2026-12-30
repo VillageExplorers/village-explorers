@@ -57,12 +57,18 @@ export function createFolk(joints: Joint[], single: (name: string) => THREE.Obje
     }),
     /** `card` is 1 while the camera reads the dinner card, which must not move then. */
     fire(clock: number, card: number) {
-      ["dad", "girl", "gran", "mum"].forEach((who, i) => {
-        const p = `campers_${who}_`, a = clock + i * 2.7, lively = who === "girl" ? 1.7 : 1, calm = who === "mum" ? 1 - card : 1;
+      ["boy", "girl", "gran", "mum"].forEach((who, i) => {
+        const p = `campers_${who}_`, a = clock + i * 2.7, child = i < 2, lively = child ? 1.7 : 1, calm = who === "mum" ? 1 - card : 1;
         set(`${p}up`, 0.011 * Math.sin(a * 1.3) * calm, 0.02 * Math.sin(a * 0.31) * lively * calm, 0.014 * Math.sin(a * 0.47) * lively * calm);
         set(`${p}head`, -0.06 + 0.1 * glance(clock, i + 1.3, 3.1) + 0.02 * Math.sin(a * 2.1), 0.42 * glance(clock, i + 0.4, 4.2) * lively ** 0.4, 0.07 * glance(clock, i + 2.2, 5.1));
         blink(`${p}lids`, clock, i + 1);
         set(`${p}arms`, (0.036 * Math.sin(a * 0.9) + 0.022 * Math.sin(a * 0.37)) * calm, 0.032 * Math.sin(a * 0.53) * lively * calm);
+        if (child) {
+          // Feet off the ground: one swings, then the other, then neither for a bit.
+          const swing = 0.16 + 0.14 * glance(clock, i + 3.6, 3.7);
+          set(`${p}shinr`, swing * (1 + Math.sin(a * 3.1)), 0);
+          set(`${p}shinl`, swing * (1 - Math.sin(a * 3.1)), 0);
+        }
         // Turning the hot dog so that it browns all round.
         set(`${p}stick`, 0, 0, 1.5 * Math.sin(a * 0.6) + 0.5 * Math.sin(a * 0.23));
       });

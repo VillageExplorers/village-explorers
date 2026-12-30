@@ -122,10 +122,12 @@ export const SHOTS: Shot[] = [
 ];
 
 export const FOLLOW = { back: 6.6, high: 3.1, ahead: 7, up: 0.95 } as const;
+/** On a phone the camera walks close behind them, as in a game. */
+export const FOLLOW_TALL = { back: 4.7, high: 2.35, ahead: 7, up: 1.35 } as const;
 export const FILM = {
   /** Field of view, top to bottom, in degrees. Tall screens see a little more. */
   lens: 40,
-  lensTall: 50,
+  lensTall: 60,
   /** Where you come out of the clouds: high over the start of the road, looking up at the sky. */
   sky: { height: 74, back: 34, pitch: 24 },
   /** The signpost, for wide and tall screens. */

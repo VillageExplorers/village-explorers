@@ -118,7 +118,7 @@ const INK = "#304d3b";
 
 /** The faces of everything there is to read, painted once. */
 export function faces(words: Words, fonts: Fonts, photos: HTMLImageElement[], small: boolean) {
-  const sharp = small ? 1 : 2;
+  const sharp = small ? 1.5 : 2;
   const { head, body, hand } = fonts;
   const sheet = (w: number, h: number, map: THREE.Texture, lit = false) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit ? new THREE.MeshBasicMaterial({ map }) : new THREE.MeshLambertMaterial({ map }));

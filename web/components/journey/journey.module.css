@@ -139,6 +139,11 @@
 .film { position: fixed; inset: var(--ve-header-h) 0 auto; height: calc(100lvh - var(--ve-header-h)); z-index: 1; pointer-events: none; visibility: hidden; overflow: clip; contain: strict; }
 .film > * { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
 .valley3d { width: 100%; height: 100%; }
+@media (max-width: 45rem) {
+  .film { inset: 0 0 auto; height: 100lvh; }
+  /* What shows behind the floating header during the fall. */
+  .journey[data-film] .stage { box-shadow: 0 calc(-1 * var(--ve-header-h)) 0 #42789b; }
+}
 .journey[data-film] .film { visibility: visible; }
 .journey[data-film] .valley3d { opacity: 1; visibility: visible; }
 /* The horizon of each sky is the colour of the haze at that hour (film.ts, DAY). */
@@ -210,6 +215,26 @@
   .journey[data-film] :global([data-camp]) { height: calc(var(--stage) - var(--ve-space-6) - 1rem); align-content: space-between; }
   .journey[data-film] :global([data-camp] > [data-signpost]) { zoom: 1 !important; }
 }
+
+/* ---------- the sign at the foot of the window (WalkPrompt.tsx) ---------- */
+.prompt { position: sticky; bottom: max(0.9rem, env(safe-area-inset-bottom)); z-index: 6; height: 0; pointer-events: none; }
+.prompt button {
+  position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  min-height: 48px; padding: 0 1.25rem 0 1rem;
+  border: 2px solid rgb(255 250 240 / 0.85); border-radius: 999px;
+  background: var(--ve-forest); color: #fffdf4;
+  font: 700 1rem/1 var(--ve-font-body, inherit); white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(24 40 30 / 0.35);
+  cursor: pointer; pointer-events: auto; touch-action: manipulation;
+}
+.prompt svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--ve-honey); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .prompt button[data-says="on"] svg { animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(4px); } }
+}
+/* What is read ends above the sign. */
+.journey[data-film] :global(.ve-section > .ve-container) { padding-bottom: 5.5rem; }
 
 /* The lantern lights when the leaf comes home. */
 .journey :global([data-journey-end]) { transition: filter 1.2s, scale 0.9s cubic-bezier(0.3, 1.7, 0.5, 1); filter: brightness(0.72) saturate(0.7); }

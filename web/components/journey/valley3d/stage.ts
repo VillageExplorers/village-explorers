@@ -72,7 +72,8 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     return null;
   }
   // As sharp as the screen, unless that makes it stutter.
-  let density = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+  const SHARPEST = Math.min(devicePixelRatio, small ? 2.5 : 1.75), SOFTEST = Math.min(devicePixelRatio, small ? 1.6 : 1);
+  let density = SHARPEST;
   let shape = "";
   const fit = () => {
     const now = `${canvas.clientWidth}x${canvas.clientHeight}x${density}`;
@@ -106,16 +107,20 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
   };
   staying(() => root.setAttribute("data-film", ""));
 
+  const html = document.documentElement;
+
   /* ---------- scroll to story time ---------- */
   let stops: Stop[] = [];
   let laid: ReturnType<Valley3D["signs"]> | null = null, at = 0;
-  let header = 72, view = 1, fall = 1, walk = 1, rest = 0;
+  let words = 0, header = 72, view = 1, fall = 1, walk = 1, rest = 0;
   const measure = () => {
     fit();
     laid = null;
     header = head();
     view = stage.offsetHeight;
     fall = deck.offsetHeight;
+    const copy = get("[data-hero-copy]");
+    words = copy ? copy.getBoundingClientRect().bottom + scrollY : 0;
     // As in journey.module.css: --linger, and what follows each section's own height.
     const linger = (view + header) * 0.28;
     rest = linger;
@@ -193,7 +198,7 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     el.style.visibility = v < 0.004 ? "hidden" : "visible";
   };
 
-  let t = NaN, speed = 0, jumping = false, cover = 0, last = 0, turn = 0, slow = 0, frames = 0, near = -1, refit = false;
+  let t = NaN, speed = 0, jumping = false, cover = 0, last = 0, turn = 0, slow = 0, frames = 0, before = 0, tuned = false, near = -1, refit = false;
   measure();
 
   const frame = (dt: number) => {
@@ -253,6 +258,11 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
       marks.forEach((el, id) => el.toggleAttribute("data-lit", SECTIONS[here].id === id));
     }
 
+    // On a phone the header floats over the world, and is paper again while something is read (globals.css).
+    const hud = ink > 0.35 ? "read" : s < words ? "sky" : "walk";
+    if (hud !== page.dataset.hud) html.dataset.walk3d = page.dataset.hud = hud;
+    if (hud === "read") html.style.setProperty("--hud", paper);
+
     camp.toggleAttribute("data-away", t < -0.12 || t > HOLD + 0.09);
     note?.toggleAttribute("data-away", t < -0.05 || t > HOLD + 0.06);
 
@@ -265,14 +275,20 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
     refit = false;
     if (t > -0.2 && t < HOLD + 0.12) overlay();
 
-    if (!gone && ink < 1 && dt < 0.25) {
+    if (!tuned && !gone && ink < 1 && dt < 0.25 && !valley.busy()) {
       slow += dt;
-      if (++frames === 45) {
-        if (slow / frames > 0.024 && density > 0.7) {
-          density = Math.max(0.66, density * 0.8);
-          refit = true;
-        }
+      if (++frames === 60) {
+        const each = slow / frames;
         slow = frames = 0;
+        if (before && each > before * 0.88) {
+          // Fewer pixels did not help: something else sets the pace (a phone saving its battery draws 30 a second whatever it is given).
+          density = SHARPEST;
+          refit = tuned = true;
+        } else if (each > 0.024 && density > SOFTEST) {
+          before = each;
+          density = Math.max(SOFTEST, density * 0.8);
+          refit = true;
+        } else before = 0;
       }
     }
     return clamp(t + 2);
@@ -285,6 +301,9 @@ export async function stageFilm(root: HTMLElement, live: () => boolean, lost: ()
       off.abort();
       staying(() => root.removeAttribute("data-film"));
       root.removeAttribute("data-down");
+      delete html.dataset.walk3d;
+      delete page.dataset.hud;
+      html.style.removeProperty("--hud");
       stops.forEach(({ el, body }) => {
         body.removeAttribute("style");
         el.style.removeProperty("--pin");
