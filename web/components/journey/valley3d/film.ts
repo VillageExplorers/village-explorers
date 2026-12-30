@@ -89,9 +89,9 @@ export const SHOTS: Shot[] = [
   // Back to the explorers: the phone this time.
   { t: 5.29, from: [-3.9, 1.8, 75.9], to: [-6.9, 0.85, 78.7] },
   { t: 5.43, from: [-1.4, 2.5, 80.6], to: [0.9, 1, 90] },
-  { t: 5.62, follow: 91.6, back: 4.6, high: 2.4, ahead: 5 },
-  { t: 5.83, follow: 93.5, back: 1.8, high: 2.15, ahead: 0.6, up: 1.3, side: -0.95 },
-  { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.84 },
+  { t: 5.62, follow: 91.6, back: 4.6, high: 2.4, ahead: 5, side: -0.5 },
+  { t: 5.83, follow: 93.5, back: 1.7, high: 2.2, ahead: 0.6, up: 1.3, side: -1.6 },
+  { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -0.95 },
   { t: 6, stop: "phone" }, { t: 6 + HOLD, stop: "phone" },
 
   // Look up.

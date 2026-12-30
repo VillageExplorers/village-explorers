@@ -514,8 +514,30 @@ def writer():
         s.of("plain").tube((0, 0, 0.415), (0, 0, 0.432 + i * 0.001), 0.222 - i * 0.045, 0.222 - i * 0.045, c, None, 24)
     s.join(writing("#8a5a3d"))
     # A satchel and a flask beside them.
-    s.of("cloth").box((0.52, 0.1, 0.17), (0.36, 0.18, 0.32), "#5c7a58", "#7f9f77", 0.05).box((0.52, 0.09, 0.25), (0.375, 0.2, 0.19), "#6d8f68", "#8fb086", 0.045)
-    s.of("plain").box((0.52, -0.018, 0.17), (0.035, 0.012, 0.07), "#7a5735", None, 0.004)
+    crease = lambda p, n: 0.004 * math.sin(p.x * 31 + 5 * math.sin(p.z * 17)) - 0.007 * math.exp(-((p.z - 0.1) / 0.02) ** 2)
+    s.join(Shape().of("linen").box((0.52, 0.1, 0.16), (0.35, 0.16, 0.31), "#7f9f77", None, 0.05).ball((0.52, 0.11, 0.13), 0.12, "#7f9f77", None, 3, (1.3, 0.8, 0.95)).fused(0.012, 5, 1500, crease).tint("#6d8f68", "#8fb086"))
+    # Its flap comes over the front, stitched round the edge.
+    over = smooth([(0.02, 0.27), (0.05, 0.325), (0.11, 0.337), (0.175, 0.32), (0.205, 0.27), (0.216, 0.2), (0.217, 0.145)], 4)
+    def flap(u, k, lift=0.0):
+        y, z, _ = (*over[k][:2], 0)
+        low = k / (len(over) - 1)
+        half = 0.186 - 0.05 * max(0, low - 0.82) / 0.18
+        return V((0.52 + u * half, y + lift - 0.012 * u ** 6, z - 0.01 * u ** 4 + 0.018 * u * u * max(0, low - 0.6)))
+    us = [-1, -0.97, -0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85, 0.97, 1]
+    s.of("linen").loft([[flap(u, k) for u in us] for k in range(len(over))], lambda i, q: lin("#9dbb92" if q not in (0, 10) else "#7f9f77"), False)
+    last = len(over) - 1
+    for k in range(9, last):
+        for u in (-0.9, 0.9):
+            a, b = flap(u, k, 0.003), flap(u, k + 1, 0.003)
+            s.of("plain").tube(a.lerp(b, 0.2), a.lerp(b, 0.75), 0.0016, 0.0016, "#efe0ba", None, 5)
+    for i in range(14):
+        a, b = flap(-0.86 + i * 0.123, last - 1, 0.004), flap(-0.86 + (i + 0.6) * 0.123, last - 1, 0.004)
+        s.tube(a, b, 0.0016, 0.0016, "#efe0ba", None, 5)
+    for x in (0.43, 0.61):
+        s.box((x, 0.222, 0.168), (0.03, 0.009, 0.14), "#7a5735", "#8d683f", 0.003).box((x, 0.229, 0.135), (0.04, 0.008, 0.034), "#d9ab48", "#f0cf7c", 0.003)
+    grip = smooth([(0.46, 0.11, 0.33), (0.475, 0.11, 0.368), (0.52, 0.11, 0.382), (0.565, 0.11, 0.368), (0.58, 0.11, 0.33)], 5)
+    for a, b in zip(grip, grip[1:]):
+        s.limb(a, b, 0.0095, 0.0095, "#7a5735")
     s.tube((0.45, 0.42, 0), (0.45, 0.42, 0.2), 0.055, 0.055, "#d58b70", "#e8b09a", 20).tube((0.45, 0.42, 0.2), (0.45, 0.42, 0.235), 0.055, 0.036, "#e8b09a", None, 20).tube((0.45, 0.42, 0.235), (0.45, 0.42, 0.285), 0.04, 0.038, "#4f7a86", "#79a3ab", 20)
     return s
 

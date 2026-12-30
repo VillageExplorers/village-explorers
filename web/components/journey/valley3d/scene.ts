@@ -387,7 +387,7 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     }
     camera.position.copy(eye);
     camera.quaternion.copy(q0);
-    const nearest = clamp(close * 0.12, 0.012, 0.25);
+    const nearest = clamp(close * 0.045, 0.012, 0.25);
     if (Math.abs(nearest - camera.near) > 0.002) {
       camera.near = nearest;
       camera.updateProjectionMatrix();
