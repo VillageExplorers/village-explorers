@@ -12,7 +12,7 @@ import type { Wind } from "./wind";
     the cloud lettering together (via --sunlight) and dims the bloom.
   - Clouds drift with the shared wind; the wisp in front of the sun crosses
     it now and then, and the light dims while it does.
-  - Cloud lettering forms softly, letter by letter, then floats; each
+  - Cloud lettering floats; each
     letter's cloud swells and settles on its own clock.
   - Every cloud, letters included, is lit from the sun's current direction.
 
@@ -49,8 +49,7 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   // over to the right and slows into place.
   tl.fromTo(sun, { y: fromY }, { y: 0, duration: 7, ease: "power2.out" }, 0.3)
     .fromTo(sun, { x: fromX }, { x: 0, duration: 7, ease: "sine.inOut" }, 0.3)
-    .fromTo(light, { rise: 0 }, { rise: 1, duration: 5.5, ease: "sine.inOut" }, 1.2)
-    .fromTo(q("[data-sun-bank]"), { x: 24 }, { x: 0, duration: 7, ease: "sine.out" }, 0);
+    .fromTo(light, { rise: 0 }, { rise: 1, duration: 5.5, ease: "sine.inOut" }, 1.2);
 
   // Evolving light: each slow drift picks its next target at random, so the
   // bloom and the shafts never repeat a loop.
@@ -157,11 +156,7 @@ export function heroSkyMotion(hero: HTMLElement, tl: gsap.core.Timeline, wind: W
   });
 
   /* ---------- cloud lettering ---------- */
-  tl.from(
-    letters,
-    { opacity: 0, scale: 0.86, y: 14, transformOrigin: "50% 65%", duration: 1.3, ease: "power2.out", stagger: 0.03 },
-    0.2,
-  );
+  // It is there from the first paint (globals.css); once the sun is up, it floats.
   tl.add(() => {
     letters.forEach((el) => {
       gsap.to(el, {

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito_Sans } from "next/font/google";
 import "./globals.css";
+import { file } from "@/components/journey/valley3d/model";
 
 // Fonts are self-hosted by next/font at build time: no runtime request to Google.
 const fraunces = Fraunces({
@@ -38,6 +39,8 @@ export const viewport: Viewport = {
 };
 
 const MOTION_FLAG = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ve-motion")`;
+// The homepage's 3D world starts downloading while the page is still being read, unless this visitor will not get it (valley3d/stage.ts).
+const VALLEY_FIRST = `if(location.pathname==="/"&&document.documentElement.classList.contains("ve-motion")&&!(navigator.connection&&navigator.connection.saveData)&&!(navigator.deviceMemory<=2)){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.fetchPriority="low";l.href=${JSON.stringify(file("valley.glb"))};document.head.appendChild(l)}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -45,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${fraunces.variable} ${nunito.variable}`} suppressHydrationWarning>
       <head>
         {/* Lets the public site hold the hero for its entrance animation (components/site/PageMotion.tsx). */}
-        <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
+        <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG + ";" + VALLEY_FIRST }} />
       </head>
       <body>{children}</body>
     </html>

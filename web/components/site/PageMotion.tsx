@@ -25,10 +25,10 @@ gsap.registerPlugin(ScrollTrigger);
   - Cards lean a little towards the mouse.
   - A dotted honey trail at the top of the window fills as you read.
 
-  Content is never hidden without script: the only thing hidden before this
-  runs is the hero, and only when the html element carries .ve-motion (set by
-  an inline script in the root layout), with a CSS failsafe that shows it
-  after 2 s regardless. People who prefer reduced motion get none of this.
+  Content never waits for script: the hero's words float in by CSS alone
+  (app/globals.css). Only the sun is held back until this runs, when the html
+  element carries .ve-motion (set by an inline script in the root layout),
+  with a failsafe that shows it after 2 s regardless. People who prefer reduced motion get none of this.
 */
 
 const REVEAL = [
@@ -60,12 +60,11 @@ export function PageMotion() {
       let heroCleanup = () => {};
       if (hero) {
         const q = gsap.utils.selector(hero);
-        const copy = q("[data-hero-copy] > *:not([data-cloud-headline])");
         const card = q("[data-hero-card]");
-        gsap.set(hero, { visibility: "visible" });
+        // The words are already there (globals.css); this wakes the sky and the land.
+        hero.setAttribute("data-awake", "");
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        tl.from(copy, { y: 34, opacity: 0, duration: 0.8, stagger: 0.12, clearProps: "transform,opacity" }, 0.9)
-          .from(q("[data-hill]"), { y: (i) => 50 + i * 16, duration: 1.1, stagger: 0.08 }, 0.1)
+        tl.from(q("[data-hill]"), { y: (i) => 50 + i * 16, duration: 1.1, stagger: 0.08 }, 0.1)
           .from(q('[data-scene="tree"]'), { scale: 0, transformOrigin: "50% 100%", duration: 0.7, stagger: { each: 0.05, from: "random" }, ease: "back.out(2.2)" }, 0.6)
           .from(q('[data-scene="trail-dot"]'), { opacity: 0, duration: 0.5, stagger: 0.2 }, 1)
           .from(q("[data-signpost]"), { y: 30, opacity: 0, duration: 0.8, clearProps: "transform,opacity" }, 1)
@@ -79,6 +78,7 @@ export function PageMotion() {
         heroCleanup = () => {
           skyCleanup();
           windCleanup();
+          hero.removeAttribute("data-awake");
         };
 
         // On the homepage the descent (components/journey/journeyMotion.ts) owns depth.

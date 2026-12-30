@@ -83,12 +83,16 @@ export const SHOTS: Shot[] = [
   // And left, over the road, to someone writing.
   { t: 4.36, from: [5.4, 1.9, 69.4], to: [9.6, 0.9, 75] },
   { t: 4.56, from: [1.2, 2.2, 71.6], to: [-6.2, 0.9, 79] },
-  { t: 4.78, from: [-3.6, 1.75, 75.6], to: [-7.5, 0.8, 78.6] },
+  { t: 4.72, from: [-4.4, 1.7, 76], to: [-7.4, 0.85, 78.5] },
+  // Round behind them, to read it the way they write it.
+  { t: 4.84, from: [-7.2, 1.7, 76.9], to: [-7.25, 0.8, 78.4] },
+  { t: 4.92, from: [-7.95, 1.62, 77.85], to: [-7.13, 0.68, 78.35] },
   { t: 5, stop: "notebook" }, { t: 5 + HOLD, stop: "notebook" },
 
   // Back to the explorers: the phone this time.
-  { t: 5.29, from: [-3.9, 1.8, 75.9], to: [-6.9, 0.85, 78.7] },
-  { t: 5.43, from: [-1.4, 2.5, 80.6], to: [0.9, 1, 90] },
+  { t: 5.23, from: [-7.95, 1.66, 77.85], to: [-7.13, 0.68, 78.35] },
+  { t: 5.31, from: [-6.9, 1.9, 76.7], to: [-6.6, 0.95, 79] },
+  { t: 5.45, from: [-1.4, 2.5, 80.6], to: [0.9, 1, 90] },
   { t: 5.62, follow: 91.6, back: 4.6, high: 2.4, ahead: 5, side: -0.5 },
   { t: 5.83, follow: 93.5, back: 1.7, high: 2.2, ahead: 0.6, up: 1.3, side: -1.6 },
   { t: 5.92, follow: 93.5, back: 0.62, high: 1.98, ahead: 0.5, up: 1.12, side: -1.5 },

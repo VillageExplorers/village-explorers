@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
 const security = [
@@ -14,7 +16,12 @@ const { CODESPACE_NAME, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN, NODE_ENV } = p
 const codespace = NODE_ENV !== "production" && CODESPACE_NAME && GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
   ? `${CODESPACE_NAME}-4500.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}` : null;
 
+// The homepage's 3D files are kept by browsers for good, under an address that changes when they do.
+const stamp = createHash("sha256");
+for (const name of readdirSync("public/journey").sort()) stamp.update(readFileSync(`public/journey/${name}`));
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_JOURNEY_STAMP: stamp.digest("hex").slice(0, 10) },
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,
@@ -25,6 +32,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: security },
+      { source: "/journey/:file", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       {
         source: "/:area(portal|admin|invite|sign-in|dev|api)/:path*",
         headers: [

@@ -46,6 +46,8 @@ class Shape:
         self.knit = {}  # rows and stitches, for knitted things: vertex -> (angle, stitches all round, row)
         self.uv = {}  # places on the leaf sheet, for foliage: vertex -> (u, v)
         self.n = {}  # normals of our own, for foliage: vertex -> direction
+        self.part = {}  # what moves on its own: vertex -> its joint (people.py, JOINTS)
+        self.late = None  # what is not there all the time, and so keeps no light out
 
     def of(self, kind):
         self.kind = kind
@@ -179,8 +181,36 @@ class Shape:
         self.m += other.m
         self.knit.update({i + base: k for i, k in other.knit.items()})
         self.uv.update({i + base: uv for i, uv in other.uv.items()})
+        self.part.update({i + base: j for i, j in other.part.items()})
         self.s += other.s
+        if other.late:
+            self.late = (self.late or Shape()).join(other.late, m)
         return self
+
+    def moving(self, joint):
+        """Everything so far that has no joint yet moves with this one."""
+        for i in range(len(self.v)):
+            self.part.setdefault(i, joint)
+        return self
+
+    def apart(self):
+        """The still part and each moving part, as shapes of their own."""
+        out = {}
+        for f, smooth in zip(self.f, self.s):
+            out.setdefault(self.part.get(f[0]), ([], []))
+            out[self.part.get(f[0])][0].append(f)
+            out[self.part.get(f[0])][1].append(smooth)
+        for joint, (faces, smooth) in out.items():
+            ids = {i: k for k, i in enumerate(sorted({i for f in faces for i in f}))}
+            s = Shape()
+            for i in ids:
+                s.v.append(self.v[i])
+                s.c.append(self.c[i])
+                s.m.append(self.m[i])
+            for mine, theirs in ((s.knit, self.knit), (s.uv, self.uv), (s.n, self.n)):
+                mine.update({k: theirs[i] for i, k in ids.items() if i in theirs})
+            s.f, s.s = [[ids[i] for i in f] for f in faces], smooth
+            yield joint, s
 
     def mesh(self, name):
         me = bpy.data.meshes.new(name)

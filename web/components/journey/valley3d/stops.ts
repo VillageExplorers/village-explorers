@@ -339,22 +339,24 @@ export function faces(words: Words, fonts: Fonts, photos: HTMLImageElement[], sm
     lines(g, 40, 420, 116, 590, 46);
     lines(g, 480, 860, 116, 590, 46);
     // How it went: the notes that the check-in in this section offers.
-    write(g, sampleWeek.days[2].title, 500, 82, 54, "#a4523a");
+    write(g, sampleWeek.days[2].title, 66, 82, 54, "#a4523a");
     const notes = checkInNotes.filter((n) => n.label !== "No note").map((n) => n.label);
     notes.forEach((n, i) => {
       const words = n.split(" "), half = Math.ceil(words.length / 2), y = 156 + i * 138;
       g.fillStyle = "#d58b70";
       g.beginPath();
-      g.arc(500, y - 11, 6, 0, 7);
+      g.arc(66, y - 11, 6, 0, 7);
       g.fill();
-      write(g, words.slice(0, half).join(" "), 522, y, 43);
-      write(g, words.slice(half).join(" "), 522, y + 46, 43);
+      write(g, words.slice(0, half).join(" "), 88, y, 43);
+      write(g, words.slice(half).join(" "), 88, y + 46, 43);
     });
-    write(g, "Next week", 56, 82, 54, "#a4523a");
-    write(g, "less mess,", 60, 156, 43);
-    write(g, "more clouds", 60, 202, 43);
-    leaf(g, 130, 470, 58, 0.3, "#91ad80");
-    leaf(g, 222, 500, 48, -0.4, "#eac66b");
+    // The page being written: the pencil is at the end of the last word (people.py, writing).
+    write(g, "Next week", 500, 82, 54, "#a4523a");
+    write(g, "less mess,", 504, 202, 43);
+    write(g, "more", 504, 248, 43);
+    write(g, "clouds", 504, 294, 43);
+    leaf(g, 548, 500, 58, 0.3, "#91ad80");
+    leaf(g, 632, 524, 48, -0.4, "#eac66b");
     fold(g, 450, 610, 100);
   }, sharp));
 

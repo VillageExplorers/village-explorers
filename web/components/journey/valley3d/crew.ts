@@ -1,10 +1,11 @@
 import * as THREE from "three";
+import type { createFolk } from "./folk";
 
 /* The two explorers: they walk as far as the story has got, and stand still when it does. */
-export function createCrew(single: (name: string) => THREE.Object3D, journal: THREE.Object3D, phone: THREE.Object3D) {
+export function createCrew(single: (name: string) => THREE.Object3D, journal: THREE.Object3D, phone: THREE.Object3D, folk: ReturnType<typeof createFolk>) {
   const crew = new THREE.Group(), grown = new THREE.Group(), kid = new THREE.Group();
   grown.position.x = -0.4;
-  kid.position.x = 0.42;
+  kid.position.x = 0.385;
   crew.add(grown, kid);
   const part = (name: string, x: number, y: number, parent: THREE.Object3D) => {
     const g = single(name);
@@ -12,8 +13,8 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
     parent.add(g);
     return g;
   };
-  part("grownup", 0, 0, grown);
-  part("child", 0, 0, kid);
+  folk.dress(part("grownup", 0, 0, grown), "grownup");
+  folk.dress(part("child", 0, 0, kid), "child");
   const legs = [part("grownup_leg", -0.1, 0.95, grown), part("grownup_leg", 0.1, 0.95, grown), part("child_leg", -0.07, 0.5, kid), part("child_leg", 0.07, 0.5, kid)];
   const arms = [part("grownup_arm", -0.21, 1.4, grown), part("child_arm", 0.14, 0.79, kid)];
   const holds = [part("grownup_hold", 0.21, 1.4, grown), part("child_hold", -0.14, 0.79, kid)];
@@ -44,7 +45,7 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
   shade.renderOrder = 4;
   crew.add(shade);
 
-  let pace = 0, last = 0;
+  let pace = 0, last = 0, reading = 0;
   return {
     group: crew,
     /** What the grown-up has in hand. */
@@ -54,6 +55,7 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
       carry.visible = what === "journal";
       calling.visible = what === "phone";
       arms[0].visible = !what;
+      reading += ((what ? 1 : 0) - reading) * 0.08;
     },
     /** `d` metres along the road; `read` 1 when they have turned to the signpost. */
     move(d: number, read: number, clock: number, dt: number) {
@@ -65,8 +67,12 @@ export function createCrew(single: (name: string) => THREE.Object3D, journal: TH
       arms.forEach((g, i) => (g.rotation.x = Math.sin(step * (i ? 1.45 : 1) + (i ? 0 : Math.PI)) * 0.4 * pace));
       grown.position.y = Math.abs(Math.cos(step)) * 0.035 * pace + 0.05;
       kid.position.y = Math.abs(Math.cos(step * 1.45)) * 0.04 * pace + 0.05 + Math.max(0, Math.sin(clock * 5)) * 0.03 * read * Math.max(0, Math.sin(clock * 0.7));
-      grown.rotation.z = Math.sin(step) * 0.022 * pace;
-      kid.rotation.z = Math.sin(step * 1.45) * 0.035 * pace;
+      // Standing still, they breathe and shift their weight; less so with a page to be read.
+      const idle = 1 - pace;
+      grown.rotation.z = Math.sin(step) * 0.022 * pace + Math.sin(clock * 0.6) * 0.009 * idle * (1 - reading);
+      kid.rotation.z = Math.sin(step * 1.45) * 0.035 * pace + Math.sin(clock * 1.15) * 0.03 * idle;
+      arms[1].rotation.x += Math.sin(clock * 1.7) * 0.16 * idle;
+      folk.walkers(clock, reading);
     },
     /** Standing still, for working out where the camera goes. */
     still() {

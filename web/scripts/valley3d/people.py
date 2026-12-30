@@ -7,6 +7,7 @@ grown together into one skin and then sculpted: folds, ribbing, strands.
 from kit import *
 
 SKIN = "#9a6747"
+KID_SKIN = "#edbf9d"  # the child who walks with the grown-up
 V = Vector
 
 # ---------- pieces ----------
@@ -15,6 +16,27 @@ def folds(p, k=1.0):
     a = math.sin(p.z * 34 / k + 7 * p.x + 2.4 * math.sin(p.y * 11 + p.z * 5))
     b = math.sin(p.z * 19 / k - 9 * p.x + 1.7 * math.sin(p.x * 13))
     return (0.0034 * a * abs(a) + 0.0024 * b) * k
+
+# What moves on its own (folk.ts): which model it belongs to, what it hangs from, where it turns, which way it faces.
+JOINTS = []
+
+def joint(of, name, at, up=None, turn=0.0, back=0.0, axis=None):
+    m = Matrix.Rotation(turn, 4, "Z") @ Matrix.Translation((0, -back, 0))
+    d = {"of": of, "name": name, "up": up, "at": [round(v, 4) for v in m @ V(at)], "turn": turn}
+    if axis:
+        d["axis"] = [round(v, 4) for v in m.to_3x3() @ V(axis)]
+    JOINTS.append(d)
+
+def lids(skin):
+    """Closed eyes for head(), there only for a blink."""
+    s = Shape()
+    for x in (-0.049, 0.049):
+        s.of("skin").ball((x, 0.1, 0.018), 0.0264, skin, None, 3, (1, 0.88, 1.0))
+        for i in range(6):
+            a, b = -1 + i / 3, -1 + (i + 1) / 3
+            q = lambda t: (x + t * 0.021, 0.1 + 0.0236 * math.sqrt(max(0, 1 - (t * 0.8) ** 2 - 0.09)), 0.011 - 0.004 * (1 - t * t))
+            s.of("plain").tube(q(a), q(b), 0.0024, 0.0024, "#2e2018", None, 6)
+    return s
 
 def head(skin, r=0.135, glasses=False, brow="#2e2018", smile=1.0):
     """A head at the origin (its middle), facing +y."""
@@ -110,39 +132,28 @@ def hair(style, dark, light, r=0.135):
             s.ball((x * 0.137, -0.05, 0.022), 0.024, "#d9604a", None, 2, (1, 1, 0.8))
     return Shape().join(s, Matrix.Scale(k, 4))
 
-def hand(wrist, along, palm, skin, size=1.0, curl=0.35, side=1, fine=False):
-    """A hand reaching `along` from the wrist, its palm facing `palm`. `curl` 0 is flat, 1 a fist. `side` is 1 for a right hand, -1 for a left."""
+def hand(wrist, along, palm, skin, size=1.0, curl=0.35, side=1):
+    """A resting hand reaching `along` from the wrist, its palm facing `palm`. `curl` 0 is flat, 1 a fist. `side` is 1 for a right hand, -1 for a left."""
     y, z = V(along).normalized(), V(palm)
     z = (z - y * z.dot(y)).normalized()
     x = y.cross(z) * -side
-    k = 0.058 * size
-    P = lambda a, b, c: V(wrist) + (x * a + y * b + z * c) * k
-    s = Shape().of("skin")
-    s.limb(P(0, -0.2, 0), P(0, 0.35, 0), 0.4 * k, 0.5 * k, skin)
-    for i in range(4):
-        q = (i - 1.5) * 0.37
-        s.limb(P(q * 0.7, 0.35, 0), P(q * 0.95, 0.9, 0.02), 0.34 * k, 0.23 * k, skin)
-        bend, l = curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
-        a = P(q, 0.95, 0.02)
-        b = a + (y * math.cos(bend) + z * math.sin(bend)) * l * k
-        c = b + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
-        s.limb(a, b, 0.2 * k, 0.195 * k, skin).limb(b, c, 0.195 * k, 0.15 * k, skin)
-    a = P(-0.5, 0.2, 0.12)
-    b = P(-0.92, 0.72, 0.3 + 0.2 * curl)
-    c = P(-0.86 + 0.5 * curl, 1.15 - 0.2 * curl, 0.42 + 0.5 * curl)
-    s.limb(a, b, 0.27 * k, 0.21 * k, skin).limb(b, c, 0.21 * k, 0.16 * k, skin)
-    s = s.fused((0.0026 if fine else 0.0046) * size, 3 if fine else 1, 5200 if fine else 1100)
-    if fine:
-        # Nails.
-        for i in range(4):
-            q, bend, l = (i - 1.5) * 0.37, curl * 1.45, 0.62 - 0.05 * abs(i - 1.3)
-            c = P(q, 0.95, 0.02) + (y * math.cos(bend) + z * math.sin(bend)) * l * k + (y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)) * l * 0.85 * k
-            up = (z * math.cos(bend * 2.1) - y * math.sin(bend * 2.1)) * -1
-            out = y * math.cos(bend * 2.1) + z * math.sin(bend * 2.1)
-            m = Matrix((out.cross(up), out, up)).transposed()
-            t = Shape().of("plain").ball((0, 0, 0), 0.105 * k, "#c79078", None, 2, (0.95, 1.2, 0.35))
-            s.join(t, Matrix.Translation(c + up * 0.105 * k) @ m.to_4x4())
-    return s
+    P = lambda a, b, c: V(wrist) + (x * a + y * b + z * c) * size
+    parts = [([P(0, -0.012, 0), P(-0.004, 0.03, 0), P(-0.014, 0.062, 0)], [0.0245 * size, 0.027 * size, 0.021 * size]), ([P(0.004, 0.02, 0), P(0.018, 0.06, 0)], [0.026 * size, 0.0195 * size])]
+    nails = []
+    for i, long in enumerate((0.95, 1.06, 1.0, 0.82)):
+        r, q = 0.0128 * size * (1 - 0.05 * i), (i - 1.5) * 0.0235
+        at_, turn, pts = P(q * 0.9, 0.064 - 0.003 * abs(i - 1.2), 0.0), 0.0, []
+        pts.append(at_)
+        for bend, l in ((0.7, 0.037), (1.35, 0.027), (1.0, 0.021)):
+            turn += bend * curl * (1 + 0.08 * i)
+            at_ = at_ + (y * math.cos(turn) + z * math.sin(turn)) * l * long * size + x * (0.0012 * (i - 1.5)) * size
+            pts.append(at_)
+        parts.append((pts, [r, r * 0.95, r * 0.87, r * 0.72]))
+        nails.append((pts[-1], pts[-1] - pts[-2], y * math.sin(turn) - z * math.cos(turn), r * 0.7))
+    thumb = [P(-0.012, 0.012, 0.008), P(-0.04, 0.042, 0.018), P(-0.046, 0.07, 0.028 + 0.012 * curl), P(-0.04 + 0.014 * curl, 0.094, 0.036 + 0.02 * curl)]
+    parts.append((thumb, [0.0185 * size, 0.0148 * size, 0.0128 * size, 0.0098 * size]))
+    nails.append((thumb[-1], thumb[-1] - thumb[-2], -x - z * 0.4, 0.0098 * size))
+    return fingers(parts, skin, max(0.0016, 0.0025 * size), 3600, nails)
 
 def nail(s, tip, out, up, r):
     """A fingernail on top of a fingertip that points `out`."""
@@ -256,7 +267,8 @@ def grownup():
     ribs([(0.088, 1.44), (0.106, 1.442), (0.118, 1.458), (0.116, 1.485), (0.106, 1.51), (0.09, 1.521), (0.075, 1.513), (0.068, 1.49), (0.066, 1.45)], 48, 0.008, 0.95)
     s.of("skin").tube((0, 0, 1.45), (0, 0.004, 1.58), 0.058, 0.055, SKIN, None, 18)
     up = Matrix.Translation((0, 0.012, 1.672))
-    s.join(head(SKIN), up)
+    top = head(SKIN)
+    s.join(top.moving("head"), up)
     # Thick curls gathered up into a bun, with a band of flowers.
     h = Shape().of("hair")
     h.ball((0, -0.036, 0.05), 0.15, "#2e2018", "#5a4030", 3, (1.03, 1, 1))
@@ -273,12 +285,15 @@ def grownup():
         a, q = i * 2.399963, math.sqrt(1 - z * z)
         h.ball((math.cos(a) * q * 0.088, math.sin(a) * q * 0.084 - 0.05, 0.248 + z * 0.074), random.uniform(0.02, 0.029), "#33241b", "#6a4c38", 2)
     h.ball((0, -0.05, 0.248), 0.08, "#33241b", "#5a4030", 3)
-    s.join(h.fused(0.0076, 2, 13000, lambda p, n: 0.0024 * math.sin(p.x * 170 + 4 * math.sin(p.z * 95)) * math.sin(p.z * 160 + p.y * 110)), up)
+    s.join(h.fused(0.0076, 2, 13000, lambda p, n: 0.0024 * math.sin(p.x * 170 + 4 * math.sin(p.z * 95)) * math.sin(p.z * 160 + p.y * 110)).moving("head"), up)
+    band = Shape()
     for i in range(15):
         a = i * math.tau / 15
         c = V((math.cos(a) * 0.157, math.sin(a) * 0.153 - 0.024, 1.768 + 0.028 * math.sin(a)))
         d = V((math.cos(a), math.sin(a), 0.1)).normalized()
-        blossom(s, c, d, 0.031, (CLAY, "#f0b9a2", "#fff3df")[i % 3])
+        blossom(band, c, d, 0.031, (CLAY, "#f0b9a2", "#fff3df")[i % 3])
+    s.join(band.moving("head"))
+    joint("grownup", "head", (0, 0, 1.55))
     s.kind = "cloth"
     # The satchel: strap across the back, flap, buckle, stitching, and a rolled map in the top.
     ring = [V((0.195, 0.05, 1.0)), V((0.12, -0.155, 1.12)), V((-0.02, -0.183, 1.28)), V((-0.115, -0.13, 1.425)), V((-0.135, 0.0, 1.488)), V((-0.08, 0.12, 1.4)), V((0.08, 0.17, 1.2)), V((0.2, 0.1, 1.0))]
@@ -313,12 +328,12 @@ def blossom(s, c, d, r, petal):
         s.of("plain").ball(c + q @ V((math.cos(a) * r * 0.62, math.sin(a) * r * 0.62, r * 0.1)), r * 0.46, petal, None, 1, (1, 1, 0.75))
     s.ball(c + d * r * 0.3, r * 0.34, HONEY, None, 1)
 
-def arm(length, r, colour, skin, swing=(0, 0), side=1):
+def arm(length, r, colour, skin, swing=(0, 0), side=1, palm=None, curl=0.4):
     d = V((swing[0], swing[1], -1)).normalized()
     out = V((0.02 * side, -0.02, 0)) * (length / 0.56)
     k = length / 0.56
     s = sleeve([(-0.07 * side * k, 0, -0.03 * k), (0, 0, 0.0), d * length * 0.42 + out, d * length * 0.8], r, r * 0.74, colour)
-    return s.join(hand(d * length * 0.86, d, (-side, 0.25, 0), skin, 0.95 * k ** 0.8, 0.4, side))
+    return s.join(hand(d * length * 0.86, d, palm or (-side, 0.25, 0), skin, 0.95 * k ** 0.8, curl, side))
 
 def leg(length, r, trouser, shoe):
     k = length / 0.92
@@ -339,7 +354,7 @@ def child():
     for i in range(20):
         a, b = i * math.tau / 20, (i + 1) * math.tau / 20
         s.of("cloth").tube((math.cos(a) * 0.058, math.sin(a) * 0.056, 0.864), (math.cos(b) * 0.058, math.sin(b) * 0.056, 0.864), 0.0155, 0.0155, "#e3a38c", None, 7)
-    s.of("skin").tube((0, 0, 0.84), (0, 0, 0.92), 0.042, 0.04, "#b97f5a", None, 14)
+    s.of("skin").tube((0, 0, 0.84), (0, 0, 0.92), 0.042, 0.04, KID_SKIN, None, 14)
     # A canvas backpack: pocket, straps, buckles, piping, a leaf badge.
     s.kind = "cloth"
     s.box((0, -0.165, 0.655), (0.25, 0.135, 0.33), "#426b48", "#6a9764", 0.05).box((0, -0.18, 0.79), (0.262, 0.16, 0.1), "#5b8a58", "#7cab72", 0.042).box((0, -0.245, 0.585), (0.185, 0.05, 0.14), "#3c6343", "#4f7d55", 0.022)
@@ -350,8 +365,9 @@ def child():
     s.tube((-0.03, -0.17, 0.845), (0.03, -0.17, 0.845), 0.011, 0.011, "#7a5735", None, 8)
     s.ball((0, -0.272, 0.595), 0.038, PARCH, None, 3, (0.62, 0.2, 1.1), 0, (0, 0.5, 0)).tube((-0.014, -0.281, 0.57), (0.014, -0.281, 0.625), 0.0025, 0.0025, SAGE, None, 5)
     s.of("cloth").tube((-0.14, -0.17, 0.5), (0.14, -0.17, 0.5), 0.032, 0.032, "#c79a35", "#eac66b", 16)
+    s.moving("body")
     top = Matrix.Translation((0, 0.008, 0.995))
-    s.join(head("#b97f5a", 0.118, False, "#3b2419"), top).join(hair("short", "#4a2f1f", "#7a5238", 0.118), top)
+    s.join(head(KID_SKIN, 0.118, False, "#96683a"), top).join(hair("short", "#b98544", "#e9c587", 0.118), top)
     # A straw hat, woven round and round.
     for i in range(13):
         r, z = 0.118 + i * 0.0092, 1.072 - 0.0016 * i - 0.00012 * i * i
@@ -370,11 +386,15 @@ def child():
             s.tube((math.cos(a) * r, math.sin(a) * r, z), (math.cos(b) * r, math.sin(b) * r, z), 0.0066, 0.0066, "#e6d3a0" if (q + i) % 2 else "#f6e8bf", None, 5)
     s.ball((0, 0, 1.07), 0.127, "#e6d3a0", "#f2e2b6", 2, (1, 1, 0.84))
     s.of("cloth").tube((0, 0, 1.078), (0, 0, 1.112), 0.1395, 0.136, CLAY, "#e39b80", 30)
+    # Head, hair and hat turn together; the rest stays with the child.
+    s.moving("head")
+    s.part = {i: j for i, j in s.part.items() if j != "body"}
+    joint("child", "head", (0, 0, 0.885))
     return s
 
 # ---------- the people they meet ----------
-def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=False, grip=(0.75, 0.75), hands=True):
-    """Someone on a log 0.42 high, facing +y, with their hands at `right` and `left`."""
+def seated(who, skin, style, tone, top, trouser, shoe, right, left, glasses=False, elbows=(None, None)):
+    """Someone on a log 0.42 high, facing +y, with their wrists at `right` and `left`. Hands are made for what they hold."""
     s = Shape()
     j = Shape().of("cloth")
     for i in range(8):
@@ -389,27 +409,74 @@ def seated(skin, style, tone, top, trouser, shoe, right, left, k=1.0, glasses=Fa
         a, b = i * math.tau / 22, (i + 1) * math.tau / 22
         s.tube((math.cos(a) * 0.074, 0.037 + math.sin(a) * 0.07, 1.09), (math.cos(b) * 0.074, 0.037 + math.sin(b) * 0.07, 1.09), 0.0185, 0.0185, top[1], None, 7)
     s.of("skin").tube((0, 0.035, 1.05), (0, 0.045, 1.18), 0.054, 0.052, skin, None, 16)
+    s.moving(who + "up")
     s.join(Shape().of("plain").ball((0, 0.0, 0.5), 0.185, trouser, None, 3, (1.08, 0.95, 0.55)).fused(0.014, 2, 500))
     for x in (-0.11, 0.11):
         s.join(sleeve([(x * 0.9, 0.04, 0.53), (x * 1.25, 0.46, 0.5), (x * 1.2, 0.49, 0.2)], 0.094, 0.066, trouser, None, "plain"))
         s.join(boot((x * 1.2, 0.49, 0.142), shoe))
-    for q, end, x in ((grip[0], V(right), 1), (grip[1], V(left), -1)):
+    for end, elbow, x in ((V(right), elbows[0], 1), (V(left), elbows[1], -1)):
         a = V((0.195 * x, 0.035, 0.975))
-        mid = (a + end) / 2 + V((0.075 * x, -0.03, -0.125))
+        mid = V(elbow) if elbow else (a + end) / 2 + V((0.075 * x, -0.03, -0.125))
         d = (end - mid).normalized()
-        s.join(sleeve([a, mid, end - d * 0.055], 0.066, 0.045, top[1]))
-        if not hands:
-            continue
-        s.join(hand(end - d * 0.012, d, V((-0.55 * x, 0.1, -0.6 if q > 0.5 else 0.3)), skin, 0.92, q, x))
-    big = k > 0.8
-    r = 0.135 if big else 0.158
-    h = head(skin, r, glasses, tone[0] if style != "bun" else "#a59f97").join(hair(style, *tone, r))
-    s.join(h, Matrix.Translation((0, 0.05, 1.285 if big else 1.3)) @ Matrix.Rotation(-0.2, 4, "X"))
-    return Shape().join(s, Matrix.Scale(k, 4))
+        arm_ = sleeve([a, mid, end - d * (0.012 if elbow else 0.055)], 0.066, 0.045, top[1])
+        # The writer's left arm rests; the right one writes.
+        s.join(arm_ if not who and x < 0 else arm_.moving(who + "arms"))
+    h = head(skin, 0.135, glasses, tone[0] if style != "bun" else "#a59f97").join(hair(style, *tone, 0.135))
+    h.moving(who + "head")
+    h.late = lids(skin).moving(who + "lids")
+    return s.join(h, Matrix.Translation((0, 0.05, 1.285)) @ Matrix.Rotation(-0.2, 4, "X"))
+
+def gripping(g, d, elbow, side, skin, size=1.0):
+    """A hand closed round a stick at `g` that points along `d`: fingers under it and over the top, thumb along it. Returns the hand and its wrist."""
+    g, d = V(g), V(d).normalized()
+    f = (V(elbow) - g).normalized()
+    o = (f - d * f.dot(d)).normalized()
+    n = d.cross(o) * side
+    k = size
+    w = g + (o * 0.6 + f * 0.4).normalized() * 0.098 * k
+    ring = lambda deg, r, t: g + (o * math.cos(math.radians(deg)) + n * math.sin(math.radians(deg))) * r * k + d * t * k
+    parts = [([w, g + o * 0.056 * k + n * 0.004 * k, ring(35, 0.04, 0.016)], [0.0255 * k, 0.027 * k, 0.018 * k]), ([w, ring(30, 0.044, -0.024)], [0.0255 * k, 0.019 * k])]
+    nails = []
+    for i, (t, long) in enumerate(((0.036, 236), (0.0115, 246), (-0.0125, 242), (-0.035, 228))):
+        z = 1 - 0.06 * i
+        pts = [ring(32, 0.041, t * 0.85), ring(88, 0.0315, t), ring(152, 0.0275, t), ring(200, 0.0258, t), ring(long, 0.0245, t)]
+        parts.append((pts, [0.0138 * k * z, 0.0129 * k * z, 0.0121 * k * z, 0.0112 * k * z, 0.0098 * k * z]))
+        nails.append((pts[-1], pts[-1] - pts[-2], pts[-1] - g - d * (pts[-1] - g).dot(d), 0.0092 * k * z))
+    thumb = [g + o * 0.058 * k - n * 0.008 * k + d * 0.004 * k, ring(-32, 0.04, 0.034), ring(-72, 0.0285, 0.056), ring(-96, 0.0245, 0.08)]
+    parts.append((thumb, [0.0195 * k, 0.0155 * k, 0.0132 * k, 0.0108 * k]))
+    nails.append((thumb[-1], thumb[-1] - thumb[-2], thumb[-1] - g - d * (thumb[-1] - g).dot(d), 0.0104 * k))
+    return fingers(parts, skin, 0.0025, 4200, nails), w
+
+def roasting(who, skin, tip, near, far, *look, size=1.0):
+    """Someone on a log with a long stick in both hands, a hot dog over the fire. `near` and `far` are where the right and left hand hold it."""
+    near, far = V(near), V(far)
+    d = V(tip) - near
+    elbows = (V((0.335, 0.17, 0.735)), V((-0.32, 0.24, 0.745)))
+    (r, wr), (l, wl) = gripping(near, d, elbows[0], 1, skin, size), gripping(far, d, elbows[1], -1, skin, size)
+    s = seated(who, skin, *look[:5], wr, wl, *look[5:], elbows=elbows).join(r.moving(who + "arms")).join(l.moving(who + "arms"))
+    return s.join(stick(Shape(), near - d.normalized() * 0.1, tip).moving(who + "stick"))
+
+def showing(skin):
+    """Both hands on the dinner card, which scene.ts puts at (0, 0.5, 1.0): thumbs behind it, fingertips round its edges."""
+    n, up = V((0, 0.987, 0.16)), V((0, -0.16, 0.987))
+    s, wrists = Shape(), []
+    for x in (1, -1):
+        at = lambda a, b, c: V((0.202 * x, 0.5, 1.0)) + V((a * x, 0, 0)) + up * (b - 0.045) + n * c
+        w = at(0.052, -0.052, -0.118)
+        parts, nails = [([w, at(0.032, -0.018, -0.066), at(0.036, 0.022, -0.05)], [0.0255, 0.028, 0.019]), ([w, at(0.036, -0.03, -0.05)], [0.0255, 0.019])], []
+        for i, reach in enumerate((0.02, 0.027, 0.024, 0.014)):
+            y, z = 0.037 - i * 0.0245, 1 - 0.06 * i
+            pts = [at(0.036, y * 0.85, -0.048), at(0.034, y, -0.012), at(0.02, y + 0.002, 0.0125), at(-reach, y + 0.004, 0.0145)]
+            parts.append((pts, [0.0138 * z, 0.0128 * z, 0.0118 * z, 0.0096 * z]))
+            nails.append((pts[-1], pts[-1] - pts[-2], n, 0.0092 * z))
+        parts.append(([at(0.024, 0.0, -0.06), at(-0.006, 0.026, -0.042), at(-0.034, 0.044, -0.02)], [0.0185, 0.0145, 0.011]))
+        s.join(fingers(parts, skin, 0.0025, 4200, nails))
+        wrists.append(w)
+    return s, wrists
 
 def stick(s, a, b, dog=True):
     a, b = V(a), V(b)
-    s.of(None).tube(a - (b - a) * 0.1, b, 0.012, 0.008, WOOD_D, WOOD, 7)
+    s.of(None).tube(a, b, 0.012, 0.008, WOOD_D, WOOD, 7)
     if dog:
         d = (b - a).normalized()
         # A hot dog, scored and shining, in good company with the flames.
@@ -420,20 +487,20 @@ def stick(s, a, b, dog=True):
 def round_the_fire():
     """Four people roasting hot dogs. The fire is at the origin; the open side faces -x, to the road."""
     s = Shape()
-    def sit(who, a, r=1.75):
+    def sit(who, a, r=1.75, name=""):
+        for part, at_, up in (("up", (0, 0, 0.56), None), ("head", (0, 0.045, 1.165), "up"), ("lids", (0, 0.045, 1.165), "head"), ("arms", (0, 0.035, 0.975), "up")):
+            joint("campers", name + part, at_, up and name + up, a, r)
         s.join(who, Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, -r, 0)))
-    tip = (0.03, 1.36, 0.72)
-    dad = seated("#7a4b33", "short", ("#1e1613", "#3a2a22"), ("#4f7a86", "#79a3ab"), "#4a4f63", "#5b4632", (0.18, 0.44, 0.78), (-0.12, 0.46, 0.76))
-    stick(dad, (0.05, 0.46, 0.77), tip)
-    girl = seated("#b97f5a", "tails", ("#3b2419", "#6b4630"), ("#d58b70", "#eeb19a"), "#6f8f9a", "#c25f3f", (0.16, 0.46, 0.8), (-0.12, 0.46, 0.78), 0.72)
-    stick(girl, (0.05, 0.33, 0.57), (0.02, 1.4, 0.66))
-    gran = seated("#e2b591", "bun", ("#b9b3ab", "#ebe6dc"), ("#8a6f93", "#b7a0bd"), "#5d6b52", "#6c4c2e", (0.2, 0.42, 0.82), (-0.2, 0.36, 0.72), 1, True)
-    stick(gran, (0.2, 0.42, 0.82), (0.04, 1.32, 0.76))
-    mum = seated("#a56f4c", "scarf", ("#c08b2f", "#eac66b"), ("#54805a", "#86b07f"), "#3f5a49", "#5b4632", (0.2, 0.44, 0.92), (-0.2, 0.44, 0.92))
-    sit(dad, 2.55)
-    sit(girl, 3.35, 1.62)
-    sit(gran, 4.25)
-    sit(mum, 0.95)
+    # skin, tip of the stick, where the right and left hand hold it, then how they look
+    dad = roasting("dad_", "#7a4b33", (0.03, 1.36, 0.93), (0.075, 0.36, 0.7), (0.055, 0.5, 0.732), "short", ("#1e1613", "#3a2a22"), ("#4f7a86", "#79a3ab"), "#4a4f63", "#5b4632")
+    girl = roasting("girl_", "#b97f5a", (0.0, 1.3, 0.9), (0.07, 0.36, 0.71), (0.045, 0.495, 0.737), "tails", ("#3b2419", "#6b4630"), ("#d58b70", "#eeb19a"), "#6f8f9a", "#c25f3f", size=0.94)
+    gran = roasting("gran_", "#e2b591", (0.02, 1.32, 0.98), (0.08, 0.36, 0.71), (0.058, 0.495, 0.748), "bun", ("#b9b3ab", "#ebe6dc"), ("#8a6f93", "#b7a0bd"), "#5d6b52", "#6c4c2e", True, size=0.97)
+    held_, wrists = showing("#a56f4c")
+    mum = seated("mum_", "#a56f4c", "scarf", ("#c08b2f", "#eac66b"), ("#54805a", "#86b07f"), "#3f5a49", "#5b4632", *wrists, elbows=((0.33, 0.13, 0.76), (-0.33, 0.13, 0.76))).join(held_.moving("mum_arms"))
+    for who, name, a, r, hold, tip in ((dad, "dad_", 2.55, 1.75, (0.075, 0.36, 0.7), (0.03, 1.36, 0.93)), (girl, "girl_", 3.35, 1.62, (0.07, 0.36, 0.71), (0.0, 1.3, 0.9)), (gran, "gran_", 4.25, 1.75, (0.08, 0.36, 0.71), (0.02, 1.32, 0.98))):
+        sit(who, a, r, name)
+        joint("campers", name + "stick", hold, name + "arms", a, r, (V(tip) - V(hold)).normalized())
+    sit(mum, 0.95, 1.75, "mum_")
     return s
 
 def log(s, a, b, r):
@@ -473,11 +540,13 @@ def campfire():
         s.limb((-0.44 + i * 0.05, 1.86, 0.52), (-0.42 + i * 0.05, 1.99, 0.52), 0.02, 0.02, "#a94c32", "#d9805a")
     return s
 
+# The writer's open notebook, on their knees and tipped towards them: `x` to their right, `y` down the page towards them, `z` off it (scene.ts lays it there).
+PAGE = V((0, 0.43, 0.655)), V((0, -0.954, -0.3)), V((0, -0.3, 0.954))
+at = lambda x, y, z=0.0: PAGE[0] + V((x, 0, 0)) + PAGE[1] * y + PAGE[2] * z
+
 def writing(skin):
     """Both hands on the notebook: one with the pencil, one keeping the page flat."""
-    # The page: `x` to the writer's right, `y` up it towards them, `z` off it (scene.ts lays it there).
-    c, up, n = V((0, 0.42, 0.665)), V((0, -0.867, 0.498)), V((0, 0.498, 0.867))
-    at = lambda x, y, z=0.0: c + V((x, 0, 0)) + up * y + n * z
+    up, n = at(0, 1) - at(0, 0), at(0, 0, 1) - at(0, 0)
     s = Shape()
     tip, lean = at(0.082, -0.005, 0.001), (n * 0.78 + up * 0.52 + V((0.36, 0, 0))).normalized()
     s.of("plain").tube(tip, tip + lean * 0.006, 0.0008, 0.0022, "#3a2a1d", None, 8).tube(tip + lean * 0.006, tip + lean * 0.022, 0.0022, 0.0055, "#ecd2a6", None, 8)
@@ -493,6 +562,7 @@ def writing(skin):
     pinky = [at(0.156, 0.016, 0.026), at(0.133, -0.003, 0.025), at(0.124, -0.003, 0.0115)]
     parts = [([w, at(0.146, 0.056, 0.037), m], [0.026, 0.03, 0.022]), ([w, at(0.158, 0.03, 0.03)], [0.026, 0.02]), (index, [0.0135, 0.0125, 0.0092]), (thumb, [0.0185, 0.0145, 0.0105]), (middle, [0.0132, 0.012, 0.0095]), (ring, [0.0128, 0.0115, 0.0098]), (pinky, [0.012, 0.0105, 0.0088])]
     s.join(fingers(parts, skin, nails=[(index[2], index[2] - index[1], n, 0.0088), (thumb[2], thumb[2] - thumb[1], n + up * 0.6, 0.0102)]))
+    s.moving("arms")
     # The other hand, flat on the edge of the page.
     w = at(-0.246, 0.1, 0.036)
     parts, nails = [([w, at(-0.226, 0.058, 0.03), at(-0.216, 0.036, 0.026)], [0.025, 0.029, 0.024])], []
@@ -508,7 +578,9 @@ def writing(skin):
 
 def writer():
     """Someone on a stump on the other side of the path, writing in a notebook on their knees."""
-    s = seated("#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", (0.168, 0.35, 0.752), (-0.252, 0.328, 0.739), 1, True, hands=False)
+    s = seated("", "#8a5a3d", "curls", ("#231812", "#4a3427"), ("#c2694c", "#e39b80"), "#5b6f86", "#6c4c2e", at(0.17, 0.092, 0.045), at(-0.25, 0.112, 0.045), True, elbows=((0.335, 0.1, 0.735), (-0.345, 0.11, 0.73)))
+    for part, at_, up in (("up", (0, 0, 0.56), None), ("head", (0, 0.045, 1.165), "up"), ("lids", (0, 0.045, 1.165), "head"), ("arms", (0.195, 0.035, 0.975), None)):
+        joint("writer", part, at_, up)
     s.join(Shape().of("bark").tube((0, 0, -0.1), (0, 0, 0.42), 0.29, 0.24, "#6b4e35", "#94704a", 24).split(0.12).fused(0.03, 1, 900, lambda p, n: 0.013 * math.sin(math.atan2(p.y, p.x) * 11 + 2 * math.sin(p.z * 9)) * (1 if p.z < 0.38 else 0) + 0.05 * max(0, 0.08 - p.z) / 0.18 * max(0, math.sin(math.atan2(p.y, p.x) * 5))))
     for i, c in enumerate(("#e0c597", "#c9a675", "#e7d2aa", "#c9a675", "#e7d2aa")):
         s.of("plain").tube((0, 0, 0.415), (0, 0, 0.432 + i * 0.001), 0.222 - i * 0.045, 0.222 - i * 0.045, c, None, 24)
