@@ -64,7 +64,7 @@ export function WalkPrompt() {
   return (
     <div className={styles.prompt}>
       <button type="button" data-walk-prompt data-says={say} onPointerDown={() => (pressed.current = meant())} onPointerCancel={() => (pressed.current = null)} onClick={go}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <svg key={say} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           {say === "on" ? <path d="M12 4v15M6 13.5l6 6 6-6" /> : <path d="M5 5v5h5M5.6 10a7.5 7.5 0 1 1-1 5" />}
         </svg>
         {SAYS[say]}
