@@ -6,6 +6,7 @@ import { finds } from "@/components/explore/WoodlandTrail";
 import { scrollToSection } from "@/lib/sectionScroll";
 import { runJourney } from "./journeyMotion";
 import { PLACES } from "./Scenery";
+import { WalkPrompt } from "./WalkPrompt";
 import styles from "./journey.module.css";
 
 /**
@@ -77,6 +78,7 @@ export function Journey({ children }: { children: ReactNode }) {
           ))}
         </ol>
       </nav>
+      <WalkPrompt />
     </div>
   );
 }

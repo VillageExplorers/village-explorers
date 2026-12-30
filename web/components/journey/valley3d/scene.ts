@@ -4,7 +4,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { createBlocks } from "./blocks";
 import { createCrew } from "./crew";
 import { clamp, evenly, ramp, smooth, track } from "./ease";
-import { DAY, FILM, FOLLOW, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Stop } from "./film";
+import { DAY, FILM, FOLLOW, FOLLOW_TALL, HOLD, SECTIONS, SHOTS, WALKERS, type Point, type Shot, type Stop } from "./film";
 import { createFolk, type Joint } from "./folk";
 import { createGround, type GroundData, type Line } from "./ground";
 import { cloudUrl, handUrl } from "./model";
@@ -290,13 +290,16 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     return { m, i, tall: i ? 0.65 + ((i * 7) % 5) * 0.1 : 1.15 };
   });
   const throng = random(21);
-  const banks = Array.from({ length: small ? 13 : 19 }, (_, i) => {
+  const many = small ? 13 : 19;
+  // The last three wait along the foot of the window at the top of the page.
+  const banks = Array.from({ length: many + 3 }, (_, i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ map: clouds[i % 4], transparent: true, depthWrite: false, fog: false }));
     clouds[i % 4].colorSpace = THREE.SRGBColorSpace;
     const side = i % 2 ? 1 : -1, wide = 26 + throng() * 20;
     m.scale.setScalar(wide);
     m.renderOrder = 10;
     scene.add(m);
+    if (i >= many) return m.scale.setScalar(30), { m, side, wide: 30, x: [-15, 13, -1][i - many], up: null, away: [22, 26, 30][i - many] };
     return { m, side, wide, x: side * (3 + throng() * 17), up: 0.1 + (i / 19) * 0.78 * (small ? 19 / 13 : 1), away: 16 + throng() * 24 };
   });
 
@@ -340,18 +343,28 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
       }
       return cover(surfaces[stop]!, clip, lens);
     };
-    camPath = track(SHOTS.map((s) => {
+    // Close behind them every bend of the road counts, so the camera keeps up with them between the shots too.
+    const shots = !tall ? SHOTS : SHOTS.flatMap((s, i) => {
+      const n = SHOTS[i + 1];
+      if (!n || !("follow" in s) || !("follow" in n) || s.side || n.side) return [s];
+      const steps = Math.ceil((n.t - s.t) / 0.03);
+      return Array.from({ length: steps }, (_, k): Shot => {
+        const p = k / steps, t = s.t + (n.t - s.t) * p, mix = (key: "back" | "high" | "ahead" | "up") => (s[key] ?? FOLLOW_TALL[key]) * (1 - p) + (n[key] ?? FOLLOW_TALL[key]) * p;
+        return { t, follow: along(t) + (s.follow - along(s.t)) * (1 - p) + (n.follow - along(n.t)) * p, back: mix("back"), high: mix("high"), ahead: mix("ahead"), up: mix("up") };
+      });
+    });
+    camPath = track(shots.map((s) => {
       let p: Pose;
       if ("stop" in s) p = pose(s.stop);
       else if ("from" in s) p = { eye: where(s.from), look: where(s.to), up: HEAD };
       else {
-        const d = s.follow, on = ground.at(d);
-        const e = ground.at(d - (s.back ?? FOLLOW.back) * (tall && s.side ? 1.35 : 1)), l = ground.at(d + (s.ahead ?? FOLLOW.ahead));
+        const d = s.follow, on = ground.at(d), f = tall ? FOLLOW_TALL : FOLLOW, steady = tall && !s.side ? 0.9 : 0.35;
+        const e = ground.at(d - (s.back ?? f.back) * (tall && s.side ? 1.35 : 1)), l = ground.at(d + (s.ahead ?? f.ahead));
         // The camera steadies the bends of the road instead of copying them.
-        e.x += (on.x - e.x) * 0.35 + (s.side ?? 0) * (tall ? 1.5 : 1);
-        l.x += (on.x - l.x) * (tall ? 0.8 : 0.4);
-        e.y = Math.max(e.y, on.y - 0.5, ground.height(e.x, e.z)) + (s.high ?? FOLLOW.high);
-        l.y = on.y * 0.5 + l.y * 0.5 + (s.up ?? FOLLOW.up);
+        e.x += (on.x - e.x) * steady + (s.side ?? (tall ? 0.2 : 0)) * (tall ? 1.5 : 1);
+        l.x += (on.x - l.x) * (tall ? 0.95 : 0.4);
+        e.y = Math.max(e.y, on.y - 0.5, ground.height(e.x, e.z)) + (s.high ?? f.high);
+        l.y = on.y * 0.5 + l.y * 0.5 + (s.up ?? f.up);
         p = { eye: e, look: l, up: HEAD };
       }
       return { t: s.t, v: [...p.eye.toArray(), ...p.look.toArray(), ...p.up.toArray()] };
@@ -516,14 +529,15 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     // The banks you fall through: they part as they come close.
     const falling = t < -1.02;
     const base = ground.at(-37 - FOLLOW.back, a);
-    banks.forEach(({ m, side, x, up: h, away }) => {
+    banks.forEach(({ m, side, x, up: high, away }) => {
       m.visible = falling;
       if (!falling) return;
       const p = clamp((t + 2) * 1.05);
+      const h = high ?? 1 + (Math.tan(((FILM.sky.pitch - lens / 2) * Math.PI) / 180) * (away + FILM.sky.back * 0.4) + 1.5) / FILM.sky.height;
       m.position.set(base.x + x + side * p * 7 + Math.sin(clock * 0.1 + h * 9) * 0.8, base.y + 3 + h * FILM.sky.height, base.z + FILM.sky.back * 0.6 - away);
       m.quaternion.copy(camera.quaternion);
       const gap = b.copy(m.position).sub(camera.position).length();
-      (m.material as THREE.MeshBasicMaterial).opacity = clamp((gap - 7) / 9) * clamp((-1.02 - t) * 9) * 0.97 * clamp(0.0 + (t + 2) * 14);
+      (m.material as THREE.MeshBasicMaterial).opacity = clamp((gap - 7) / 9) * clamp((-1.02 - t) * 9) * 0.97;
     });
     for (const n of near) n.mesh.visible = Math.abs(n.z - camera.position.z) < n.reach !== !!n.beyond;
     blocks.update(t > HOLD + 0.35 ? -1 : t + 1, dt);
@@ -569,6 +583,8 @@ export async function createValley(canvas: HTMLCanvasElement, script: Script) {
     },
     rock: (i: number) => (boards[i].rock = 1),
     /** The letter block at a point of the window; -1 for none. */
+    /** Still sending things to the graphics card: frames take longer than they will. */
+    busy: () => toSend.length > 0,
     blockAt: (x: number, y: number) => (now > -0.15 && now < HOLD + 0.15 ? blocks.at((x / W) * 2 - 1, 1 - (y / H) * 2, camera) : -1),
     hop: blocks.hop,
     /** Where each board of the signpost is in the window, for the links laid over them. */
